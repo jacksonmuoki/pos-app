@@ -802,7 +802,7 @@ body.dark .settings-page,
         <div class="sp-heading">
             <div class="sp-eyebrow">Company administration</div>
             <h1>Settings</h1>
-            <p>Manage your company's operational configuration, preferences and access policies.</p>
+            
         </div>
 
         <div class="sp-header-meta">
@@ -1193,7 +1193,6 @@ body.dark .settings-page,
             <section class="sp-panel" id="panel-roles">
                 <div class="sp-section-heading">
                     <h2>Roles & permissions</h2>
-                    <p>Define employee responsibilities and control access to company functions.</p>
                 </div>
 
                 @if($isOwner)
@@ -1201,7 +1200,6 @@ body.dark .settings-page,
                         <div class="sp-card-top">
                             <div>
                                 <h3>Create a role</h3>
-                                <p>Create a new role and assign the appropriate permissions.</p>
                             </div>
                             <span class="sp-card-label">Access control</span>
                         </div>
@@ -1265,7 +1263,6 @@ body.dark .settings-page,
                     <div class="sp-card-top">
                         <div>
                             <h3>Existing roles</h3>
-                            <p>Review the access roles configured for this company.</p>
                         </div>
                         <span class="sp-card-label">{{ $roles->count() }} roles</span>
                     </div>

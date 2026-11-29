@@ -10,7 +10,7 @@
     <header class="page-heading">
         <div>
             <h1>New company</h1>
-            <p>Register a new tenant workspace and provision its first administrator.</p>
+           <p>Register a new tenant workspace and create its Company Owner account.</p>
         </div>
         <a href="{{ route('super.companies.index') }}" class="nc-btn nc-btn-light">
             &larr; Back to companies
@@ -24,7 +24,7 @@
             <div class="nc-form-icon" aria-hidden="true">▦</div>
             <div>
                 <h2>Company details</h2>
-                <p>Creates the company's own database, tables, web address and first administrator in one step.</p>
+                <p>Creates the company's database, tables, web address and first Company Owner in one step.</p>
             </div>
         </div>
 
@@ -135,16 +135,16 @@
                 </div>
             </section>
 
-            {{-- FIRST ADMINISTRATOR --}}
-            <section class="nc-section">
-                <div class="nc-section-title">First administrator</div>
-                <p class="nc-section-desc">
-                    This account will have full access to the new company workspace.
-                </p>
+            {{-- COMPANY OWNER --}}
+<section class="nc-section">
+    <div class="nc-section-title">Company Owner</div>
+    <p class="nc-section-desc">
+        This account will own and have full access to the new company workspace.
+    </p>
 
                 <div class="nc-grid">
                     <div class="nc-field">
-                        <label for="admin_name">Full name <span class="required">*</span></label>
+                        <label for="admin_name">Company Owner's full name<span class="required">*</span></label>
                         <input
                             type="text"
                             id="admin_name"
@@ -160,7 +160,7 @@
                     </div>
 
                     <div class="nc-field">
-                        <label for="admin_email">Email address <span class="required">*</span></label>
+                        <label for="admin_email">Company Owner's email address <span class="required">*</span></label>
                         <input
                             type="email"
                             id="admin_email"
@@ -176,7 +176,7 @@
                     </div>
 
                     <div class="nc-field nc-field-full">
-                        <label for="admin_password">Password <span class="required">*</span></label>
+                        <label for="admin_password">Company Owner's password <span class="required">*</span></label>
                         <input
                             type="password"
                             id="admin_password"

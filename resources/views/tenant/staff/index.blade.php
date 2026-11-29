@@ -16,8 +16,7 @@
     <div class="staff-header">
         <div>
             <div class="eyebrow">COMPANY MANAGEMENT</div>
-            <h1>Staff Management</h1>
-            <p>Manage employee accounts, roles and workspace access.</p>
+            <h2>Staff Management</h2>
         </div>
 
         <a href="#add-employee" class="primary-button">
@@ -41,7 +40,7 @@
                 </div>
             </div>
             <div class="stat-value">{{ number_format($totalStaff) }}</div>
-            <div class="stat-caption">Registered company accounts</div>
+            
         </div>
 
         <div class="stat-card">
@@ -55,7 +54,6 @@
                 </div>
             </div>
             <div class="stat-value">{{ number_format($activeStaff) }}</div>
-            <div class="stat-caption">Accounts currently enabled</div>
         </div>
 
         <div class="stat-card">
@@ -70,7 +68,6 @@
                 </div>
             </div>
             <div class="stat-value">{{ number_format($inactiveStaff) }}</div>
-            <div class="stat-caption">Accounts currently disabled</div>
         </div>
     </div>
 
@@ -115,7 +112,6 @@
 
             <div class="heading-copy">
                 <h2>Add a new employee</h2>
-                <p>Create an employee account and assign their workspace role.</p>
             </div>
         </div>
 
@@ -126,15 +122,10 @@
 
                 <div class="form-group">
                     <label for="name">Full name <span>*</span></label>
-                    <input
-                        type="text"
-                        id="name"
-                        name="name"
-                        value="{{ old('name') }}"
-                        placeholder="Enter employee's full name"
-                        maxlength="255"
-                        required
-                    >
+                    <input type="text" id="name" name="name"
+                           value="{{ old('name') }}"
+                           placeholder="Enter employee's full name"
+                           maxlength="255" required>
                     @error('name')
                         <small class="field-error">{{ $message }}</small>
                     @enderror
@@ -142,15 +133,10 @@
 
                 <div class="form-group">
                     <label for="email">Email address <span>*</span></label>
-                    <input
-                        type="email"
-                        id="email"
-                        name="email"
-                        value="{{ old('email') }}"
-                        placeholder="employee@example.com"
-                        maxlength="255"
-                        required
-                    >
+                    <input type="email" id="email" name="email"
+                           value="{{ old('email') }}"
+                           placeholder="employee@example.com"
+                           maxlength="255" required>
                     @error('email')
                         <small class="field-error">{{ $message }}</small>
                     @enderror
@@ -158,20 +144,20 @@
 
                 <div class="form-group">
                     <label for="role">Employee role <span>*</span></label>
-                    <select id="role" name="role" required>
+
+                    <select id="role" name="role" class="custom-select-source" required>
                         <option value="">Select employee role</option>
 
                         @foreach($roles as $role)
-                            @if($role->name !== 'Company Owner' && ($role->name !== 'Admin' || auth()->user()->isCompanyOwner()))
-                                <option
-                                    value="{{ $role->name }}"
-                                    @selected(old('role') === $role->name)
-                                >
+                            @if($role->name !== 'Company Owner' && ($role->name !== 'Admin' || $user->isCompanyOwner()))
+                                <option value="{{ $role->name }}"
+                                    @selected(old('role') === $role->name)>
                                     {{ $role->name }}
                                 </option>
                             @endif
                         @endforeach
                     </select>
+
                     @error('role')
                         <small class="field-error">{{ $message }}</small>
                     @enderror
@@ -179,19 +165,11 @@
 
                 <div class="form-group">
                     <label for="pin">Employee PIN <span>*</span></label>
-                    <input
-                        type="password"
-                        id="pin"
-                        name="pin"
-                        placeholder="Create a 4–6 digit PIN"
-                        inputmode="numeric"
-                        pattern="[0-9]{4,6}"
-                        minlength="4"
-                        maxlength="6"
-                        required
-                        autocomplete="new-password"
-                    >
-                    <small class="field-hint">Use 4–6 digits. This PIN will be used to sign in.</small>
+                    <input type="password" id="pin" name="pin"
+                           placeholder="Create a 4–6 digit PIN"
+                           inputmode="numeric" pattern="[0-9]{4,6}"
+                           minlength="4" maxlength="6" required
+                           autocomplete="new-password">
                     @error('pin')
                         <small class="field-error">{{ $message }}</small>
                     @enderror
@@ -199,18 +177,11 @@
 
                 <div class="form-group">
                     <label for="pin_confirmation">Confirm PIN <span>*</span></label>
-                    <input
-                        type="password"
-                        id="pin_confirmation"
-                        name="pin_confirmation"
-                        placeholder="Enter the PIN again"
-                        inputmode="numeric"
-                        pattern="[0-9]{4,6}"
-                        minlength="4"
-                        maxlength="6"
-                        required
-                        autocomplete="new-password"
-                    >
+                    <input type="password" id="pin_confirmation" name="pin_confirmation"
+                           placeholder="Enter the PIN again"
+                           inputmode="numeric" pattern="[0-9]{4,6}"
+                           minlength="4" maxlength="6" required
+                           autocomplete="new-password">
                     @error('pin_confirmation')
                         <small class="field-error">{{ $message }}</small>
                     @enderror
@@ -218,26 +189,87 @@
 
             </div>
 
+            {{-- INDIVIDUAL PERMISSION OVERRIDES --}}
+            @if($canManageIndividualPermissions)
+                <div class="permission-panel">
+
+                    <div class="permission-panel-heading">
+                        <div>
+                            <h3>Individual permissions</h3>
+                            
+                        </div>
+
+                        <span class="permission-owner-label">OWNER CONTROL</span>
+                    </div>
+
+                    <div class="permission-legend">
+                        <span><strong>Inherit:</strong> Use role permissions</span>
+                        <span><strong>Allow:</strong> Grant access</span>
+                        <span><strong>Deny:</strong> Block access</span>
+                    </div>
+
+                    <div class="permission-grid">
+                        @foreach($permissions as $permission)
+                            <div class="permission-item">
+                                <div class="permission-item-copy">
+    <span class="permission-name">
+        {{ ucwords(str_replace(['.', '_', '-'], ' ', $permission->name)) }}
+    </span>
+</div>
+
+                                <select
+                                    name="permission_overrides[{{ $permission->id }}]"
+                                    class="custom-select-source permission-select"
+                                    aria-label="Permission setting for {{ $permission->name }}"
+                                >
+                                    <option value="inherit"
+                                        @selected(old('permission_overrides.'.$permission->id, 'inherit') === 'inherit')>
+                                        Inherit
+                                    </option>
+                                    <option value="allow"
+                                        @selected(old('permission_overrides.'.$permission->id) === 'allow')>
+                                        Allow
+                                    </option>
+                                    <option value="deny"
+                                        @selected(old('permission_overrides.'.$permission->id) === 'deny')>
+                                        Deny
+                                    </option>
+                                </select>
+                            </div>
+                        @endforeach
+                    </div>
+
+                    @error('permission_overrides')
+                        <small class="field-error">{{ $message }}</small>
+                    @enderror
+
+                    @error('permission_overrides.*')
+                        <small class="field-error">{{ $message }}</small>
+                    @enderror
+
+                </div>
+            @endif
+
             <div class="form-footer">
                 <div class="form-note">
-                    <span class="note-dot"></span>
-                    New employee accounts will be created as active accounts.
+                    <span></span>
+                   
                 </div>
 
                 <button type="submit" class="submit-button">
-                    Create employee <span>→</span>
+                    Create employee <span></span>
                 </button>
             </div>
         </form>
     </div>
 
     {{-- EMPLOYEE DIRECTORY --}}
-    <div class="content-card staff-panel">
+    <div class="content-card staff-panel" id="employee-directory">
 
         <div class="card-heading directory-heading">
             <div>
                 <h2>Employee directory</h2>
-                <p>View and manage employees registered in this company.</p>
+            
             </div>
 
             <span class="record-count">
@@ -246,7 +278,11 @@
         </div>
 
         {{-- FILTERS --}}
-        <form method="GET" action="{{ route('staff.index') }}" class="filter-bar">
+        <form method="GET"
+              action="{{ route('staff.index') }}#employee-directory"
+              class="filter-bar"
+              id="staff-filter-form"
+              autocomplete="off">
 
             <div class="search-field">
                 <svg viewBox="0 0 24 24" fill="none">
@@ -255,35 +291,36 @@
                           stroke-width="1.7" stroke-linecap="round"/>
                 </svg>
 
-                <input
-                    type="search"
-                    name="search"
-                    value="{{ $search }}"
-                    placeholder="Search by name or email..."
-                >
+                <input type="search" name="search"
+                       value="{{ $search }}"
+                       placeholder="Search by name or email...">
             </div>
 
-            <select name="role" aria-label="Filter by role">
+            <select name="role" aria-label="Filter by role" class="custom-select-source">
                 <option value="">All roles</option>
                 @foreach($roles as $role)
-                    <option
-                        value="{{ $role->name }}"
-                        @selected($selectedRole === $role->name)
-                    >
+                    <option value="{{ $role->name }}"
+                        @selected($selectedRole === $role->name)>
                         {{ $role->name }}
                     </option>
                 @endforeach
             </select>
 
-            <select name="status" aria-label="Filter by status">
+            <select name="status" aria-label="Filter by status" class="custom-select-source">
                 <option value="">All statuses</option>
                 <option value="active" @selected($status === 'active')>Active</option>
                 <option value="inactive" @selected($status === 'inactive')>Inactive</option>
             </select>
 
             <button type="submit" class="filter-button">Apply filters</button>
-            <a href="{{ route('staff.index') }}" class="reset-button">Reset</a>
 
+            {{-- RESET: CLEAN URL, NO QUERY PARAMETERS --}}
+            <a href="{{ route('staff.index') }}#employee-directory"
+               class="reset-button"
+               id="reset-staff-filters">
+                <span aria-hidden="true"></span>
+                Reset
+            </a>
         </form>
 
         {{-- TABLE --}}
@@ -348,7 +385,6 @@
 
                             <td>
                                 <div class="staff-actions">
-
                                     @if(!$member->is($user) && !$member->isCompanyOwner())
                                         <a href="{{ route('staff.edit', $member) }}"
                                            class="action-button action-edit">
@@ -360,7 +396,6 @@
                                               onsubmit="return confirm('Are you sure you want to {{ $member->active ? 'deactivate' : 'activate' }} this employee?');">
                                             @csrf
                                             @method('PATCH')
-
                                             <button type="submit" class="action-button action-status">
                                                 {{ $member->active ? 'Deactivate' : 'Activate' }}
                                             </button>
@@ -371,17 +406,13 @@
                                               onsubmit="return confirm('Permanently delete this employee account? This action cannot be undone.');">
                                             @csrf
                                             @method('DELETE')
-
                                             <button type="submit" class="action-button action-delete">
                                                 Delete
                                             </button>
                                         </form>
                                     @else
-                                        <span class="protected-label">
-                                            Protected account
-                                        </span>
+                                        <span class="protected-label">Protected account</span>
                                     @endif
-
                                 </div>
                             </td>
                         </tr>
@@ -391,7 +422,10 @@
                                 <div class="empty-state">
                                     <h3>No employees found</h3>
                                     <p>Try changing your search or filter criteria.</p>
-                                    <a href="{{ route('staff.index') }}">Clear filters</a>
+                                    <a href="{{ route('staff.index') }}#employee-directory"
+                                       class="reset-button">
+                                        Clear filters
+                                    </a>
                                 </div>
                             </td>
                         </tr>
@@ -407,7 +441,6 @@
                     Showing {{ $staff->firstItem() }}–{{ $staff->lastItem() }}
                     of {{ $staff->total() }} employees
                 </div>
-
                 {{ $staff->links() }}
             </div>
         @endif
@@ -421,6 +454,10 @@
 .staff-page {
     width:100%;
     color:var(--text, #172b24);
+}
+
+#employee-directory {
+    scroll-margin-top:24px;
 }
 
 .staff-header {
@@ -582,8 +619,12 @@
 }
 
 .content-card {
-    overflow:hidden;
+    overflow:visible;
     margin-bottom:22px;
+}
+
+.staff-panel {
+    overflow:visible;
 }
 
 .card-heading {
@@ -652,9 +693,7 @@
     color:#dc2626;
 }
 
-.form-group input,
-.form-group select,
-.filter-bar select {
+.form-group input {
     width:100%;
     height:41px;
     border:1px solid var(--border, #dfe8e2);
@@ -668,15 +707,171 @@
     transition:border-color .2s, box-shadow .2s;
 }
 
-.form-group input:focus,
-.form-group select:focus,
-.filter-bar select:focus {
+.form-group input:focus {
     border-color:#16a34a;
     box-shadow:0 0 0 3px rgba(22,163,74,.09);
 }
 
 .form-group input::placeholder {
     color:#a0aaa3;
+}
+
+/* HIDE ORIGINAL SELECTS WHILE KEEPING THEM FUNCTIONAL */
+
+.custom-select-source {
+    position:absolute!important;
+    width:1px!important;
+    height:1px!important;
+    padding:0!important;
+    margin:-1px!important;
+    overflow:hidden!important;
+    clip:rect(0,0,0,0)!important;
+    clip-path:inset(50%)!important;
+    white-space:nowrap!important;
+    border:0!important;
+}
+
+/* CUSTOM DROPDOWN */
+
+.custom-dropdown {
+    position:relative;
+    width:100%;
+    min-width:0;
+}
+
+.custom-dropdown-trigger {
+    width:100%;
+    height:41px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:12px;
+    padding:0 12px;
+    border:1px solid var(--border, #dfe8e2);
+    border-radius:7px;
+    background:var(--surface, #fff);
+    color:var(--text, #172b24);
+    font-family:inherit;
+    font-size:12px;
+    font-weight:500;
+    text-align:left;
+    cursor:pointer;
+    outline:none;
+    transition:border-color .2s, box-shadow .2s, background .2s;
+}
+
+.custom-dropdown-trigger:hover,
+.custom-dropdown.open .custom-dropdown-trigger {
+    border-color:#16a34a;
+}
+
+.custom-dropdown.open .custom-dropdown-trigger,
+.custom-dropdown-trigger:focus-visible {
+    box-shadow:0 0 0 3px rgba(22,163,74,.09);
+}
+
+.custom-dropdown-trigger .dropdown-placeholder {
+    color:#9aa69e;
+}
+
+.custom-dropdown-trigger .dropdown-value {
+    color:var(--text, #172b24);
+}
+
+.dropdown-arrow {
+    width:15px;
+    height:15px;
+    flex-shrink:0;
+    color:#87938c;
+    transition:transform .2s ease;
+}
+
+.custom-dropdown.open .dropdown-arrow {
+    transform:rotate(180deg);
+    color:#15803d;
+}
+
+.dropdown-menu {
+    position:absolute;
+    top:calc(100% + 7px);
+    left:0;
+    right:0;
+    z-index:1000;
+    padding:5px;
+    background:var(--surface, #fff);
+    border:1px solid var(--border, #e1eae4);
+    border-radius:9px;
+    box-shadow:0 12px 30px rgba(15,50,30,.12);
+    max-height:235px;
+    overflow-y:auto;
+    opacity:0;
+    visibility:hidden;
+    pointer-events:none;
+    transform:translateY(-6px);
+    transition:opacity .16s ease, transform .16s ease, visibility .16s ease;
+}
+
+.custom-dropdown.open .dropdown-menu {
+    opacity:1;
+    visibility:visible;
+    pointer-events:auto;
+    transform:translateY(0);
+}
+
+.dropdown-option {
+    width:100%;
+    min-height:36px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px;
+    padding:8px 10px;
+    border:0;
+    border-radius:6px;
+    background:transparent;
+    color:var(--text, #34483c);
+    text-align:left;
+    font-family:inherit;
+    font-size:11px;
+    font-weight:550;
+    cursor:pointer;
+    transition:background .15s ease, color .15s ease;
+}
+
+.dropdown-option:hover,
+.dropdown-option.highlighted {
+    background:#f0fdf4;
+    color:#166534;
+}
+
+.dropdown-option.selected {
+    background:#ecfdf3;
+    color:#166534;
+    font-weight:750;
+}
+
+.dropdown-option svg {
+    width:15px;
+    height:15px;
+    flex-shrink:0;
+    color:#15803d;
+}
+
+.dropdown-option:focus-visible {
+    outline:2px solid #16a34a;
+    outline-offset:-2px;
+}
+
+.dropdown-option:disabled {
+    opacity:.5;
+    cursor:not-allowed;
+}
+
+.dropdown-empty {
+    padding:12px;
+    text-align:center;
+    color:var(--text-3, #87938c);
+    font-size:11px;
 }
 
 .field-hint {
@@ -688,6 +883,119 @@
     color:#dc2626;
     font-size:10px;
 }
+
+/* INDIVIDUAL PERMISSION OVERRIDES */
+
+.permission-panel {
+    margin-top:22px;
+    padding:18px;
+    border:1px solid var(--border, #e5eee8);
+    border-radius:10px;
+    background:var(--surface-2, #f8faf9);
+}
+
+.permission-panel-heading {
+    display:flex;
+    align-items:flex-start;
+    justify-content:space-between;
+    gap:15px;
+    margin-bottom:15px;
+}
+
+.permission-panel-heading h3 {
+    margin:0;
+    color:var(--text, #172b24);
+    font-size:13px;
+    font-weight:750;
+}
+
+.permission-panel-heading p {
+    margin:5px 0 0;
+    color:var(--text-2, #718078);
+    font-size:11px;
+    line-height:1.6;
+}
+
+.permission-owner-label {
+    flex-shrink:0;
+    padding:6px 8px;
+    border-radius:6px;
+    background:#dcfce7;
+    color:#166534;
+    font-size:9px;
+    font-weight:800;
+    letter-spacing:.5px;
+}
+
+.permission-legend {
+    display:flex;
+    flex-wrap:wrap;
+    gap:9px 18px;
+    padding:11px 0;
+    margin-bottom:12px;
+    border-top:1px solid var(--border, #e5eee8);
+    border-bottom:1px solid var(--border, #e5eee8);
+    color:var(--text-2, #718078);
+    font-size:10px;
+}
+
+.permission-legend strong {
+    color:var(--text, #34483c);
+}
+
+.permission-grid {
+    display:grid;
+    grid-template-columns:repeat(2, minmax(0, 1fr));
+    gap:9px;
+}
+
+.permission-item {
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:12px;
+    min-width:0;
+    padding:11px;
+    border:1px solid var(--border, #e5eee8);
+    border-radius:8px;
+    background:var(--surface, #fff);
+}
+
+.permission-item-copy {
+    display:flex;
+    flex-direction:column;
+    gap:4px;
+    min-width:0;
+}
+
+.permission-name {
+    color:var(--text, #34483c);
+    font-size:11px;
+    font-weight:700;
+}
+
+.permission-item-copy small {
+    color:var(--text-3, #87938c);
+    font-size:9px;
+    overflow-wrap:anywhere;
+}
+
+.permission-select {
+    width:105px;
+    flex-shrink:0;
+}
+
+.permission-item .custom-dropdown-trigger {
+    height:34px;
+    padding:0 8px;
+    font-size:10px;
+}
+
+.permission-item .dropdown-menu {
+    min-width:125px;
+}
+
+/* FORM FOOTER */
 
 .form-footer {
     display:flex;
@@ -757,12 +1065,15 @@
     font-weight:700;
 }
 
+/* FILTER BAR */
+
 .filter-bar {
     display:flex;
     align-items:center;
     gap:9px;
-    padding:0 22px 18px;
-    flex-wrap:wrap;
+    padding:0 22px 15px;
+    flex-wrap:nowrap;
+    width:100%;
 }
 
 .search-field {
@@ -799,15 +1110,20 @@
     color:#a0aaa3;
 }
 
-.filter-bar select {
+.filter-bar .custom-dropdown {
     width:auto;
-    min-width:125px;
+    min-width:135px;
+    flex-shrink:0;
+}
+
+.filter-bar .custom-dropdown-trigger {
     height:38px;
     font-size:11px;
 }
 
 .filter-button {
     height:38px;
+    flex-shrink:0;
     background:var(--primary, #166534);
     color:#fff;
     border:0;
@@ -817,6 +1133,7 @@
     font-size:11px;
     font-weight:700;
     cursor:pointer;
+    white-space:nowrap;
     transition:.2s ease;
 }
 
@@ -824,16 +1141,44 @@
     background:#14532d;
 }
 
-.reset-button {
+/* RESET BUTTON - DIRECTLY AFTER APPLY FILTERS */
+
+.staff-page .reset-button {
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    gap:7px;
+    height:38px;
+    min-width:88px;
+    flex-shrink:0;
+    padding:0 13px;
+    margin:0;
+    border:1px solid #dce5df;
+    border-radius:7px;
+    background:#fff;
+    color:#64756b;
+    font-family:inherit;
     font-size:11px;
-    color:var(--text-2, #64756b);
-    padding:9px 4px;
+    font-weight:700;
+    line-height:1;
     text-decoration:none;
+    white-space:nowrap;
+    cursor:pointer;
+    transition:background .2s ease, color .2s ease, border-color .2s ease;
 }
 
-.reset-button:hover {
+.staff-page .reset-button:hover {
+    background:#f0fdf4;
+    border-color:#16a34a;
     color:#166534;
 }
+
+.staff-page .reset-button span {
+    font-size:16px;
+    line-height:1;
+}
+
+/* TABLE */
 
 .table-scroll {
     width:100%;
@@ -964,8 +1309,6 @@
     white-space:nowrap;
 }
 
-/* STAFF ACTIONS */
-
 .actions-heading {
     min-width:225px;
 }
@@ -1050,10 +1393,8 @@
     margin:7px 0 13px;
 }
 
-.empty-state a {
+.empty-state .reset-button {
     font-size:11px;
-    color:#15803d;
-    font-weight:700;
 }
 
 .pagination-wrap {
@@ -1096,6 +1437,8 @@
     border-color:#166534;
 }
 
+/* TABLET */
+
 @media(max-width:850px) {
     .stats-grid {
         gap:10px;
@@ -1104,7 +1447,17 @@
     .stat-card {
         padding:15px;
     }
+
+    .filter-bar {
+        flex-wrap:wrap;
+    }
+
+    .search-field {
+        flex-basis:100%;
+    }
 }
+
+/* MOBILE */
 
 @media(max-width:600px) {
     .staff-header {
@@ -1139,19 +1492,27 @@
 
     .filter-bar {
         padding:0 14px 15px;
+        display:flex;
+        flex-wrap:wrap;
+        gap:9px;
     }
 
     .search-field {
-        flex-basis:100%;
+        flex:1 1 100%;
+        min-width:100%;
     }
 
-    .filter-bar select {
-        flex:1;
+    .filter-bar .custom-dropdown {
+        flex:1 1 calc(50% - 5px);
         min-width:0;
     }
 
     .filter-button {
-        flex:1;
+        flex:1 1 auto;
+    }
+
+    .filter-bar .reset-button {
+        flex:0 0 auto;
     }
 
     .card-heading {
@@ -1162,6 +1523,407 @@
         align-items:flex-start;
         flex-direction:column;
     }
+
+    .permission-panel {
+        padding:13px;
+    }
+
+    .permission-grid {
+        grid-template-columns:1fr;
+    }
+
+    .permission-panel-heading {
+        flex-direction:column;
+    }
 }
 </style>
+@endpush
+
+@push('scripts')
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+
+    const filterForm = document.getElementById('staff-filter-form');
+
+    const selects = document.querySelectorAll('.custom-select-source');
+    const dropdowns = [];
+
+    const arrowIcon = `
+        <svg class="dropdown-arrow" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M6 9L12 15L18 9"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"/>
+        </svg>
+    `;
+
+    const checkIcon = `
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M5 12L10 17L19 7"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"/>
+        </svg>
+    `;
+
+    function escapeHTML(value) {
+        return String(value).replace(/[&<>"']/g, function (character) {
+            return {
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#039;'
+            }[character];
+        });
+    }
+
+    function closeAll(except = null) {
+        dropdowns.forEach(item => {
+            if (item.wrapper !== except) {
+                item.wrapper.classList.remove('open');
+                item.trigger.setAttribute('aria-expanded', 'false');
+            }
+        });
+    }
+
+    selects.forEach((select, dropdownNumber) => {
+
+        if (select.dataset.customDropdownInitialized === 'true') {
+            return;
+        }
+
+        select.dataset.customDropdownInitialized = 'true';
+
+        const wrapper = document.createElement('div');
+        wrapper.className = 'custom-dropdown';
+
+        const trigger = document.createElement('button');
+        trigger.type = 'button';
+        trigger.className = 'custom-dropdown-trigger';
+        trigger.setAttribute('aria-haspopup', 'listbox');
+        trigger.setAttribute('aria-expanded', 'false');
+        trigger.setAttribute('aria-controls', 'staff-dropdown-menu-' + dropdownNumber);
+        trigger.setAttribute('aria-label', select.getAttribute('aria-label') || '');
+
+        const menu = document.createElement('div');
+        menu.className = 'dropdown-menu';
+        menu.id = 'staff-dropdown-menu-' + dropdownNumber;
+        menu.setAttribute('role', 'listbox');
+
+        const originalParent = select.parentNode;
+
+        originalParent.insertBefore(wrapper, select);
+
+        wrapper.appendChild(select);
+        wrapper.appendChild(trigger);
+        wrapper.appendChild(menu);
+
+        const state = {
+            wrapper,
+            trigger,
+            menu,
+            select,
+            options: [],
+            highlighted: -1
+        };
+
+        dropdowns.push(state);
+
+        function getEnabledOptions() {
+            return Array.from(select.options)
+                .map((option, index) => ({ option, index }))
+                .filter(item => !item.option.disabled);
+        }
+
+        function updateTrigger() {
+            const selected = select.options[select.selectedIndex];
+
+            if (!selected) {
+                trigger.innerHTML = `
+                    <span class="dropdown-placeholder">Select an option</span>
+                    ${arrowIcon}
+                `;
+                return;
+            }
+
+            const isPlaceholder = selected.value === '';
+
+            trigger.innerHTML = `
+                <span class="${isPlaceholder ? 'dropdown-placeholder' : 'dropdown-value'}">
+                    ${escapeHTML(selected.textContent.trim())}
+                </span>
+                ${arrowIcon}
+            `;
+        }
+
+        function updateHighlight() {
+            state.options.forEach((item, index) => {
+                item.button.classList.toggle(
+                    'highlighted',
+                    index === state.highlighted
+                );
+            });
+
+            const highlighted = state.options[state.highlighted];
+
+            if (highlighted) {
+                highlighted.button.scrollIntoView({
+                    block: 'nearest'
+                });
+            }
+        }
+
+        function renderOptions() {
+            menu.innerHTML = '';
+            state.options = [];
+
+            const enabledOptions = getEnabledOptions();
+
+            if (enabledOptions.length === 0) {
+                const empty = document.createElement('div');
+                empty.className = 'dropdown-empty';
+                empty.textContent = 'No options available';
+                menu.appendChild(empty);
+                updateTrigger();
+                return;
+            }
+
+            enabledOptions.forEach(({ option, index }) => {
+
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.className = 'dropdown-option';
+                button.setAttribute('role', 'option');
+                button.setAttribute('aria-selected', option.selected ? 'true' : 'false');
+                button.dataset.optionIndex = String(index);
+
+                button.innerHTML = `
+                    <span>${escapeHTML(option.textContent.trim())}</span>
+                    ${option.selected ? checkIcon : ''}
+                `;
+
+                if (option.selected) {
+                    button.classList.add('selected');
+                }
+
+                button.addEventListener('click', function () {
+                    selectOption(index);
+                });
+
+                button.addEventListener('mouseenter', function () {
+                    state.highlighted = state.options.findIndex(
+                        item => item.index === index
+                    );
+                    updateHighlight();
+                });
+
+                menu.appendChild(button);
+
+                state.options.push({
+                    button,
+                    index,
+                    option
+                });
+            });
+
+            updateTrigger();
+        }
+
+        function selectOption(originalIndex) {
+            const option = select.options[originalIndex];
+
+            if (!option || option.disabled) {
+                return;
+            }
+
+            select.selectedIndex = originalIndex;
+
+            select.dispatchEvent(new Event('change', {
+                bubbles: true
+            }));
+
+            renderOptions();
+
+            wrapper.classList.remove('open');
+            trigger.setAttribute('aria-expanded', 'false');
+
+            trigger.focus();
+        }
+
+        function openDropdown() {
+            closeAll(wrapper);
+
+            wrapper.classList.add('open');
+            trigger.setAttribute('aria-expanded', 'true');
+
+            const selectedIndex = select.selectedIndex;
+
+            state.highlighted = state.options.findIndex(
+                item => item.index === selectedIndex
+            );
+
+            if (state.highlighted < 0) {
+                state.highlighted = 0;
+            }
+
+            updateHighlight();
+        }
+
+        function moveHighlight(direction) {
+            const total = state.options.length;
+
+            if (total === 0) {
+                state.highlighted = -1;
+                return;
+            }
+
+            if (state.highlighted < 0) {
+                state.highlighted = direction > 0 ? 0 : total - 1;
+            } else {
+                state.highlighted =
+                    (state.highlighted + direction + total) % total;
+            }
+
+            updateHighlight();
+        }
+
+        trigger.addEventListener('click', function () {
+            if (wrapper.classList.contains('open')) {
+                wrapper.classList.remove('open');
+                trigger.setAttribute('aria-expanded', 'false');
+            } else {
+                openDropdown();
+            }
+        });
+
+        trigger.addEventListener('keydown', function (event) {
+
+            if (event.key === 'ArrowDown') {
+                event.preventDefault();
+
+                if (!wrapper.classList.contains('open')) {
+                    openDropdown();
+                } else {
+                    moveHighlight(1);
+                }
+
+                return;
+            }
+
+            if (event.key === 'ArrowUp') {
+                event.preventDefault();
+
+                if (!wrapper.classList.contains('open')) {
+                    openDropdown();
+                    moveHighlight(-1);
+                } else {
+                    moveHighlight(-1);
+                }
+
+                return;
+            }
+
+            if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault();
+
+                if (!wrapper.classList.contains('open')) {
+                    openDropdown();
+                    return;
+                }
+
+                const highlighted = state.options[state.highlighted];
+
+                if (highlighted) {
+                    selectOption(highlighted.index);
+                }
+
+                return;
+            }
+
+            if (event.key === 'Escape') {
+                if (wrapper.classList.contains('open')) {
+                    event.preventDefault();
+                    wrapper.classList.remove('open');
+                    trigger.setAttribute('aria-expanded', 'false');
+                }
+
+                return;
+            }
+
+            if (event.key === 'Tab') {
+                wrapper.classList.remove('open');
+                trigger.setAttribute('aria-expanded', 'false');
+            }
+        });
+
+        select.addEventListener('change', function () {
+            renderOptions();
+        });
+
+        renderOptions();
+
+        state.refresh = renderOptions;
+    });
+
+    document.addEventListener('click', function (event) {
+        dropdowns.forEach(item => {
+            if (!item.wrapper.contains(event.target)) {
+                item.wrapper.classList.remove('open');
+                item.trigger.setAttribute('aria-expanded', 'false');
+            }
+        });
+    });
+
+    document.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape') {
+            closeAll();
+        }
+    });
+
+    /*
+     * FILTER FORM
+     * The form action already includes the directory anchor.
+     * The browser handles scrolling after the GET request.
+     */
+    if (filterForm) {
+        filterForm.addEventListener('submit', function () {
+            closeAll();
+        });
+    }
+
+    /*
+     * ENSURE THE DIRECTORY IS VISIBLE AFTER FILTERING OR RESETTING
+     */
+    function scrollToEmployeeDirectory() {
+        if (window.location.hash !== '#employee-directory') {
+            return;
+        }
+
+        const directory = document.getElementById('employee-directory');
+
+        if (directory) {
+            directory.scrollIntoView({
+                behavior: 'auto',
+                block: 'start'
+            });
+        }
+    }
+
+    if (window.location.hash === '#employee-directory') {
+        window.addEventListener('load', function () {
+            requestAnimationFrame(function () {
+                requestAnimationFrame(scrollToEmployeeDirectory);
+            });
+        });
+
+        if (document.readyState === 'complete') {
+            requestAnimationFrame(scrollToEmployeeDirectory);
+        }
+    }
+
+});
+</script>
 @endpush

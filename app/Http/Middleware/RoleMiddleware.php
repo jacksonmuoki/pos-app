@@ -22,18 +22,26 @@ class RoleMiddleware
             abort(403, 'Your account is inactive.');
         }
 
-        // Company owners have full company access.
+        // Company Owner always has full company access.
         if ($user->isCompanyOwner()) {
             return $next($request);
         }
 
-        // Normalize role names to avoid case mismatches.
-        $allowedRoles = array_map('strtolower', $roles);
+        // Support both pipe-separated and comma-separated role names.
+        $allowedRoles = collect($roles)
+            ->flatMap(fn ($role) => preg_split('/[|,]/', $role))
+            ->map(fn ($role) => strtolower(trim($role)))
+            ->filter()
+            ->unique()
+            ->values()
+            ->all();
 
-        $legacyRole = strtolower((string) $user->role);
+        // Legacy database role.
+        $legacyRole = strtolower(trim((string) $user->role));
 
+        // Spatie roles.
         $assignedRoles = $user->getRoleNames()
-            ->map(fn ($role) => strtolower($role))
+            ->map(fn ($role) => strtolower(trim($role)))
             ->all();
 
         if (

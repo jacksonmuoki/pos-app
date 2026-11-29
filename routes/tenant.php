@@ -69,7 +69,6 @@ Route::middleware([
         return redirect()->route('dashboard');
     });
 
-
     /*
     |--------------------------------------------------------------------------
     | Authentication
@@ -87,7 +86,6 @@ Route::middleware([
         ->name('logout')
         ->middleware('auth');
 
-
     /*
     |--------------------------------------------------------------------------
     | Authenticated Company Workspace
@@ -102,16 +100,16 @@ Route::middleware([
         |--------------------------------------------------------------------------
         */
 
-        Route::middleware(EnsureCompanyPermission::class . ':manage settings')->group(function () {
+        Route::middleware(EnsureCompanyPermission::class . ':manage settings')
+            ->group(function () {
 
-            Route::get('/settings', [CompanySettingsController::class, 'edit'])
-                ->name('settings.edit');
+                Route::get('/settings', [CompanySettingsController::class, 'edit'])
+                    ->name('settings.edit');
 
-            Route::put('/settings', [CompanySettingsController::class, 'update'])
-                ->name('settings.update');
+                Route::put('/settings', [CompanySettingsController::class, 'update'])
+                    ->name('settings.update');
 
-        });
-
+            });
 
         /*
         |--------------------------------------------------------------------------
@@ -134,7 +132,6 @@ Route::middleware([
 
             });
 
-
         /*
         |--------------------------------------------------------------------------
         | Transactions
@@ -152,7 +149,6 @@ Route::middleware([
                     ->name('transactions.export');
 
             });
-
 
         /*
         |--------------------------------------------------------------------------
@@ -175,39 +171,47 @@ Route::middleware([
 
             });
 
-
         /*
         |--------------------------------------------------------------------------
         | Business Intelligence
         |--------------------------------------------------------------------------
         */
 
+        Route::middleware(EnsureCompanyPermission::class . ':view reports')
+            ->prefix('business')
+            ->group(function () {
 
-Route::middleware(EnsureCompanyPermission::class . ':view reports')
-    ->prefix('business')
-    ->group(function () {
+                Route::get('/reports', [ReportController::class, 'index'])
+                    ->name('reports.index');
 
-        // Main reports dashboard
-        Route::get('/reports', [ReportController::class, 'index'])
-            ->name('reports.index');
+                Route::get('/reports/{section}', [ReportController::class, 'show'])
+                    ->where(
+                        'section',
+                        'business-overview|sales-performance|business-insights|sales-breakdown|payment-analysis|inventory-alerts|profitability-analysis|customer-analytics|purchases-suppliers|inventory-stock-movement|transaction-status|period-comparison'
+                    )
+                    ->name('reports.show');
 
-        // Individual detailed reports
-        Route::get('/reports/{section}', [ReportController::class, 'show'])
-            ->where('section', 'business-overview|sales-performance|business-insights|sales-breakdown|payment-analysis|inventory-alerts|profitability-analysis|customer-analytics|purchases-suppliers|inventory-stock-movement|transaction-status|period-comparison')
-            ->name('reports.show');
+                Route::get('/reports/{section}/export/csv', [ReportController::class, 'exportCsv'])
+                    ->where(
+                        'section',
+                        'business-overview|sales-performance|business-insights|sales-breakdown|payment-analysis|inventory-alerts|profitability-analysis|customer-analytics|purchases-suppliers|inventory-stock-movement|transaction-status|period-comparison'
+                    )
+                    ->name('reports.export.csv');
 
-        // Individual CSV exports
-        Route::get('/reports/{section}/export/csv', [ReportController::class, 'exportCsv'])
-            ->where('section', 'business-overview|sales-performance|business-insights|sales-breakdown|payment-analysis|inventory-alerts|profitability-analysis|customer-analytics|purchases-suppliers|inventory-stock-movement|transaction-status|period-comparison')
-            ->name('reports.export.csv');
+                Route::get('/reports/{section}/export/pdf', [ReportController::class, 'exportPdf'])
+                    ->where(
+                        'section',
+                        'business-overview|sales-performance|business-insights|sales-breakdown|payment-analysis|inventory-alerts|profitability-analysis|customer-analytics|purchases-suppliers|inventory-stock-movement|transaction-status|period-comparison'
+                    )
+                    ->name('reports.export.pdf');
 
-        // Individual PDF exports
-        Route::get('/reports/{section}/export/pdf', [ReportController::class, 'exportPdf'])
-            ->where('section', 'business-overview|sales-performance|business-insights|sales-breakdown|payment-analysis|inventory-alerts|profitability-analysis|customer-analytics|purchases-suppliers|inventory-stock-movement|transaction-status|period-comparison')
-            ->name('reports.export.pdf');
+            });
 
-    });
-
+        /*
+        |--------------------------------------------------------------------------
+        | Company Activity Logs
+        |--------------------------------------------------------------------------
+        */
 
         Route::middleware(EnsureCompanyPermission::class . ':view activity logs')
             ->prefix('business')
@@ -218,7 +222,6 @@ Route::middleware(EnsureCompanyPermission::class . ':view reports')
 
             });
 
-
         /*
         |--------------------------------------------------------------------------
         | Admin Dashboard
@@ -226,9 +229,8 @@ Route::middleware(EnsureCompanyPermission::class . ':view reports')
         */
 
         Route::get('/dashboard', [HomeController::class, 'index'])
-            ->middleware('role:admin,manager')
+            ->middleware('role:admin|manager|Company Owner')
             ->name('dashboard');
-
 
         /*
         |--------------------------------------------------------------------------
@@ -236,7 +238,7 @@ Route::middleware(EnsureCompanyPermission::class . ':view reports')
         |--------------------------------------------------------------------------
         */
 
-        Route::middleware('role:admin,manager,cashier')
+        Route::middleware('role:admin|manager|cashier|Company Owner')
             ->prefix('cashier')
             ->name('cashier.')
             ->group(function () {
@@ -252,14 +254,13 @@ Route::middleware(EnsureCompanyPermission::class . ':view reports')
 
             });
 
-
         /*
         |--------------------------------------------------------------------------
         | Inventory
         |--------------------------------------------------------------------------
         */
 
-        Route::middleware('role:admin,manager')
+        Route::middleware('role:admin|manager|Company Owner')
             ->prefix('inventory')
             ->group(function () {
 
@@ -298,11 +299,13 @@ Route::middleware(EnsureCompanyPermission::class . ':view reports')
 
             });
 
-
         /*
         |--------------------------------------------------------------------------
         | Staff Management
         |--------------------------------------------------------------------------
+        | All staff endpoints are protected by manage staff.
+        | Role definitions and individual permission overrides have
+        | additional Company Owner checks inside StaffController.
         */
 
         Route::prefix('staff')
@@ -311,15 +314,40 @@ Route::middleware(EnsureCompanyPermission::class . ':view reports')
             ->controller(StaffController::class)
             ->group(function () {
 
+                // Staff directory
                 Route::get('/', 'index')->name('index');
+
+                // Staff activity - declare before dynamic staff routes
+                Route::get('/activity', 'activityIndex')->name('activity');
+
+                // Role definitions
+                Route::get('/roles', 'rolesIndex')->name('roles.index');
+                Route::post('/roles', 'storeRole')->name('roles.store');
+                Route::put('/roles/{role}', 'updateRole')->name('roles.update');
+                Route::delete('/roles/{role}', 'destroyRole')->name('roles.destroy');
+
+                // Create staff
                 Route::post('/', 'store')->name('store');
+
+                // Staff account management
                 Route::get('/{employee}/edit', 'edit')->name('edit');
                 Route::put('/{employee}', 'update')->name('update');
                 Route::patch('/{employee}/status', 'toggleStatus')->name('status');
                 Route::delete('/{employee}', 'destroy')->name('destroy');
 
-            });
+                // Assign staff role
+                Route::put('/{user}/role', 'assignStaffRole')
+                    ->name('role');
 
+                // Branch assignment
+                Route::put('/{employee}/branches', 'updateBranches')
+                    ->name('branches.update');
+
+                // Individual permission overrides
+                Route::put('/{employee}/permissions', 'updatePermissionOverrides')
+                    ->name('permissions.update');
+
+            });
 
         /*
         |--------------------------------------------------------------------------
@@ -346,11 +374,11 @@ Route::middleware(EnsureCompanyPermission::class . ':view reports')
 
             });
 
-
         /*
         |--------------------------------------------------------------------------
         | Additional Company Settings - Roles and Permissions
         |--------------------------------------------------------------------------
+        | Existing settings routes are preserved for compatibility.
         */
 
         Route::prefix('settings')
@@ -374,7 +402,6 @@ Route::middleware(EnsureCompanyPermission::class . ':view reports')
 
             });
 
-
         /*
         |--------------------------------------------------------------------------
         | Admin Area
@@ -383,7 +410,7 @@ Route::middleware(EnsureCompanyPermission::class . ':view reports')
 
         Route::get('/admin', function () {
             return 'Admin area';
-        })->middleware('role:admin,manager');
+        })->middleware('role:admin|manager|Company Owner');
 
     });
 

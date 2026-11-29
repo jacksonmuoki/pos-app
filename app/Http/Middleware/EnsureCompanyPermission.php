@@ -25,14 +25,17 @@ class EnsureCompanyPermission
             abort(403, 'Your account is inactive.');
         }
 
-        // The Company Owner has full company-level access.
+        // Company Owners retain full company-level access.
         if ($user->isCompanyOwner()) {
             return $next($request);
         }
 
-        if (! $user->hasPermissionTo($permission, 'web')) {
-            abort(403, 'You do not have permission to perform this action.');
-        }
+        // All other users must have the required permission.
+        abort_unless(
+            $user->hasStaffPermission($permission),
+            403,
+            'You do not have permission to perform this action.'
+        );
 
         return $next($request);
     }

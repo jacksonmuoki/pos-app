@@ -122,6 +122,137 @@
 
                     </div>
 
+                    @if($canManageIndividualPermissions)
+
+                        <div class="permission-panel">
+
+                            <div class="permission-panel-header">
+                                <div>
+                                    <h3>Individual Permission Overrides</h3>
+                                    <p>
+                                        Customize this employee's permissions without changing the
+                                        permissions assigned to their role.
+                                    </p>
+                                </div>
+
+                                <span class="permission-owner-label">
+                                    Owner access
+                                </span>
+                            </div>
+
+                            <div class="permission-legend">
+                                <div>
+                                    <span class="legend-dot inherit-dot"></span>
+                                    <span>Inherit role permission</span>
+                                </div>
+
+                                <div>
+                                    <span class="legend-dot allow-dot"></span>
+                                    <span>Allow permission</span>
+                                </div>
+
+                                <div>
+                                    <span class="legend-dot deny-dot"></span>
+                                    <span>Deny permission</span>
+                                </div>
+                            </div>
+
+                            @if($permissions->isNotEmpty())
+
+                                <div class="permission-list">
+
+                                    @foreach($permissions as $permission)
+
+                                        @php
+                                            $savedOverride = $permissionOverrides[$permission->id] ?? null;
+
+                                            $defaultOverride = $savedOverride === null
+                                                ? 'inherit'
+                                                : ($savedOverride ? 'allow' : 'deny');
+
+                                            $selectedOverride = old(
+                                                'permission_overrides.' . $permission->id,
+                                                $defaultOverride
+                                            );
+                                        @endphp
+
+                                        <div class="permission-row">
+
+                                            <div class="permission-details">
+                                                <span class="permission-name">
+                                                    {{ ucwords(str_replace(['.', '_', '-'], ' ', $permission->name)) }}
+                                                </span>
+
+                                                <span class="permission-description">
+                                                    {{ $permission->name }}
+                                                </span>
+                                            </div>
+
+                                            <div class="permission-control">
+                                                <label
+                                                    for="permission_{{ $permission->id }}"
+                                                    class="visually-hidden"
+                                                >
+                                                    Permission setting for {{ $permission->name }}
+                                                </label>
+
+                                                <select
+                                                    id="permission_{{ $permission->id }}"
+                                                    name="permission_overrides[{{ $permission->id }}]"
+                                                    class="permission-select {{ $selectedOverride }}"
+                                                >
+                                                    <option
+                                                        value="inherit"
+                                                        @selected($selectedOverride === 'inherit')
+                                                    >
+                                                        Inherit role
+                                                    </option>
+
+                                                    <option
+                                                        value="allow"
+                                                        @selected($selectedOverride === 'allow')
+                                                    >
+                                                        Allow
+                                                    </option>
+
+                                                    <option
+                                                        value="deny"
+                                                        @selected($selectedOverride === 'deny')
+                                                    >
+                                                        Deny
+                                                    </option>
+                                                </select>
+
+                                                @error('permission_overrides.' . $permission->id)
+                                                    <small>{{ $message }}</small>
+                                                @enderror
+                                            </div>
+
+                                        </div>
+
+                                    @endforeach
+
+                                </div>
+
+                            @else
+
+                                <div class="no-permissions">
+                                    No permissions are currently available.
+                                </div>
+
+                            @endif
+
+                            <div class="permission-footer-note">
+                                <strong>How this works:</strong>
+                                Inherit uses the selected role's permission.
+                                Allow grants the permission individually.
+                                Deny blocks the permission even if the role grants it.
+                            </div>
+
+                        </div>
+
+                    @endif
+
                     <div class="pin-notice">
                         <div class="pin-notice-title">Existing sign-in PIN</div>
                         <p>
@@ -363,6 +494,202 @@
     line-height:1.6;
 }
 
+/* Individual permission overrides */
+
+.permission-panel {
+    margin-top:25px;
+    border:1px solid var(--border, #e5eee8);
+    border-radius:10px;
+    overflow:hidden;
+    background:var(--surface, #fff);
+}
+
+.permission-panel-header {
+    display:flex;
+    align-items:flex-start;
+    justify-content:space-between;
+    gap:15px;
+    padding:18px;
+    background:var(--surface-2, #f8faf9);
+    border-bottom:1px solid var(--border, #e5eee8);
+}
+
+.permission-panel-header h3 {
+    margin:0;
+    color:var(--text, #172b24);
+    font-size:13px;
+    font-weight:800;
+}
+
+.permission-panel-header p {
+    margin:6px 0 0;
+    color:var(--text-2, #718078);
+    font-size:10px;
+    line-height:1.6;
+}
+
+.permission-owner-label {
+    flex-shrink:0;
+    padding:6px 9px;
+    border-radius:20px;
+    background:#dcfce7;
+    color:#166534;
+    font-size:9px;
+    font-weight:800;
+}
+
+.permission-legend {
+    display:flex;
+    flex-wrap:wrap;
+    gap:14px;
+    padding:13px 18px;
+    border-bottom:1px solid var(--border, #edf2ee);
+}
+
+.permission-legend > div {
+    display:flex;
+    align-items:center;
+    gap:6px;
+    color:var(--text-2, #718078);
+    font-size:9px;
+    font-weight:650;
+}
+
+.legend-dot {
+    width:7px;
+    height:7px;
+    border-radius:50%;
+}
+
+.inherit-dot {
+    background:#94a3b8;
+}
+
+.allow-dot {
+    background:#16a34a;
+}
+
+.deny-dot {
+    background:#dc2626;
+}
+
+.permission-list {
+    padding:0 18px;
+}
+
+.permission-row {
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:15px;
+    padding:13px 0;
+    border-bottom:1px solid var(--border, #edf2ee);
+}
+
+.permission-row:last-child {
+    border-bottom:0;
+}
+
+.permission-details {
+    display:flex;
+    flex-direction:column;
+    gap:4px;
+    min-width:0;
+}
+
+.permission-name {
+    color:var(--text, #34483c);
+    font-size:11px;
+    font-weight:750;
+}
+
+.permission-description {
+    color:var(--text-3, #849188);
+    font-size:9px;
+    overflow-wrap:anywhere;
+}
+
+.permission-control {
+    width:145px;
+    flex-shrink:0;
+}
+
+.permission-select {
+    width:100%;
+    height:35px;
+    padding:0 9px;
+    border:1px solid var(--border, #dfe8e2);
+    border-radius:6px;
+    background:var(--surface, #fff);
+    color:var(--text, #34483c);
+    font-family:inherit;
+    font-size:10px;
+    font-weight:700;
+    outline:none;
+    cursor:pointer;
+}
+
+.permission-select:focus {
+    border-color:#16a34a;
+    box-shadow:0 0 0 3px rgba(22,163,74,.09);
+}
+
+.permission-select.allow {
+    color:#166534;
+    border-color:#86efac;
+    background:#f0fdf4;
+}
+
+.permission-select.deny {
+    color:#b91c1c;
+    border-color:#fca5a5;
+    background:#fef2f2;
+}
+
+.permission-select.inherit {
+    color:#475569;
+    border-color:#cbd5e1;
+    background:#f8fafc;
+}
+
+.permission-control small {
+    display:block;
+    margin-top:5px;
+    color:#dc2626;
+    font-size:9px;
+}
+
+.permission-footer-note {
+    padding:13px 18px;
+    background:var(--surface-2, #f8faf9);
+    border-top:1px solid var(--border, #edf2ee);
+    color:var(--text-2, #718078);
+    font-size:10px;
+    line-height:1.7;
+}
+
+.permission-footer-note strong {
+    color:var(--text, #34483c);
+}
+
+.no-permissions {
+    padding:20px 18px;
+    color:var(--text-2, #718078);
+    font-size:11px;
+}
+
+.visually-hidden {
+    position:absolute;
+    width:1px;
+    height:1px;
+    padding:0;
+    margin:-1px;
+    overflow:hidden;
+    clip:rect(0,0,0,0);
+    white-space:nowrap;
+    border:0;
+}
+
 .pin-notice {
     margin-top:24px;
     padding:15px 16px;
@@ -601,6 +928,24 @@
     .cancel-button,
     .save-button {
         width:100%;
+    }
+
+    .permission-panel-header {
+        flex-direction:column;
+    }
+
+    .permission-row {
+        align-items:flex-start;
+        flex-direction:column;
+        gap:9px;
+    }
+
+    .permission-control {
+        width:100%;
+    }
+
+    .permission-legend {
+        gap:9px;
     }
 }
 </style>

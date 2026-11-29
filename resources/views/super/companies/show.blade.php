@@ -1,4 +1,4 @@
-
+```blade
 @extends('super.layout')
 @section('title', $label ?? ($tenant->name ?: $tenant->id))
 
@@ -886,15 +886,15 @@
             <section class="panel">
                 <div class="panel-heading">
                     <div>
-                        <h2>Staff accounts</h2>
-                        <p>Manage access and staff accounts</p>
+                        <h2>Company Owner accounts</h2>
+                        <p>Manage Company Owner access and accounts</p>
                     </div>
                 </div>
 
                 <div class="table-wrap">
                     <table class="data">
                         <caption class="sr-only">
-                            Staff accounts for this company
+                            Company Owner accounts for this company
                         </caption>
 
                         <thead>
@@ -917,10 +917,12 @@
                                     </td>
 
                                     <td>
-                                        <span class="badge role">
-                                            {{ ucfirst($u->role) }}
-                                        </span>
-                                    </td>
+    <span class="badge role">
+        {{ !empty($u->is_company_owner)
+            ? 'Company Owner'
+            : ucfirst($u->role ?? 'Unassigned') }}
+    </span>
+</td>
 
                                     <td>
                                         <span class="badge {{ $u->active ? 'active' : 'suspended' }}">
@@ -972,8 +974,8 @@
                                 <tr>
                                     <td colspan="4">
                                         <div class="empty-state">
-                                            <strong>No staff accounts</strong>
-                                            <p>Add the first account below.</p>
+                                            <strong>No Company Owner accounts</strong>
+                                            <p>Add the first Company Owner below.</p>
                                         </div>
                                     </td>
                                 </tr>
@@ -984,11 +986,11 @@
 
                 <details
                     class="disclose"
-                    @if ($errors->has('user_email') || $errors->has('user_name') || $errors->has('user_password'))
+                    @if ($errors->has('user_email') || $errors->has('user_name') || $errors->has('user_password') || $errors->has('user_role'))
                         open
                     @endif
                 >
-                    <summary>Add a staff account</summary>
+                    <summary>Add a Company Owner</summary>
 
                     <form method="POST"
                           action="{{ route('super.companies.users.store', $tenant->id) }}"
@@ -1003,6 +1005,7 @@
                                     type="text"
                                     name="user_name"
                                     value="{{ old('user_name') }}"
+                                    class="{{ $errors->has('user_name') ? 'err' : '' }}"
                                     required
                                 >
                                 @error('user_name')
@@ -1017,6 +1020,7 @@
                                     type="email"
                                     name="user_email"
                                     value="{{ old('user_email') }}"
+                                    class="{{ $errors->has('user_email') ? 'err' : '' }}"
                                     required
                                 >
                                 @error('user_email')
@@ -1031,6 +1035,7 @@
                                     type="password"
                                     name="user_password"
                                     minlength="8"
+                                    class="{{ $errors->has('user_password') ? 'err' : '' }}"
                                     required
                                     autocomplete="new-password"
                                 >
@@ -1040,22 +1045,38 @@
                             </div>
 
                             <div class="field">
-                                <label for="user_role">Role</label>
-                                <select id="user_role" name="user_role">
-                                    @foreach (['admin', 'manager', 'cashier'] as $r)
-                                        <option
-                                            value="{{ $r }}"
-                                            @selected(old('user_role', 'cashier') === $r)
-                                        >
-                                            {{ ucfirst($r) }}
-                                        </option>
-                                    @endforeach
-                                </select>
+                                <label for="user_role">Account role</label>
+
+                                
+<select id="user_role" name="user_role" required>
+    @foreach ([
+        'Company Owner',
+        'Admin',
+        'Manager',
+        'Accountant',
+        'Cashier',
+        'Storekeeper'
+    ] as $role)
+        <option value="{{ $role }}"
+            @selected(old('user_role', 'Company Owner') === $role)>
+            {{ $role }}
+        </option>
+    @endforeach
+</select>
+
+
+                                <small>
+                                    Super Admin can only create Company Owner accounts here.
+                                </small>
+
+                                @error('user_role')
+                                    <small class="error">{{ $message }}</small>
+                                @enderror
                             </div>
                         </div>
 
                         <button class="btn btn-primary" type="submit">
-                            Create account
+                            Create Company Owner
                         </button>
                     </form>
                 </details>
@@ -1457,3 +1478,4 @@
     }, true);
 </script>
 @endsection
+```
