@@ -33,244 +33,259 @@ CSS;
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#14532d">
+<meta name="theme-color" content="#111827">
 <title>Point of Sale | {{ $shop }}</title>
 <style>
 :root{
-  --bg:#f0fdf4; --card:#ffffff; --text:#052e16; --mut:#4b5d52; --faint:#789083; --line:#d1fae5; --soft:#f7fdf8;
-  --brand:#16a34a; --brand-d:#166534; --brand-s:#dcfce7; --brand-l:#86efac;
-  --ok:#15803d; --ok-s:#dcfce7; --amb:#a16207; --amb-s:#fef3c7; --red:#b91c1c; --red-s:#fef2f2;
-  --r:16px; --r-s:10px; --sh:0 1px 2px rgba(5,46,22,.05),0 8px 24px -18px rgba(5,46,22,.28);
+  --bg:#f3f4f6; --card:#fff; --text:#1f2937; --ink:#111827; --mut:#6b7280; --faint:#9ca3af; --line:#e5e7eb; --soft:#f9fafb; --fill:#f3f4f6;
+  --brand:#374151; --brand-d:#111827; --brand-s:#eef0f3; --brand-l:#d1d5db;
+  --ok:#166a4a; --ok-s:#e8f3ee; --amb:#8a5a12; --amb-s:#fbf3e2; --red:#b03a3a; --red-s:#fbeded;
+  --r:14px; --r-s:10px; --sh:0 1px 2px rgba(17,24,39,.05); --sh2:0 12px 32px -16px rgba(17,24,39,.25);
   --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace; --safe-b:env(safe-area-inset-bottom,0px);
 }
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 [hidden]{display:none!important}
 html,body{height:100%}
-body{font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;background:var(--bg);color:var(--text);font-size:14px;line-height:1.45;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
+body{font-family:Inter,"Segoe UI Variable","Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;background:var(--bg);color:var(--text);font-size:14px;line-height:1.5;letter-spacing:-.005em;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
 a{color:inherit;text-decoration:none}
-button,input{font:inherit;color:inherit}
+button,input{font:inherit;color:inherit;letter-spacing:inherit}
 button{cursor:pointer}
 button:disabled{cursor:not-allowed}
 :focus-visible{outline:2px solid var(--brand);outline-offset:2px}
 .num{font-variant-numeric:tabular-nums}
 .ico{width:18px;height:18px;flex:none}
-.input{width:100%;padding:.65rem .85rem;border:1px solid var(--line);border-radius:var(--r-s);background:#fff;outline:none;font-size:16px;transition:border-color .12s,box-shadow .12s}
-.input:focus{border-color:#22c55e;box-shadow:0 0 0 4px rgba(34,197,94,.16)}
+.input{width:100%;padding:.62rem .85rem;border:1px solid var(--line);border-radius:var(--r-s);background:var(--card);outline:none;font-size:16px;transition:border-color .12s,box-shadow .12s}
+.input:hover{border-color:var(--brand-l)}
+.input:focus{border-color:var(--brand);box-shadow:0 0 0 3px rgba(55,65,81,.14)}
 .input:disabled{background:var(--soft);color:var(--faint)}
 
 /* Buttons */
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:.45rem;padding:.6rem 1rem;border-radius:var(--r-s);border:1px solid var(--line);background:#fff;font-weight:600;font-size:.86rem;white-space:nowrap;min-height:40px;transition:background .12s,border-color .12s,box-shadow .12s}
-.btn:hover{background:var(--soft);border-color:#d0d5dd}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.45rem;padding:.55rem 1rem;border-radius:var(--r-s);border:1px solid var(--line);background:var(--card);font-weight:600;font-size:.86rem;white-space:nowrap;min-height:40px;box-shadow:var(--sh);transition:background .12s,border-color .12s}
+.btn:hover{background:var(--soft);border-color:var(--brand-l)}
 .btn:disabled,.btn[aria-disabled="true"]{opacity:.45;pointer-events:none}
-.btn.primary,.mbar button{background:linear-gradient(145deg,#16a34a,#166534);border-color:#15803d;color:#fff;box-shadow:0 5px 14px -8px rgba(21,128,61,.75)}
-.btn.primary:hover,.mbar button:hover{background:linear-gradient(145deg,#15803d,#14532d)}
-.btn.amber{color:var(--amb);background:var(--amb-s);border-color:#fedf89}
+.btn.primary,.mbar button{background:var(--ink);border-color:var(--ink);color:#fff;box-shadow:none}
+.btn.primary:hover,.mbar button:hover{background:var(--brand);border-color:var(--brand)}
+.btn.amber{color:var(--amb);background:var(--amb-s);border-color:#efdfb8;box-shadow:none}
 .btn.danger{color:var(--red)}
-.btn.danger:hover{background:var(--red-s);border-color:#fda29b}
-.btn.sm{padding:.4rem .8rem;font-size:.8rem;min-height:36px}
+.btn.danger:hover{background:var(--red-s);border-color:#e8c4c4}
+.btn.sm{padding:.4rem .85rem;font-size:.8rem;min-height:36px}
 .btn.block{width:100%}
-.btn.pay{width:100%;justify-content:space-between;padding:.9rem 1.1rem;font-size:1rem;font-weight:700;min-height:54px;border-radius:14px}
+.btn.pay{width:100%;justify-content:space-between;padding:.9rem 1.15rem;font-size:1rem;font-weight:600;min-height:56px;border-radius:12px}
 .btn.pay b{font-weight:700}
 
 /* Shell */
 .app{height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden}
-.bar{flex:none;display:flex;align-items:center;gap:.9rem;height:60px;padding:0 1.2rem;background:rgba(255,255,255,.96);border-bottom:1px solid var(--line);box-shadow:0 4px 18px -16px rgba(2,44,34,.45);backdrop-filter:blur(12px);z-index:20}
-.brand{display:flex;align-items:center;gap:.65rem;min-width:0}
-.logo{width:36px;height:36px;border-radius:12px;display:grid;place-items:center;background:linear-gradient(145deg,#16a34a,#14532d);color:#fff;font-weight:800;flex:none;box-shadow:0 8px 18px -10px rgba(21,128,61,.75)}
-.brand strong{display:block;font-size:.98rem;line-height:1.15;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar{flex:none;display:flex;align-items:center;gap:.9rem;height:64px;padding:0 1.4rem;background:var(--card);border-bottom:1px solid var(--line);z-index:20}
+.brand{display:flex;align-items:center;gap:.7rem;min-width:0}
+.logo{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:var(--ink);color:#fff;font-weight:700;flex:none}
+.brand strong{display:block;font-size:.96rem;font-weight:650;line-height:1.15;max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .brand small{display:block;font-size:.72rem;color:var(--mut)}
 .sp{flex:1}
-.salesbtn{display:flex;align-items:center;gap:.6rem;padding:.4rem .9rem .4rem .5rem;border:1px solid var(--line);border-radius:12px;background:#fff;text-align:left}
+.salesbtn{display:flex;align-items:center;gap:.6rem;padding:.35rem 1rem .35rem .4rem;border:1px solid var(--line);border-radius:999px;background:var(--card);text-align:left}
 .salesbtn:hover{background:var(--soft)}
-.salesbtn .i{width:30px;height:30px;border-radius:9px;background:var(--ok-s);color:var(--ok);display:grid;place-items:center}
+.salesbtn .i{width:30px;height:30px;border-radius:50%;background:var(--fill);color:var(--brand);display:grid;place-items:center}
 .salesbtn span{display:block;font-size:.7rem;color:var(--mut);line-height:1.1}
 .salesbtn strong{font-size:.9rem;line-height:1.2}
-.me{display:flex;align-items:center;gap:.6rem}
-.avatar{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--brand-s);color:var(--brand-d);font-weight:700;font-size:.85rem;flex:none}
+.me{display:flex;align-items:center;gap:.65rem;padding-left:.9rem;border-left:1px solid var(--line)}
+.avatar{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--fill);border:1px solid var(--line);color:var(--brand);font-weight:650;font-size:.82rem;flex:none}
 .who{line-height:1.2}.who strong{display:block;font-size:.84rem}.who small{display:block;font-size:.72rem;color:var(--mut);text-transform:capitalize}
-.signout{padding:.4rem .8rem;border:1px solid var(--line);border-radius:var(--r-s);font-size:.8rem;font-weight:600;color:var(--mut)}
+.signout{padding:.4rem .85rem;border:1px solid var(--line);border-radius:var(--r-s);font-size:.8rem;font-weight:600;color:var(--mut)}
 .signout:hover{background:var(--soft);color:var(--text)}
 
-.main{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 410px}
+.main{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) clamp(360px,28vw,430px)}
 .catalog{min-width:0;min-height:0;display:flex;flex-direction:column}
-.right{min-height:0;display:flex;flex-direction:column;background:#fff;border-left:1px solid var(--line)}
+.right{min-height:0;display:flex;flex-direction:column;background:var(--card);margin:.8rem .8rem .8rem 0;border:1px solid var(--line);border-radius:18px;box-shadow:var(--sh2);overflow:hidden}
 
 /* Orders strip */
-.strip{flex:none;display:flex;gap:.6rem;align-items:stretch;padding:.85rem 1.2rem .3rem}
-.newo{flex:none;display:flex;gap:.4rem;align-items:center;background:#fff;border:1px solid var(--line);border-radius:12px;padding:.3rem .3rem .3rem .75rem;box-shadow:var(--sh)}
-.newo input{border:0;outline:0;background:none;width:150px;font-size:.88rem;min-width:0}
+.strip{flex:none;display:flex;gap:.7rem;align-items:stretch;padding:1rem 1.4rem .3rem}
+.newo{flex:none;display:flex;gap:.4rem;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:.3rem .3rem .3rem .85rem;box-shadow:var(--sh)}
+.newo input{border:0;outline:0;background:none;width:160px;font-size:.88rem;min-width:0}
 .chips{display:flex;gap:.5rem;overflow-x:auto;scrollbar-width:none;flex:1;min-width:0;padding:2px}
 .chips::-webkit-scrollbar{display:none}
-.chip{flex:none;display:flex;flex-direction:column;justify-content:center;min-width:132px;padding:.45rem .8rem;border-radius:12px;background:#fff;border:1px solid var(--line);box-shadow:var(--sh)}
+.chip{flex:none;display:flex;flex-direction:column;justify-content:center;min-width:136px;padding:.4rem .85rem;border-radius:12px;background:var(--card);border:1px solid var(--line);box-shadow:var(--sh)}
 .chip:hover{border-color:var(--brand-l)}
-.chip.on{border-color:#16a34a;background:#f0fdf4;box-shadow:0 0 0 1px #16a34a}
-.chip.held{background:var(--amb-s);border-color:#fedf89}
+.chip.on{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)}
+.chip.held{background:var(--amb-s);border-color:#efdfb8}
 .chip.held.on{box-shadow:0 0 0 1px var(--amb);border-color:var(--amb)}
-.chip b{font-size:.84rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:160px}
+.chip b{font-size:.84rem;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:170px}
 .chip small{color:var(--mut);font-size:.74rem;white-space:nowrap}
-.chip em{font-style:normal;font-weight:700;color:var(--brand-d)}
+.chip em{font-style:normal;font-weight:700;color:var(--text)}
 .chip.held em{color:var(--amb)}
 .nochip{align-self:center;color:var(--mut);font-size:.85rem;padding-left:.3rem}
 
-/* Toolbar + grid */
-.tools{flex:none;padding:.6rem 1.2rem .4rem;display:grid;gap:.7rem}
+/* Toolbar */
+.tools{flex:none;padding:.7rem 1.4rem .5rem;display:grid;gap:.75rem}
 .sr{display:flex;gap:.6rem}
 .search{position:relative;flex:1;min-width:0}
-.search svg{position:absolute;left:.9rem;top:50%;transform:translateY(-50%);color:var(--faint);pointer-events:none}
-.search .input{padding-left:2.6rem;height:46px;border-radius:12px;box-shadow:var(--sh)}
-.kbd{position:absolute;right:.8rem;top:50%;transform:translateY(-50%);font:600 .72rem var(--mono);color:var(--faint);border:1px solid var(--line);border-radius:6px;padding:.05rem .4rem;background:var(--soft);pointer-events:none}
-.view{display:flex;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff;flex:none;box-shadow:var(--sh)}
-.view button{width:44px;border:0;background:none;display:grid;place-items:center;color:var(--mut)}
-.view button.on{background:#dcfce7;color:#166534}
-.cats{display:flex;gap:.45rem;overflow-x:auto;scrollbar-width:none}
+.search svg{position:absolute;left:.95rem;top:50%;transform:translateY(-50%);color:var(--faint);pointer-events:none}
+.search .input{padding-left:2.7rem;height:46px;border-radius:12px;box-shadow:var(--sh)}
+.kbd{position:absolute;right:.8rem;top:50%;transform:translateY(-50%);font:600 .72rem var(--mono);color:var(--faint);border:1px solid var(--line);border-radius:6px;padding:.05rem .45rem;background:var(--soft);pointer-events:none}
+.view{display:flex;padding:3px;gap:2px;border:1px solid var(--line);border-radius:12px;background:var(--fill);flex:none}
+.view button{width:40px;border:0;border-radius:9px;background:none;display:grid;place-items:center;color:var(--mut)}
+.view button.on{background:var(--card);color:var(--ink);box-shadow:var(--sh)}
+.cats{display:flex;gap:.4rem;overflow-x:auto;scrollbar-width:none}
 .cats::-webkit-scrollbar{display:none}
-.cat{flex:none;padding:.42rem 1rem;border-radius:999px;border:1px solid var(--line);background:#fff;font-weight:600;font-size:.83rem;color:var(--mut);min-height:36px}
-.cat:hover{color:var(--text);border-color:#d0d5dd}
-.cat.on{background:#14532d;border-color:#14532d;color:#fff}
-.tiles{flex:1 1 auto;overflow-y:auto;padding:.4rem 1.2rem 1.5rem;display:grid;grid-template-columns:repeat(auto-fill,minmax(176px,1fr));gap:.85rem;align-content:start}
-.tile-form{margin:0;min-width:0}
-.tile{width:100%;height:100%;min-height:150px;text-align:left;background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:.95rem;display:flex;flex-direction:column;gap:.5rem;position:relative;box-shadow:var(--sh);transition:border-color .12s,box-shadow .15s,transform .1s}
-.tile:hover{border-color:var(--brand-l);box-shadow:0 14px 28px -18px rgba(21,128,61,.55)}
-.tile:active{transform:scale(.975)}
-.tile:disabled{opacity:.5;transform:none;box-shadow:var(--sh)}
-.t-top{display:flex;justify-content:space-between;align-items:center;gap:.4rem}
-.t-cat{font-size:.7rem;font-weight:600;color:#166534;background:#dcfce7;padding:.15rem .55rem;border-radius:999px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.t-qty{min-width:24px;height:24px;padding:0 .4rem;border-radius:999px;background:#15803d;color:#fff;font-weight:700;font-size:.74rem;display:grid;place-items:center;flex:none}
-.t-name{font-weight:650;font-size:.95rem;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;flex:1}
-.t-foot{display:flex;justify-content:space-between;align-items:center;gap:.4rem}
-.t-price{font-weight:750;font-size:1rem;font-variant-numeric:tabular-nums}
-.t-add{width:34px;height:34px;border-radius:11px;background:#dcfce7;color:#15803d;display:grid;place-items:center;transition:background .12s,color .12s;flex:none}
-.tile:hover .t-add{background:#15803d;color:#fff}
+.cat{flex:none;padding:.4rem 1rem;border-radius:999px;border:1px solid transparent;background:transparent;font-weight:600;font-size:.84rem;color:var(--mut);min-height:36px}
+.cat:hover{color:var(--text);background:rgba(17,24,39,.05)}
+.cat.on{background:var(--ink);color:#fff}
+
+/* Product grid */
+.tiles{flex:1 1 auto;overflow-y:auto;padding:.4rem 1.4rem 1.6rem;display:grid;grid-template-columns:repeat(auto-fill,minmax(176px,1fr));gap:.85rem;align-content:start}
+.tile-form{margin:0;min-width:0;width:100%}
+.tile{width:100%;min-width:0;height:100%;min-height:210px;padding:.45rem;overflow:hidden;display:flex;flex-direction:column;text-align:left;position:relative;background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh);transition:border-color .15s,box-shadow .15s}
+.tile:hover{border-color:var(--brand-l);box-shadow:var(--sh2)}
+.tile:active{transform:scale(.985)}
+.tile:disabled{opacity:.5;transform:none}
+.tile:has(.t-qty){border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)}
+.t-image{height:122px;width:100%;position:relative;overflow:hidden;flex:none;display:flex;align-items:center;justify-content:center;background:#f6f7f9;border-radius:10px;padding:10px}
+.t-image img{width:100%;height:100%;object-fit:contain;object-position:center;display:block;mix-blend-mode:multiply}
+.t-placeholder{width:38px;height:38px;display:grid;place-items:center;border-radius:10px;background:var(--card);border:1px solid var(--line);color:var(--faint)}
+.t-placeholder svg{width:18px;height:18px}
+.t-sku{position:absolute;top:7px;left:7px;max-width:68%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:1px 6px;border-radius:6px;background:rgba(255,255,255,.85);color:var(--mut);font:600 .6rem var(--mono)}
+.t-stock{position:absolute;left:7px;bottom:7px;padding:2px 8px;border-radius:999px;font-size:.62rem;font-weight:650;line-height:1.4}
+.t-stock.good{background:var(--ok-s);color:var(--ok)}
+.t-stock.low{background:var(--amb-s);color:var(--amb)}
+.t-stock.out{background:var(--red-s);color:var(--red)}
+.t-stock.untracked{background:rgba(255,255,255,.85);color:var(--mut)}
+.t-qty{position:absolute;top:7px;right:7px;z-index:2;min-width:24px;height:24px;padding:0 .45rem;border-radius:999px;background:var(--ink);color:#fff;font-weight:700;font-size:.7rem;display:grid;place-items:center}
+.t-content{flex:1;min-width:0;padding:.65rem .35rem .3rem;display:flex;flex-direction:column;gap:.15rem}
+.t-cat{color:var(--faint);font-size:.7rem;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.t-name{color:var(--ink);font-size:.88rem;font-weight:650;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.6em}
+.t-foot{display:flex;justify-content:space-between;align-items:center;gap:.4rem;margin-top:auto;padding-top:.35rem}
+.t-price{color:var(--ink);font-size:.95rem;font-weight:700;font-variant-numeric:tabular-nums}
+.t-add{width:32px;height:32px;border-radius:50%;background:var(--fill);color:var(--ink);display:grid;place-items:center;flex:none;transition:background .15s,color .15s}
+.tile:hover .t-add{background:var(--ink);color:#fff}
+
 .tiles.list{grid-template-columns:1fr;gap:.5rem}
-.tiles.list .tile{min-height:0;flex-direction:row;align-items:center;padding:.65rem .9rem;gap:.8rem}
-.tiles.list .t-top{order:2;flex:none}.tiles.list .t-name{order:1}.tiles.list .t-foot{order:3;gap:.8rem}
-.nomatch{grid-column:1/-1;text-align:center;color:var(--mut);padding:3rem 1rem}
-.empty{color:var(--mut);font-size:.85rem;padding:1rem;text-align:center}
+.tiles.list .tile{min-height:92px;height:auto;flex-direction:row;align-items:stretch;gap:.4rem}
+.tiles.list .t-image{width:92px;height:auto;min-height:80px;padding:6px}
+.tiles.list .t-content{padding:.3rem .5rem}
+.tiles.list .t-name{min-height:0}
+.tiles.list .t-sku,.tiles.list .t-stock{display:none}
+.nomatch{grid-column:1/-1;text-align:center;color:var(--mut);padding:2.5rem 1rem}
+.empty-msg{color:var(--mut);font-size:.85rem;padding:1rem;text-align:center}
 
 /* Ticket */
-.t-head{flex:none;display:flex;justify-content:space-between;align-items:flex-start;gap:.75rem;padding:1.1rem 1.25rem .8rem}
-.t-id{font-size:1.15rem;font-weight:750;letter-spacing:-.01em}
+.t-head{flex:none;display:flex;justify-content:space-between;align-items:flex-start;gap:.75rem;padding:1.15rem 1.3rem .85rem}
+.t-id{font-size:1.1rem;font-weight:700;color:var(--ink);letter-spacing:-.015em}
 .t-sub{font-size:.8rem;color:var(--mut);margin-top:.1rem}
-.t-x{display:none;width:38px;height:38px;border-radius:10px;border:1px solid var(--line);background:#fff;font-size:1.2rem;place-items:center}
-.pill{font-size:.74rem;font-weight:650;padding:.22rem .65rem;border-radius:999px;text-transform:capitalize}
-.pill.open{background:#dcfce7;color:#166534}
+.t-x{display:none;width:38px;height:38px;border-radius:var(--r-s);border:1px solid var(--line);background:var(--card);font-size:1.2rem;place-items:center}
+.pill{font-size:.74rem;font-weight:650;padding:.2rem .7rem;border-radius:999px;text-transform:capitalize}
+.pill.open{background:var(--fill);color:var(--brand-d)}
 .pill.held{background:var(--amb-s);color:var(--amb)}
 .pill.paid{background:var(--ok-s);color:var(--ok)}
 .pill.cancelled{background:var(--red-s);color:var(--red)}
-.pay-banner{margin:0 1.25rem .8rem;padding:.7rem .9rem;border-radius:12px;font-size:.82rem;font-weight:600;line-height:1.4}
-.pay-banner strong{display:block;margin-bottom:.15rem}
-.pay-banner.wait{background:var(--amb-s);border:1px solid #fedf89;color:var(--amb)}
-.pay-banner.bad{background:var(--red-s);border:1px solid #fda29b;color:var(--red)}
-.pay-banner.info{background:#f0fdf4;border:1px solid #bbf7d0;color:#166534}
-.rename{flex:none;display:flex;gap:.5rem;padding:0 1.25rem .8rem}
+.pay-banner{margin:0 1.3rem .85rem;padding:.7rem .9rem;border-radius:var(--r-s);font-size:.82rem;line-height:1.4}
+.pay-banner strong{display:block;margin-bottom:.15rem;font-weight:650}
+.pay-banner.wait{background:var(--amb-s);border:1px solid #efdfb8;color:var(--amb)}
+.pay-banner.bad{background:var(--red-s);border:1px solid #e8c4c4;color:var(--red)}
+.pay-banner.info{background:var(--fill);border:1px solid var(--line);color:var(--brand-d)}
+.rename{flex:none;display:flex;gap:.5rem;padding:0 1.3rem .85rem}
 .rename .input{padding:.5rem .75rem}
-.lines{flex:1 1 auto;overflow-y:auto;padding:0 1.25rem;min-height:110px;border-top:1px solid var(--line)}
-.line{display:flex;align-items:center;gap:.7rem;padding:.8rem 0;border-bottom:1px solid #f2f4f7}
+.lines{flex:1 1 auto;overflow-y:auto;padding:0 1.3rem;min-height:110px;border-top:1px solid var(--line)}
+.line{display:flex;align-items:center;gap:.75rem;padding:.8rem 0;border-bottom:1px solid var(--line)}
+.line:last-child{border-bottom:0}
 .li{flex:1;min-width:0}
-.li-name{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.li-name{font-weight:600;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .li-sub{font-size:.76rem;color:var(--mut)}
-.li-tot{font-weight:700;text-align:right;min-width:90px}
-.stepper{display:flex;align-items:center;background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:2px}
-.stepper button{width:30px;height:30px;border-radius:8px;border:0;background:transparent;font-weight:700;display:grid;place-items:center;font-size:1rem}
-.stepper button:hover{background:#fff;box-shadow:var(--sh)}
+.li-tot{font-weight:700;color:var(--ink);text-align:right;min-width:92px}
+.stepper{display:flex;align-items:center;background:var(--fill);border-radius:999px;padding:3px}
+.stepper button{width:28px;height:28px;border-radius:50%;border:0;background:transparent;font-weight:700;display:grid;place-items:center;font-size:.95rem}
+.stepper button:hover{background:var(--card);box-shadow:var(--sh)}
 .stepper button:disabled{opacity:.4}
 .stepper span{min-width:26px;text-align:center;font-weight:700}
-.foot{flex:none;border-top:1px solid var(--line);background:var(--soft);padding:.9rem 1.25rem 1.1rem;display:grid;gap:.75rem}
+.foot{flex:none;border-top:1px solid var(--line);background:var(--soft);padding:1rem 1.3rem 1.2rem;display:grid;gap:.8rem}
 .foot form{margin:0}
 .sums{display:grid;gap:.25rem;font-size:.9rem}
 .sums .r{display:flex;justify-content:space-between;color:var(--mut)}
 .sums .neg{color:var(--red)}
 .sums .tx{font-size:.78rem}
-.sums .total{display:flex;justify-content:space-between;align-items:baseline;margin-top:.35rem;font-size:1.5rem;font-weight:800;color:var(--text);letter-spacing:-.02em}
-.paid-box{border:1px solid var(--line);border-radius:12px;background:#fff;padding:.6rem .8rem;display:grid;gap:.25rem;font-size:.86rem}
+.sums .total{display:flex;justify-content:space-between;align-items:baseline;margin-top:.4rem;padding-top:.6rem;border-top:1px dashed var(--brand-l);font-size:1.5rem;font-weight:700;color:var(--ink);letter-spacing:-.02em}
+.paid-box{border:1px solid var(--line);border-radius:var(--r-s);background:var(--card);padding:.65rem .85rem;display:grid;gap:.25rem;font-size:.86rem}
 .paid-box .r{display:flex;justify-content:space-between;color:var(--mut)}
-.paid-box .bal{display:flex;justify-content:space-between;align-items:baseline;font-weight:800;font-size:1.1rem;color:var(--brand-d);border-top:1px dashed var(--line);padding-top:.35rem;margin-top:.2rem}
+.paid-box .bal{display:flex;justify-content:space-between;align-items:baseline;font-weight:700;font-size:1.05rem;color:var(--ink);border-top:1px dashed var(--line);padding-top:.35rem;margin-top:.2rem}
 .disc{display:flex;gap:.5rem;align-items:center}
 .disc label{font-size:.8rem;color:var(--mut);font-weight:600}
 .disc .input{padding:.45rem .7rem}
 .row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:.5rem}
 .none{flex:1;display:grid;place-items:center;text-align:center;padding:2rem;color:var(--mut)}
 .none svg{color:var(--faint);margin-bottom:.7rem}
-.none strong{display:block;color:var(--text);margin-bottom:.2rem}
+.none strong{display:block;color:var(--ink);margin-bottom:.2rem}
 
 /* Receipt panel */
-.rc-tools{flex:none;display:flex;gap:.6rem;align-items:center;padding:0 1.25rem .8rem}
-.seg{display:inline-flex;border:1px solid var(--line);border-radius:var(--r-s);overflow:hidden;background:#fff}
-.seg a{padding:.35rem .85rem;font-size:.8rem;font-weight:600;color:var(--mut)}
-.seg a.on{background:#dcfce7;color:#166534}
+.rc-tools{flex:none;display:flex;gap:.6rem;align-items:center;padding:0 1.3rem .85rem}
+.seg{display:inline-flex;padding:3px;gap:2px;border-radius:var(--r-s);background:var(--fill)}
+.seg a{padding:.3rem .85rem;border-radius:8px;font-size:.8rem;font-weight:600;color:var(--mut)}
+.seg a.on{background:var(--card);color:var(--ink);box-shadow:var(--sh)}
 .rc-note{font-size:.78rem;color:var(--mut);margin-left:auto}
-.rc-stage{flex:1 1 auto;min-height:0;overflow:auto;background:var(--bg);border-top:1px solid var(--line);padding:1.2rem 1rem 1.6rem;display:flex;justify-content:center;align-items:flex-start}
-.rc-foot{flex:none;display:flex;gap:.55rem;padding:.85rem 1.25rem;border-top:1px solid var(--line)}
+.rc-stage{flex:1 1 auto;min-height:0;overflow:auto;background:var(--fill);border-top:1px solid var(--line);padding:1.2rem 1rem 1.6rem;display:flex;justify-content:center;align-items:flex-start}
+.rc-foot{flex:none;display:flex;gap:.55rem;padding:.9rem 1.3rem;border-top:1px solid var(--line)}
 .rc-foot .btn{flex:1}
-#ticket .rc{box-shadow:0 14px 30px -18px rgba(16,24,40,.5);-webkit-mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50%/14px 100%;mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50%/14px 100%;padding-bottom:7mm}
+#ticket .rc{box-shadow:0 8px 20px -12px rgba(17,24,39,.4);-webkit-mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50%/14px 100%;mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50%/14px 100%;padding-bottom:7mm}
 {!! $rcCss !!}
 
-/* Dialogs: payment + sales */
-.overlay{position:fixed;inset:0;z-index:50;background:rgba(16,24,40,.55);backdrop-filter:blur(3px);overflow-y:auto;padding:1.2rem;display:flex;justify-content:center;align-items:flex-start}
-.dlg{background:#fff;width:100%;max-width:440px;border-radius:20px;margin:auto;box-shadow:0 30px 60px -20px rgba(16,24,40,.5);overflow:hidden}
-.overlay.side{justify-content:flex-end;padding:0}
-.overlay.side .dlg{max-width:420px;height:100%;margin:0;border-radius:0;display:flex;flex-direction:column}
-.dh{display:flex;justify-content:space-between;align-items:flex-start;gap:1rem;padding:1.15rem 1.3rem;border-bottom:1px solid var(--line);flex:none}
-.dh h3{font-size:1.08rem;font-weight:700}
+/* Dialogs */
+.overlay{position:fixed;inset:0;z-index:50;background:rgba(17,24,39,.45);backdrop-filter:blur(4px);overflow-y:auto;padding:1.2rem;display:flex;justify-content:center;align-items:flex-start}
+.dlg{background:var(--card);width:100%;max-width:440px;border-radius:20px;margin:auto;box-shadow:0 30px 60px -24px rgba(17,24,39,.5);overflow:hidden}
+.overlay.side{justify-content:flex-end;padding:.8rem}
+.overlay.side .dlg{max-width:420px;height:100%;margin:0;display:flex;flex-direction:column}
+.dh{display:flex;justify-content:space-between;align-items:flex-start;gap:1rem;padding:1.15rem 1.4rem;border-bottom:1px solid var(--line);flex:none}
+.dh h3{font-size:1.08rem;font-weight:700;color:var(--ink)}
 .dh p{font-size:.8rem;color:var(--mut);margin-top:.1rem}
-.x{width:38px;height:38px;border-radius:10px;border:1px solid var(--line);background:#fff;font-size:1.2rem;display:grid;place-items:center;color:var(--mut);flex:none}
-.pay-f{display:grid;gap:1rem;padding:1.2rem 1.3rem}
-.due{display:flex;justify-content:space-between;align-items:baseline;padding:1rem 1.1rem;border-radius:14px;background:#f0fdf4;border:1px solid #bbf7d0;color:#166534}
-.due strong{font-size:1.7rem;font-weight:800;letter-spacing:-.02em;color:#14532d}
+.x{width:36px;height:36px;border-radius:50%;border:0;background:var(--fill);font-size:1.15rem;display:grid;place-items:center;color:var(--mut);flex:none}
+.x:hover{background:var(--line);color:var(--ink)}
+.pay-f{display:grid;gap:1.05rem;padding:1.25rem 1.4rem}
+.due{display:flex;justify-content:space-between;align-items:baseline;padding:1rem 1.15rem;border-radius:var(--r);background:var(--soft);border:1px solid var(--line);color:var(--mut)}
+.due strong{font-size:1.7rem;font-weight:700;color:var(--ink);letter-spacing:-.02em}
 .due small{display:block;font-size:.76rem;font-weight:600;color:var(--mut)}
 .segp{display:grid;grid-template-columns:1fr 1fr;gap:.55rem}
 .segp label{position:relative}
 .segp input{position:absolute;opacity:0;pointer-events:none}
-.segp span{display:flex;align-items:center;justify-content:center;gap:.45rem;padding:.85rem;border:1.5px solid var(--line);border-radius:14px;font-weight:700;cursor:pointer;min-height:52px}
-.segp input:checked+span{border-color:#16a34a;background:#f0fdf4;color:#166534}
-.segp .mp input:checked+span{border-color:var(--ok);background:var(--ok-s);color:#067647}
+.segp span{display:flex;align-items:center;justify-content:center;gap:.45rem;padding:.8rem;border:1.5px solid var(--line);border-radius:var(--r-s);font-weight:650;cursor:pointer;min-height:50px;transition:border-color .12s,background .12s}
+.segp input:checked+span{border-color:var(--ink);background:var(--soft);color:var(--ink)}
 .segp input:focus-visible+span{outline:2px solid var(--brand);outline-offset:2px}
 .lbl{font-size:.82rem;font-weight:600;display:block;margin-bottom:.35rem}
-.pay-f .input{font-size:1.15rem;font-weight:600;padding:.75rem .9rem}
+.pay-f .input{font-size:1.1rem;font-weight:600;padding:.72rem .9rem}
 .quick{display:grid;grid-template-columns:repeat(4,1fr);gap:.4rem;margin-top:.55rem}
-.quick button{padding:.6rem .2rem;border:1px solid var(--line);border-radius:var(--r-s);background:#fff;font-weight:600;font-size:.85rem}
-.quick button:hover{background:#f0fdf4;border-color:#16a34a;color:#166534}
+.quick button{padding:.6rem .2rem;border:1px solid var(--line);border-radius:var(--r-s);background:var(--card);font-weight:600;font-size:.85rem}
+.quick button:hover{background:var(--soft);border-color:var(--brand-l)}
 .chg{display:flex;justify-content:space-between;align-items:center;margin-top:.65rem;padding:.7rem 1rem;border-radius:var(--r-s);background:var(--soft);border:1px solid var(--line)}
 .chg strong{font-size:1.1rem}
 .chg.ok strong{color:var(--ok)}
 .chg.short strong{color:var(--red)}
 .hint{font-size:.78rem;color:var(--mut);margin-top:.45rem}
 .check{display:flex;gap:.5rem;align-items:center;font-size:.88rem;color:var(--mut)}
-.check input{width:18px;height:18px;accent-color:var(--brand)}
+.check input{width:18px;height:18px;accent-color:var(--ink)}
 .pf{display:grid;grid-template-columns:1fr 2fr;gap:.55rem}
-.pay-err{padding:.6rem .8rem;border-radius:10px;background:var(--red-s);color:var(--red);font-weight:600;font-size:.85rem;border:1px solid #fda29b}
-.stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:.6rem;padding:1rem 1.3rem;flex:none}
-.stat{border:1px solid var(--line);border-radius:12px;padding:.6rem .7rem;background:var(--soft)}
+.pay-err{padding:.6rem .8rem;border-radius:var(--r-s);background:var(--red-s);color:var(--red);font-weight:600;font-size:.85rem;border:1px solid #e8c4c4}
+.stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:.6rem;padding:1.1rem 1.4rem;flex:none}
+.stat{border:1px solid var(--line);border-radius:var(--r-s);padding:.65rem .75rem;background:var(--soft)}
 .stat span{display:block;font-size:.72rem;color:var(--mut)}
-.stat strong{font-size:.95rem}
+.stat strong{font-size:.95rem;color:var(--ink)}
 .stat.ok strong{color:var(--ok)}
-.stat.big{grid-column:1/-1;background:#dcfce7;border-color:var(--brand-l)}
-.stat.big strong{font-size:1.4rem;color:var(--brand-d)}
-.sl{flex:1;overflow-y:auto;padding:0 1.3rem 1.2rem}
+.stat.big{grid-column:1/-1;background:var(--ink);border-color:var(--ink)}
+.stat.big span{color:#c4c9d1}
+.stat.big strong{font-size:1.5rem;color:#fff;letter-spacing:-.02em}
+.sl{flex:1;overflow-y:auto;padding:0 1.4rem 1.2rem}
 .sl h4{font-size:.8rem;color:var(--mut);font-weight:600;padding:.4rem 0}
-.sale{display:flex;justify-content:space-between;align-items:center;gap:.6rem;padding:.7rem .8rem;border:1px solid var(--line);border-radius:12px;margin-bottom:.45rem}
+.sale{display:flex;justify-content:space-between;align-items:center;gap:.6rem;padding:.75rem .85rem;border:1px solid var(--line);border-radius:var(--r-s);margin-bottom:.45rem}
 .sale:hover{background:var(--soft)}
 .sale small{display:block;color:var(--mut);font-size:.76rem}
 .sale .a{text-align:right}
-.empty-msg{color:var(--mut);font-size:.85rem;padding:1rem;text-align:center}
 
-.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:1.2rem;z-index:70;padding:.75rem 1.1rem;border-radius:12px;font-weight:600;box-shadow:0 20px 40px -14px rgba(16,24,40,.5);max-width:min(440px,calc(100vw - 2rem));transition:opacity .35s}
-.toast.success{background:#166534;color:#fff}
-.toast.error{background:#b42318;color:#fff}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:1.2rem;z-index:70;padding:.75rem 1.15rem;border-radius:12px;font-weight:600;box-shadow:0 18px 36px -14px rgba(17,24,39,.5);max-width:min(440px,calc(100vw - 2rem));transition:opacity .35s}
+.toast.success{background:var(--ink);color:#fff}
+.toast.error{background:var(--red);color:#fff}
 .toast.hide{opacity:0}
 .mbar{display:none}
 
-/* Responsive */
-@media (min-width:768px){
-  .app{min-height:100dvh}
-  .main{grid-template-columns:minmax(0,1fr) minmax(340px,clamp(340px,31vw,440px))}
-}
-@media (min-width:1600px){.main{grid-template-columns:minmax(0,1fr) 450px}.tiles{grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:1rem}}
-@media (max-width:1180px){.main{grid-template-columns:minmax(0,1fr) 360px}.who{display:none}}
+/* ---------- Responsive ---------- */
+@media (max-width:1180px){.who{display:none}.me{padding-left:.6rem}}
 @media (max-width:1023px){
   .main{grid-template-columns:minmax(0,1fr) 340px}
   .tiles{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));padding:.4rem 1rem 1.2rem}
   .strip,.tools{padding-left:1rem;padding-right:1rem}
+  .bar{padding:0 1rem}
   .kbd{display:none}
 }
 @media (min-width:768px) and (max-width:900px){
@@ -278,482 +293,87 @@ button:disabled{cursor:not-allowed}
   .main{grid-template-columns:minmax(0,1fr) 320px}
   .strip,.tools{padding-left:.8rem;padding-right:.8rem}
   .tiles{grid-template-columns:repeat(auto-fill,minmax(138px,1fr));padding-inline:.8rem;gap:.6rem}
-  .tile{min-height:136px;padding:.75rem}
+  .t-image{height:100px}
   .newo input{width:110px}
+  .right{margin:.6rem .6rem .6rem 0}
+}
+@media (min-width:1600px){
+  .main{grid-template-columns:minmax(0,1fr) 460px}
+  .tiles{grid-template-columns:repeat(auto-fill,minmax(205px,1fr));gap:1rem}
+  .t-image{height:140px}
 }
 @media (max-width:767px){
-  .app{height:auto;min-height:100dvh;overflow:visible;padding-bottom:calc(82px + var(--safe-b))}
+  .app{height:auto;min-height:100dvh;overflow:visible;padding-bottom:calc(92px + var(--safe-b))}
   .bar{position:sticky;top:0;height:56px;padding:0 .7rem;gap:.5rem}
-  .brand{gap:.45rem}
-  .logo{width:33px;height:33px;border-radius:10px}
+  .brand{gap:.5rem}
+  .logo{width:32px;height:32px;border-radius:9px}
   .brand strong{font-size:.9rem;max-width:42vw}
   .brand small,.signout,.salesbtn span{display:none}
-  .me{gap:.35rem}
-  .avatar{width:31px;height:31px}
-  .salesbtn{padding:.35rem .6rem .35rem .4rem;min-height:40px}
+  .me{gap:.35rem;padding-left:0;border-left:0}
+  .salesbtn{padding:.35rem .7rem .35rem .4rem;min-height:40px}
   .main{display:block}
   .strip{padding:.7rem .7rem .2rem;flex-direction:column;gap:.5rem}
   .newo{width:100%}.newo input{flex:1;width:auto}
-  .tools{padding:.5rem .7rem .3rem;position:sticky;top:56px;background:var(--bg);z-index:8}
+  .tools{padding:.5rem .7rem .4rem;position:sticky;top:56px;background:var(--bg);z-index:8}
   .tiles{overflow:visible;grid-template-columns:repeat(2,minmax(0,1fr));gap:.55rem;padding:.4rem .7rem 1rem}
-  .tile{min-height:132px;padding:.7rem;border-radius:14px}
-  .t-name{font-size:.9rem}
-  .t-price{font-size:.94rem}
-  .right{position:fixed;left:0;right:0;bottom:0;height:calc(92dvh - env(safe-area-inset-top,0px));max-height:900px;z-index:40;border:0;border-radius:22px 22px 0 0;box-shadow:0 -20px 44px -14px rgba(16,24,40,.5);transform:translateY(106%);transition:transform .28s;padding-bottom:var(--safe-b)}
+  .tile{min-height:190px;padding:.35rem}
+  .t-image{height:104px}
+  .t-content{padding:.5rem .3rem .25rem}
+  .t-name{font-size:.82rem}
+  .t-price{font-size:.88rem}
+  .tiles.list{grid-template-columns:1fr}
+  .tiles.list .t-image{width:84px;min-height:80px;height:auto}
+  .right{position:fixed;left:0;right:0;bottom:0;margin:0;height:calc(92dvh - env(safe-area-inset-top,0px));max-height:900px;z-index:40;border:0;border-radius:20px 20px 0 0;box-shadow:0 -16px 40px -14px rgba(17,24,39,.45);transform:translateY(106%);transition:transform .28s;padding-bottom:var(--safe-b)}
   body.sheet .right{transform:translateY(0)}
   body.sheet{overflow:hidden}
   body.sheet .mbar{display:none}
   .t-x{display:grid}
-  .t-head{padding:.85rem 1rem .7rem}
+  .t-head{padding:.9rem 1rem .7rem}
   .rename,.lines{padding-left:1rem;padding-right:1rem}
-  .foot{padding:.8rem 1rem calc(.9rem + var(--safe-b))}
+  .foot{padding:.85rem 1rem calc(.95rem + var(--safe-b))}
   .rc-stage{padding:1rem .6rem 1.4rem}
   .rc-foot{padding:.75rem 1rem calc(.75rem + var(--safe-b))}
-  .mbar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:30;padding:.7rem 1rem calc(.7rem + var(--safe-b));background:#fff;border-top:1px solid var(--line);box-shadow:0 -10px 24px -14px rgba(16,24,40,.35);align-items:center;gap:.75rem}
+  .mbar{display:flex;position:fixed;left:.6rem;right:.6rem;bottom:calc(.6rem + var(--safe-b));z-index:30;padding:.6rem .6rem .6rem 1rem;background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--sh2);align-items:center;gap:.75rem}
   .mbar div{flex:1;line-height:1.25}
   .mbar small{display:block;color:var(--mut);font-size:.74rem}
-  .mbar strong{font-size:1.1rem}
-  .mbar button{padding:.7rem 1.3rem;border-radius:12px;border:0;color:#fff;font-weight:700;min-height:46px}
-  .overlay{padding:0;align-items:flex-end;justify-content:center}
-  .dlg,.overlay.side .dlg{border-radius:22px 22px 0 0;margin:0;max-width:none;height:auto;max-height:94dvh;overflow:auto}
+  .mbar strong{font-size:1.1rem;color:var(--ink)}
+  .mbar button{padding:.7rem 1.4rem;border-radius:12px;border:0;color:#fff;font-weight:650;min-height:46px}
+  .overlay,.overlay.side{padding:0;align-items:flex-end;justify-content:center}
+  .dlg,.overlay.side .dlg{border-radius:20px 20px 0 0;margin:0;max-width:none;height:auto;max-height:94dvh;overflow:auto}
   .overlay.side .dlg{height:92dvh}
   .pay-f{padding:1rem 1rem calc(1.2rem + var(--safe-b))}
-  .toast{bottom:calc(90px + var(--safe-b))}
+  .toast{bottom:calc(96px + var(--safe-b))}
 }
-@media (max-width:767px) and (orientation:landscape){.right{height:100dvh;border-radius:0}.tiles{grid-template-columns:repeat(3,minmax(0,1fr))}.tools{position:static}}
 @media (max-width:420px){
   .brand strong{max-width:34vw}
   .me{gap:.25rem}
   .tiles{gap:.45rem;padding-inline:.55rem}
-  .tile{min-height:124px;padding:.6rem}
-  .t-cat{font-size:.64rem}
-  .t-add{width:30px;height:30px;border-radius:9px}
-  .t-price{font-size:.88rem}
+  .t-image{height:92px}
+  .t-add{width:30px;height:30px}
+  .t-stock,.t-sku{font-size:.56rem}
   .strip,.tools{padding-inline:.55rem}
   .row3{grid-template-columns:1fr 1fr}
   .stats{padding:.8rem;gap:.45rem}
   .stat{padding:.55rem}
   .due strong{font-size:1.4rem}
 }
-@media (max-width:380px){.quick{grid-template-columns:repeat(2,1fr)}.pf{grid-template-columns:1fr}.brand strong{max-width:120px}.tiles{gap:.5rem;padding:.4rem .6rem 1rem}}
-@media (max-height:560px) and (orientation:landscape) and (max-width:900px){
+@media (max-width:380px){.quick{grid-template-columns:repeat(2,1fr)}.pf{grid-template-columns:1fr}.brand strong{max-width:120px}}
+@media (max-width:767px) and (orientation:landscape),(max-height:560px) and (orientation:landscape) and (max-width:900px){
   .bar{height:50px}
   .right{height:100dvh;max-height:none;border-radius:0}
   .tools{position:static}
-  .tiles{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .tiles:not(.list){grid-template-columns:repeat(3,minmax(0,1fr))}
   .dlg{max-height:100dvh}
 }
-@media (hover:none){.tile:hover{border-color:var(--line);box-shadow:var(--sh)}.btn:hover{background:inherit}}
+@media (hover:none){.tile:hover{border-color:var(--line);box-shadow:var(--sh)}.btn:hover{background:var(--card)}.btn.primary:hover{background:var(--ink)}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
 
-
-
-/* =========================================
-   UPDATED PRODUCT CARDS
-   Full product images - no cropping
-========================================= */
-
-.tiles{
-    display:grid;
-    grid-template-columns:repeat(4,minmax(0,1fr));
-    gap:10px;
-    width:100%;
-    align-content:start;
-}
-
-.tile-form{
-    margin:0;
-    min-width:0;
-    width:100%;
-}
-
-.tile{
-    width:100%;
-    min-width:0;
-    min-height:195px;
-    height:100%;
-    padding:0;
-    overflow:hidden;
-    display:flex;
-    flex-direction:column;
-    text-align:left;
-    position:relative;
-    background:#fff;
-    border:1px solid var(--line);
-    border-radius:10px;
-    box-shadow:var(--sh);
-    transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease;
-}
-
-.tile:hover{
-    transform:translateY(-2px);
-    border-color:#86efac;
-    box-shadow:0 8px 18px -10px rgba(21,128,61,.35);
-}
-
-.tile:active{
-    transform:scale(.985);
-}
-
-.tile:disabled{
-    opacity:.5;
-    transform:none;
-    box-shadow:var(--sh);
-}
-
-/* PRODUCT IMAGE AREA */
-
-.t-image{
-    height:110px;
-    width:100%;
-    position:relative;
-    overflow:hidden;
-    flex:none;
-    display:flex;
-    align-items:center;
-    justify-content:center;
-    background:#fff;
-    padding:5px;
-}
-
-.t-image img{
-    width:100%;
-    height:100%;
-    object-fit:contain;
-    object-position:center;
-    display:block;
-    padding:3px;
-    transition:transform .25s ease;
-}
-
-.tile:hover .t-image img{
-    transform:scale(1.03);
-}
-
-/* IMAGE PLACEHOLDER */
-
-.t-placeholder{
-    width:32px;
-    height:32px;
-    display:grid;
-    place-items:center;
-    border-radius:9px;
-    background:rgba(220,252,231,.8);
-    color:#15803d;
-}
-
-.t-placeholder svg{
-    width:17px;
-    height:17px;
-}
-
-/* PRODUCT SKU */
-
-.t-sku{
-    position:absolute;
-    top:5px;
-    left:5px;
-    max-width:75%;
-    overflow:hidden;
-    text-overflow:ellipsis;
-    white-space:nowrap;
-    padding:3px 5px;
-    border-radius:5px;
-    background:rgba(255,255,255,.96);
-    color:#166534;
-    font:700 .55rem var(--mono);
-    box-shadow:0 2px 5px rgba(5,46,22,.08);
-}
-
-/* STOCK BADGES */
-
-.t-stock{
-    position:absolute;
-    right:5px;
-    bottom:5px;
-    padding:3px 6px;
-    border-radius:999px;
-    font-size:.55rem;
-    font-weight:750;
-    line-height:1.2;
-    box-shadow:0 2px 5px rgba(5,46,22,.08);
-}
-
-.t-stock.good{
-    background:#dcfce7;
-    color:#166534;
-}
-
-.t-stock.low{
-    background:#fef3c7;
-    color:#92400e;
-}
-
-.t-stock.out{
-    background:#fee2e2;
-    color:#b91c1c;
-}
-
-.t-stock.untracked{
-    background:#fff;
-    color:#475569;
-}
-
-/* PRODUCT DETAILS */
-
-.t-content{
-    flex:1;
-    min-width:0;
-    padding:.5rem .55rem .45rem;
-    display:flex;
-    flex-direction:column;
-    gap:.2rem;
-}
-
-.t-cat{
-    color:#789083;
-    background:transparent;
-    padding:0;
-    border-radius:0;
-    font-size:.58rem;
-    font-weight:600;
-    white-space:nowrap;
-    overflow:hidden;
-    text-overflow:ellipsis;
-}
-
-.t-name{
-    color:#12372b;
-    font-size:.78rem;
-    font-weight:750;
-    line-height:1.3;
-    display:-webkit-box;
-    -webkit-line-clamp:2;
-    -webkit-box-orient:vertical;
-    overflow:hidden;
-    min-height:2.45em;
-    flex:none;
-}
-
-/* PRICE AND ADD BUTTON */
-
-.t-foot{
-    display:flex;
-    justify-content:space-between;
-    align-items:center;
-    gap:.3rem;
-    margin-top:auto;
-    padding-top:.25rem;
-}
-
-.t-price{
-    color:#15803d;
-    font-size:.84rem;
-    font-weight:800;
-    font-variant-numeric:tabular-nums;
-}
-
-.t-add{
-    width:28px;
-    height:28px;
-    border-radius:8px;
-    background:#dcfce7;
-    color:#15803d;
-    display:grid;
-    place-items:center;
-    flex:none;
-    transition:background .15s,color .15s;
-}
-
-.tile:hover .t-add{
-    background:#15803d;
-    color:#fff;
-}
-
-/* QUANTITY IN CART */
-
-.t-qty{
-    position:absolute;
-    top:5px;
-    right:5px;
-    z-index:2;
-    min-width:19px;
-    height:19px;
-    padding:0 .3rem;
-    border-radius:999px;
-    background:#15803d;
-    color:#fff;
-    font-weight:750;
-    font-size:.58rem;
-    display:grid;
-    place-items:center;
-}
-
-/* =========================================
-   LIST VIEW
-========================================= */
-
-.tiles.list{
-    grid-template-columns:1fr;
-    gap:.5rem;
-}
-
-.tiles.list .tile{
-    min-height:85px;
-    height:auto;
-    flex-direction:row;
-    align-items:stretch;
-    padding:0;
-}
-
-.tiles.list .t-image{
-    width:85px;
-    height:auto;
-    min-height:85px;
-    padding:5px;
-}
-
-.tiles.list .t-content{
-    padding:.45rem .55rem;
-}
-
-.tiles.list .t-name{
-    min-height:0;
-}
-
-.tiles.list .t-sku{
-    font-size:.48rem;
-    top:4px;
-    left:4px;
-}
-
-.tiles.list .t-stock{
-    font-size:.48rem;
-    right:4px;
-    bottom:4px;
-}
-
-.tiles.list .t-qty{
-    top:5px;
-    right:5px;
-}
-
-.tiles.list .t-foot{
-    padding-top:.15rem;
-}
-
-.nomatch{
-    grid-column:1/-1;
-    text-align:center;
-    color:var(--mut);
-    padding:2rem 1rem;
-}
-
-/* =========================================
-   TABLET
-========================================= */
-
-@media(max-width:1023px){
-
-    .tiles:not(.list){
-        grid-template-columns:repeat(3,minmax(0,1fr));
-    }
-
-    .t-image{
-        height:105px;
-    }
-
-}
-
-/* =========================================
-   MOBILE
-========================================= */
-
-@media(max-width:767px){
-
-    .tiles:not(.list){
-        grid-template-columns:repeat(2,minmax(0,1fr));
-        gap:7px;
-    }
-
-    .t-image{
-        height:100px;
-    }
-
-    .tile{
-        min-height:180px;
-    }
-
-    .t-content{
-        padding:.4rem;
-    }
-
-    .t-name{
-        font-size:.73rem;
-    }
-
-    .t-price{
-        font-size:.78rem;
-    }
-
-    .tiles.list .t-image{
-        width:80px;
-        min-height:80px;
-    }
-
-}
-
-/* =========================================
-   SMALL MOBILE
-========================================= */
-
-@media(max-width:380px){
-
-    .tiles:not(.list){
-        grid-template-columns:repeat(2,minmax(0,1fr));
-        gap:7px;
-    }
-
-    .t-image{
-        height:90px;
-    }
-
-    .t-content{
-        padding:.35rem;
-    }
-
-    .t-stock{
-        font-size:.48rem;
-        padding:3px 4px;
-    }
-
-    .t-sku{
-        font-size:.48rem;
-    }
-
-}
-
-/* =========================================
-   MOBILE LANDSCAPE
-========================================= */
-
-@media(max-width:767px) and (orientation:landscape){
-
-    .tiles:not(.list){
-        grid-template-columns:repeat(3,minmax(0,1fr));
-    }
-
-    .t-image{
-        height:100px;
-    }
-
-
-/* Print: the Print button prints only the receipt through its own frame */
+/* Print: only the receipt prints */
 @page{margin:0;size:{{ $paper }}mm auto}
 @media print{
   html,body{height:auto;background:#fff}
   .bar,.strip,.tools,.tiles,.t-head,.rc-tools,.rc-foot,.mbar,.toast,.overlay{display:none!important}
-  .app,.main,.catalog,.right,.rc-stage{display:block!important;position:static!important;overflow:visible!important;height:auto!important;transform:none!important;box-shadow:none!important;padding:0!important;border:0!important;background:#fff!important}
+  .app,.main,.catalog,.right,.rc-stage{display:block!important;position:static!important;overflow:visible!important;height:auto!important;margin:0!important;transform:none!important;box-shadow:none!important;padding:0!important;border:0!important;border-radius:0!important;background:#fff!important}
   #ticket .rc{box-shadow:none;-webkit-mask:none;mask:none;margin:0;padding:4mm 3mm}
 }
 </style>
@@ -775,15 +395,13 @@ button:disabled{cursor:not-allowed}
   <div class="me">
     <div class="avatar">{{ $meInit }}</div>
     <div class="who"><strong>{{ $me->name }}</strong><small>{{ $me->role }}</small></div>
-    <a class="signout" href="{{ route('logout') }}"
-       onclick="event.preventDefault();document.getElementById('logoutForm').submit();">Sign out</a>
+    <a class="signout" href="{{ route('logout') }}" onclick="event.preventDefault();document.getElementById('logoutForm').submit();">Sign out</a>
     <form id="logoutForm" method="POST" action="{{ route('logout') }}" hidden>@csrf</form>
   </div>
 </header>
 
 <div class="main">
 
-  <!-- CATALOG -->
   <section class="catalog" aria-label="Menu">
 
     <div class="strip">
@@ -794,20 +412,17 @@ button:disabled{cursor:not-allowed}
         <button class="btn primary sm" type="submit">New order</button>
       </form>
       <div class="chips" aria-label="My held orders">
-    @if($heldOrders->isEmpty())
-        <span class="nochip">No held orders.</span>
-    @endif
-
-    @foreach($heldOrders as $o)
-        @php $od = max(0, $o->total - $o->discount); @endphp
-
-        <a class="chip held{{ $selectedId === (int) $o->id ? ' on' : '' }}"
-           href="{{ route('cashier.index', ['order' => $o->id]) }}">
+        @if($heldOrders->isEmpty())
+          <span class="nochip">No held orders.</span>
+        @endif
+        @foreach($heldOrders as $o)
+          @php $od = max(0, $o->total - $o->discount); @endphp
+          <a class="chip held{{ $selectedId === (int) $o->id ? ' on' : '' }}" href="{{ route('cashier.index', ['order' => $o->id]) }}">
             <b>On hold · #{{ $o->id }}{{ $o->table_no ? ' · ' . $o->table_no : '' }}</b>
             <small>{{ $o->item_count }} items · <em class="num">{{ $m($od) }}</em></small>
-        </a>
-    @endforeach
-</div>
+          </a>
+        @endforeach
+      </div>
     </div>
 
     <div class="tools">
@@ -840,79 +455,36 @@ button:disabled{cursor:not-allowed}
             $tracked = (bool) $p->track_stock;
             $stock = (int) $p->stock;
             $reorder = (int) $p->reorder_level;
-
-            if (!$tracked) {
-                $stockClass = 'untracked';
-                $stockLabel = 'Not tracked';
-            } elseif ($stock <= 0) {
-                $stockClass = 'out';
-                $stockLabel = 'Out of stock';
-            } elseif ($stock <= $reorder) {
-                $stockClass = 'low';
-                $stockLabel = $stock . ' left · Low';
-            } else {
-                $stockClass = 'good';
-                $stockLabel = $stock . ' in stock';
-            }
+            if (!$tracked) { $stockClass = 'untracked'; $stockLabel = 'Not tracked'; }
+            elseif ($stock <= 0) { $stockClass = 'out'; $stockLabel = 'Out of stock'; }
+            elseif ($stock <= $reorder) { $stockClass = 'low'; $stockLabel = $stock . ' left · Low'; }
+            else { $stockClass = 'good'; $stockLabel = $stock . ' in stock'; }
           @endphp
 
-          <form class="tile-form"
-                method="POST"
-                action="{{ route('cashier.act') }}"
-                data-name="{{ mb_strtolower($p->name) }}"
-                data-cat="{{ $p->category }}">
+          <form class="tile-form" method="POST" action="{{ route('cashier.act') }}" data-name="{{ mb_strtolower($p->name) }}" data-cat="{{ $p->category }}">
             @csrf
             <input type="hidden" name="action" value="add">
             <input type="hidden" name="order_id" value="{{ $selIsOpen ? $selectedId : 0 }}">
             <input type="hidden" name="product_id" value="{{ $p->id }}">
 
-            <button class="tile"
-                    type="submit"
-                    aria-label="Add {{ $p->name }}"
-                    {{ $editLocked ? 'disabled' : '' }}>
-
+            <button class="tile" type="submit" aria-label="Add {{ $p->name }}" {{ $editLocked ? 'disabled' : '' }}>
               <span class="t-image">
                 @if($p->image_path)
-                  <img
-    src="{{ asset($p->image_path) }}""
-    alt="{{ $p->name }}"
-    loading="lazy"
-    onerror="this.style.display='none';this.nextElementSibling.style.display='grid';"
->
+                  <img src="{{ asset($p->image_path) }}" alt="{{ $p->name }}" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='grid';">
                 @endif
-
-                <span class="t-placeholder"
-                      style="{{ $p->image_path ? 'display:none' : '' }}">
-                  <svg viewBox="0 0 24 24"
-                       fill="none"
-                       stroke="currentColor"
-                       stroke-width="1.7"
-                       stroke-linecap="round"
-                       stroke-linejoin="round">
-                    <rect x="3" y="3" width="18" height="18" rx="3"/>
-                    <circle cx="8.5" cy="8.5" r="1.5"/>
-                    <path d="m21 15-5-5L5 21"/>
-                  </svg>
+                <span class="t-placeholder" style="{{ $p->image_path ? 'display:none' : '' }}">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
                 </span>
-
                 <span class="t-sku">{{ $p->sku ?: 'NO SKU' }}</span>
                 <span class="t-stock {{ $stockClass }}">{{ $stockLabel }}</span>
-
-                @if($qIn)
-                  <span class="t-qty">×{{ $qIn }}</span>
-                @endif
+                @if($qIn)<span class="t-qty">×{{ $qIn }}</span>@endif
               </span>
-
               <span class="t-content">
                 <span class="t-cat">{{ $p->category }}</span>
                 <span class="t-name">{{ $p->name }}</span>
                 <span class="t-foot">
                   <span class="t-price">{{ $m($p->price) }}</span>
-                  <span class="t-add">
-                    <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
-                      <path d="M12 5v14M5 12h14"/>
-                    </svg>
-                  </span>
+                  <span class="t-add"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span>
                 </span>
               </span>
             </button>
@@ -923,7 +495,6 @@ button:disabled{cursor:not-allowed}
     @endif
   </section>
 
-  <!-- TICKET or RECEIPT -->
   <aside class="right" id="ticket" aria-label="{{ $receiptOrd ? 'Receipt' : 'Current order' }}">
 
   @if($receiptOrd)
@@ -1075,7 +646,7 @@ button:disabled{cursor:not-allowed}
               <input type="hidden" name="order_id" value="{{ $selected->id }}">
               <input type="hidden" name="action" value="qty">
               <input type="hidden" name="item_id" value="{{ $it->id }}">
-              <button name="qty" value="{{ $it->qty - 1 }}" aria-label="{{ $it->qty === 1 ? 'Remove item' : 'Decrease' }}" {{ $editLocked ? 'disabled' : '' }}>{{ $it->qty === 1 ? '	✕' : '−' }}</button>
+              <button name="qty" value="{{ $it->qty - 1 }}" aria-label="{{ $it->qty === 1 ? 'Remove item' : 'Decrease' }}" {{ $editLocked ? 'disabled' : '' }}>{{ $it->qty === 1 ? '✕' : '−' }}</button>
               <span class="num">{{ $it->qty }}</span>
               <button name="qty" value="{{ $it->qty + 1 }}" aria-label="Increase" {{ $editLocked ? 'disabled' : '' }}>+</button>
             </form>
@@ -1113,18 +684,15 @@ button:disabled{cursor:not-allowed}
           <input type="hidden" name="order_id" value="{{ $selected->id }}">
           <input type="hidden" name="action" value="discount">
           <label for="discAmt">Discount</label>
-          <input class="input" id="discAmt" type="number" name="discount" min="0" step="0.01" inputmode="decimal"
-                 value="{{ number_format($selected->discount, 2, '.', '') }}" {{ $editLocked ? 'disabled' : '' }}>
+          <input class="input" id="discAmt" type="number" name="discount" min="0" step="0.01" inputmode="decimal" value="{{ number_format($selected->discount, 2, '.', '') }}" {{ $editLocked ? 'disabled' : '' }}>
           <button class="btn sm" type="submit" {{ $editLocked ? 'disabled' : '' }}>Apply</button>
         </form>
 
-        <button class="btn primary pay" type="button" id="openPay"
-                {{ ($items->isNotEmpty() && $sum['remaining'] > 0 && ! $selPending) ? '' : 'disabled' }}>
+        <button class="btn primary pay" type="button" id="openPay" {{ ($items->isNotEmpty() && $sum['remaining'] > 0 && ! $selPending) ? '' : 'disabled' }}>
           <span>Take payment</span><b class="num">{{ $m($sum['remaining']) }}</b>
         </button>
         <div class="row3">
-          <a class="btn sm" href="{{ route('cashier.index', ['receipt' => $selected->id, 'order' => $selected->id]) }}"
-             {{ $items->isNotEmpty() ? '' : 'aria-disabled="true"' }}>Preview</a>
+          <a class="btn sm" href="{{ route('cashier.index', ['receipt' => $selected->id, 'order' => $selected->id]) }}" {{ $items->isNotEmpty() ? '' : 'aria-disabled="true"' }}>Preview</a>
           <form method="POST" action="{{ route('cashier.act') }}">
             @csrf
             <input type="hidden" name="order_id" value="{{ $selected->id }}">
@@ -1162,7 +730,6 @@ button:disabled{cursor:not-allowed}
 </div>
 </div>
 
-<!-- Mobile bottom bar -->
 <div class="mbar">
   <div>
     <small>{{ $receiptOrd ? 'Receipt ' . $receipt['no'] : ($selected ? 'Order #' . $selected->id : 'No order') }}</small>
@@ -1171,7 +738,6 @@ button:disabled{cursor:not-allowed}
   <button type="button" id="mbarBtn">{{ $receiptOrd ? 'View receipt' : ($selected ? 'View order' : 'Open') }}</button>
 </div>
 
-<!-- SALES (today + recent) -->
 <div class="overlay side" id="salesModal" hidden>
   <div class="dlg" role="dialog" aria-modal="true" aria-label="My sales">
     <div class="dh">
@@ -1198,7 +764,6 @@ button:disabled{cursor:not-allowed}
   </div>
 </div>
 
-<!-- PAYMENT -->
 @if($selIsOpen && $items->isNotEmpty() && $sum['remaining'] > 0 && ! $selPending)
 <div class="overlay" id="payModal" hidden>
   <div class="dlg" role="dialog" aria-modal="true" aria-label="Take payment">
@@ -1210,8 +775,7 @@ button:disabled{cursor:not-allowed}
       <button class="x" type="button" data-close aria-label="Close">×</button>
     </div>
 
-    <form id="payForm" class="pay-f" method="POST" action="{{ route('cashier.act') }}"
-          data-remaining="{{ number_format($sum['remaining'], 2, '.', '') }}" data-cur="{{ $cur }}">
+    <form id="payForm" class="pay-f" method="POST" action="{{ route('cashier.act') }}" data-remaining="{{ number_format($sum['remaining'], 2, '.', '') }}" data-cur="{{ $cur }}">
       @csrf
       <input type="hidden" name="order_id" value="{{ $selected->id }}">
       <input type="hidden" name="action" value="pay">
@@ -1228,11 +792,9 @@ button:disabled{cursor:not-allowed}
 
       <div data-pane="cash">
         <label class="lbl" for="cashTendered">Cash received from customer</label>
-        <input class="input" id="cashTendered" name="cash_tendered" type="number" min="0" step="0.01" inputmode="decimal"
-               value="{{ number_format($sum['remaining'], 2, '.', '') }}">
+        <input class="input" id="cashTendered" name="cash_tendered" type="number" min="0" step="0.01" inputmode="decimal" value="{{ number_format($sum['remaining'], 2, '.', '') }}">
         <label class="lbl" for="cashApplied" style="margin-top:.6rem">Apply to this order</label>
-        <input class="input" id="cashApplied" name="cash_applied" type="number" min="0" step="0.01" inputmode="decimal"
-               value="{{ number_format($sum['remaining'], 2, '.', '') }}">
+        <input class="input" id="cashApplied" name="cash_applied" type="number" min="0" step="0.01" inputmode="decimal" value="{{ number_format($sum['remaining'], 2, '.', '') }}">
         <div class="quick">
           @foreach($quick as $amt)
             <button type="button" class="quick-btn" data-amt="{{ number_format($amt, 2, '.', '') }}">
@@ -1245,11 +807,9 @@ button:disabled{cursor:not-allowed}
 
       <div data-pane="mpesa" hidden>
         <label class="lbl" for="phone_number">Customer M-Pesa number</label>
-        <input class="input" id="phone_number" name="phone_number" type="tel" inputmode="tel"
-               autocomplete="tel" placeholder="0712345678" maxlength="16">
+        <input class="input" id="phone_number" name="phone_number" type="tel" inputmode="tel" autocomplete="tel" placeholder="0712345678" maxlength="16">
         <label class="lbl" for="mpesaAmount" style="margin-top:.6rem">Amount to charge (whole shillings)</label>
-        <input class="input" id="mpesaAmount" name="mpesa_amount" type="number" min="1" step="1" inputmode="numeric"
-               value="{{ (int) floor($sum['remaining']) }}">
+        <input class="input" id="mpesaAmount" name="mpesa_amount" type="number" min="1" step="1" inputmode="numeric" value="{{ (int) floor($sum['remaining']) }}">
         <p class="hint">The customer gets a prompt on their phone. The order updates when they enter their PIN.</p>
       </div>
 
@@ -1281,10 +841,8 @@ button:disabled{cursor:not-allowed}
   const toast = $('#toast');
   if (toast) setTimeout(() => toast.classList.add('hide'), 6000);
 
-  /* Keep the selected order chip in view */
   const on = $('.chip.on'); if (on && on.scrollIntoView) on.scrollIntoView({ inline: 'center', block: 'nearest' });
 
-  /* Product search + category filter + grid/list */
   const search = $('#search'), tiles = $$('.tile-form'), noMatch = $('#noMatch'), grid = $('#tiles');
   let cat = '';
   function filter() {
@@ -1310,15 +868,13 @@ button:disabled{cursor:not-allowed}
   $$('.view button').forEach(b => b.addEventListener('click', () => setView(b.dataset.view)));
   try { setView(localStorage.getItem('pos_view') || 'grid'); } catch (e) {}
 
-  /* Mobile ticket sheet */
   const mbarBtn = $('#mbarBtn'), ticketClose = $('#ticketClose');
   if (mbarBtn) mbarBtn.addEventListener('click', () => document.body.classList.toggle('sheet'));
   if (ticketClose) ticketClose.addEventListener('click', () => document.body.classList.remove('sheet'));
 
-  /* Dialogs: sales + payment */
   const pay = $('#payModal'), openPay = $('#openPay'), sales = $('#salesModal'), openSales = $('#openSales');
-  const showPay  = () => { if (pay) { pay.hidden = false; setTimeout(() => { const t = $('#cashTendered'); t && t.focus(); }, 50); } };
-  const hidePay  = () => { if (pay) pay.hidden = true; };
+  const showPay   = () => { if (pay) { pay.hidden = false; setTimeout(() => { const t = $('#cashTendered'); t && t.focus(); }, 50); } };
+  const hidePay   = () => { if (pay) pay.hidden = true; };
   const showSales = () => { if (sales) sales.hidden = false; };
   const hideSales = () => { if (sales) sales.hidden = true; };
   if (openPay) openPay.addEventListener('click', showPay);
@@ -1327,29 +883,26 @@ button:disabled{cursor:not-allowed}
     if (e.target === m || e.target.closest('[data-close]')) m.hidden = true;
   }));
 
-  /* Payment form: cash, M-Pesa, or a mix (take cash, then the balance by M-Pesa) */
   const form = $('#payForm');
   if (form) {
-    const R    = parseFloat(form.dataset.remaining);
-    const CUR  = form.dataset.cur;
-    const fmt  = n => CUR + ' ' + Number(n).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const R   = parseFloat(form.dataset.remaining);
+    const CUR = form.dataset.cur;
+    const fmt = n => CUR + ' ' + Number(n).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     const tend = $('#cashTendered'), appl = $('#cashApplied'), chgBox = $('#chgBox'), chgLbl = $('#chgLbl'), chgAmt = $('#chgAmt');
     const mAmt = $('#mpesaAmount'), phone = $('#phone_number'), errBox = $('#payErr'), submit = $('#paySubmit');
     let applTouched = false;
 
-    const method = () => (form.querySelector('input[name="method"]:checked') || {}).value || 'cash';
-    const showErr = msg => { errBox.textContent = msg; errBox.hidden = false; };
+    const method   = () => (form.querySelector('input[name="method"]:checked') || {}).value || 'cash';
+    const showErr  = msg => { errBox.textContent = msg; errBox.hidden = false; };
     const clearErr = () => { errBox.hidden = true; errBox.textContent = ''; };
 
     function cashState() {
       const t = parseFloat(tend.value) || 0;
       if (!applTouched) appl.value = Math.min(t, R).toFixed(2);
       const a = parseFloat(appl.value) || 0;
-
       if (a >= R - 0.005) {
-        const c = Math.max(0, t - a);
         chgLbl.textContent = 'Change due';
-        chgAmt.textContent = fmt(c);
+        chgAmt.textContent = fmt(Math.max(0, t - a));
         chgBox.className = 'chg num ok';
       } else {
         chgLbl.textContent = 'Balance after cash';
@@ -1378,7 +931,6 @@ button:disabled{cursor:not-allowed}
     form.addEventListener('submit', e => {
       clearErr();
       const m = method();
-
       if (m === 'cash') {
         const t = parseFloat(tend.value) || 0;
         const a = parseFloat(appl.value) || 0;
@@ -1391,21 +943,13 @@ button:disabled{cursor:not-allowed}
         const raw = phone.value.trim();
         const normalized = raw.replace(/[\s\-()+]/g, '');
         const amount = parseFloat(mAmt.value);
-
-        if (!/^(?:0[17]\d{8}|254[17]\d{8}|[17]\d{8})$/.test(normalized)) {
-          e.preventDefault(); phone.focus(); return showErr('Enter a valid Kenyan M-Pesa number.');
-        }
-        if (!Number.isInteger(amount) || amount < 1) {
-          e.preventDefault(); mAmt.focus(); return showErr('M-Pesa amounts must be whole shillings.');
-        }
-        if (amount > R + 0.005) {
-          e.preventDefault(); mAmt.focus(); return showErr('M-Pesa amount is more than the balance due.');
-        }
+        if (!/^(?:0[17]\d{8}|254[17]\d{8}|[17]\d{8})$/.test(normalized)) { e.preventDefault(); phone.focus(); return showErr('Enter a valid Kenyan M-Pesa number.'); }
+        if (!Number.isInteger(amount) || amount < 1) { e.preventDefault(); mAmt.focus(); return showErr('M-Pesa amounts must be whole shillings.'); }
+        if (amount > R + 0.005) { e.preventDefault(); mAmt.focus(); return showErr('M-Pesa amount is more than the balance due.'); }
         if (!confirm('Send an M-Pesa prompt to ' + raw + ' for ' + fmt(amount) + '?')) { e.preventDefault(); return; }
       } else {
         e.preventDefault(); return showErr('Choose cash or M-Pesa.');
       }
-
       submit.disabled = true;
     });
 
@@ -1414,7 +958,6 @@ button:disabled{cursor:not-allowed}
 
   $$('form[data-confirm]').forEach(f => f.addEventListener('submit', e => { if (!confirm(f.dataset.confirm)) e.preventDefault(); }));
 
-  /* Barcode (Code 39) of the receipt number */
   const C39 = {'0':'nnnwwnwnn','1':'wnnwnnnnw','2':'nnwwnnnnw','3':'wnwwnnnnn','4':'nnnwwnnnw','5':'wnnwwnnnn','6':'nnwwwnnnn','7':'nnnwnnwnw','8':'wnnwnnwnn','9':'nnwwnnwnn','A':'wnnnnwnnw','B':'nnwnnwnnw','C':'wnwnnwnnn','D':'nnnnwwnnw','E':'wnnnwwnnn','F':'nnwnwwnnn','G':'nnnnnwwnw','H':'wnnnnwwnn','I':'nnwnnwwnn','J':'nnnnwwwnn','K':'wnnnnnnww','L':'nnwnnnnww','M':'wnwnnnnwn','N':'nnnnwnnww','O':'wnnnwnnwn','P':'nnwnwnnwn','Q':'nnnnnnwww','R':'wnnnnnwwn','S':'nnwnnnwwn','T':'nnnnwnwwn','U':'wwnnnnnnw','V':'nwwnnnnnw','W':'wwwnnnnnn','X':'nwnnwnnnw','Y':'wwnnwnnnn','Z':'nwwnwnnnn','-':'nwnnnnwnw','*':'nwnnwnwnn'};
   function code39(txt) {
     let x = 0, r = '';
@@ -1427,7 +970,6 @@ button:disabled{cursor:not-allowed}
   }
   $$('[data-bc]').forEach(el => { try { el.insertAdjacentHTML('afterbegin', code39(el.dataset.bc)); } catch (e) {} });
 
-  /* QR code inside the receipt */
   $$('[data-qr]').forEach(el => {
     try {
       if (typeof qrcode !== 'function') { el.hidden = true; return; }
@@ -1436,72 +978,52 @@ button:disabled{cursor:not-allowed}
     } catch (e) { el.hidden = true; }
   });
 
-  /* Print: a hidden frame holds ONLY the receipt, so the dashboard can never be printed */
+  /* Print: a hidden frame holds only the receipt */
   const RC_CSS = @json($rcCss);
   const PAPER  = @json($paper);
   function doPrint() {
-  const src = $('#rcPaper');
-  if (!src) return;
+    const src = $('#rcPaper');
+    if (!src) return;
+    const old = $('#printFrame');
+    if (old) old.remove();
 
-  const old = $('#printFrame');
-  if (old) old.remove();
+    const f = document.createElement('iframe');
+    f.id = 'printFrame';
+    f.setAttribute('aria-hidden', 'true');
+    f.title = 'Receipt';
+    f.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden';
+    document.body.appendChild(f);
 
-  const f = document.createElement('iframe');
-  f.id = 'printFrame';
-  f.setAttribute('aria-hidden', 'true');
-  f.title = 'Receipt';
-  f.style.cssText =
-    'position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden';
+    const d = f.contentDocument;
+    d.open();
+    d.write('<!doctype html><html><head><meta charset="utf-8"><title>Receipt</title><style>' + RC_CSS +
+      '@page{margin:0;size:' + PAPER + 'mm auto}html,body{margin:0;padding:0;background:#fff}' +
+      '.rc{margin:0;box-shadow:none;max-width:none;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
+      '</style></head><body>' + src.outerHTML + '</body></html>');
+    d.close();
 
-  document.body.appendChild(f);
-
-  const d = f.contentDocument;
-  d.open();
-
-  d.write(
-    '<!doctype html><html><head><meta charset="utf-8"><title>Receipt</title><style>' +
-    RC_CSS +
-    '@page{margin:0;size:' + PAPER + 'mm auto}html,body{margin:0;padding:0;background:#fff}' +
-    '.rc{margin:0;box-shadow:none;max-width:none;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
-    '</style></head><body>' +
-    src.outerHTML +
-    '</body></html>'
-  );
-
-  d.close();
-
-  let returned = false;
-
-  function returnToCashier() {
-    if (returned) return;
-    returned = true;
-    window.location.replace(@json(route('cashier.index')));
-  }
-
-  f.contentWindow.onafterprint = returnToCashier;
-
-  setTimeout(() => {
-    try {
-      f.contentWindow.focus();
-      f.contentWindow.print();
-
-      // Fallback for browsers that fail to fire afterprint.
-      f.contentWindow.addEventListener('afterprint', returnToCashier, { once: true });
-    } catch (e) {
-      try {
-        window.focus();
-        window.print();
-      } catch (err) {
-        console.error('Receipt printing failed:', err);
-      }
+    let returned = false;
+    function returnToCashier() {
+      if (returned) return;
+      returned = true;
+      window.location.replace(@json(route('cashier.index')));
     }
-  }, 250);
-}
+    f.contentWindow.onafterprint = returnToCashier;
+
+    setTimeout(() => {
+      try {
+        f.contentWindow.focus();
+        f.contentWindow.print();
+        f.contentWindow.addEventListener('afterprint', returnToCashier, { once: true });
+      } catch (e) {
+        try { window.focus(); window.print(); } catch (err) { console.error('Receipt printing failed:', err); }
+      }
+    }, 250);
+  }
   const printBtn = $('#printBtn');
   if (printBtn) printBtn.addEventListener('click', doPrint);
   if (AUTO_PRINT && HAS_RECEIPT) window.addEventListener('load', () => setTimeout(doPrint, 400));
 
-  /* Remove the one-time print flag from the address bar */
   const params = new URLSearchParams(location.search);
   if (params.has('print')) {
     params.delete('print');
@@ -1509,194 +1031,78 @@ button:disabled{cursor:not-allowed}
     history.replaceState({}, '', location.pathname + (qs ? '?' + qs : ''));
   }
 
+  /* Keyboard shortcuts */
+  document.addEventListener('keydown', e => {
+    const key = e.key.toLowerCase();
+    const typing = /INPUT|TEXTAREA|SELECT/.test((document.activeElement || {}).tagName || '');
+    const focusSearch = () => { if (search) { search.focus(); search.select(); } };
+    const submitAction = action => {
+      const field = document.querySelector('form input[name="action"][value="' + action + '"]');
+      if (field && field.form) field.form.requestSubmit();
+    };
+    const selectPayment = value => {
+      if (!pay || pay.hidden) return;
+      const radio = $('#payForm input[name="method"][value="' + value + '"]');
+      if (radio) { radio.checked = true; radio.dispatchEvent(new Event('change', { bubbles: true })); }
+    };
+    const submitPay = () => { const pf = $('#payForm'); if (pf) pf.requestSubmit(); };
 
-/* Keyboard shortcuts */
-document.addEventListener('keydown', e => {
-  const key = e.key.toLowerCase();
-
-  const typing = /INPUT|TEXTAREA|SELECT/.test(
-    (document.activeElement || {}).tagName || ''
-  );
-
-  const focusSearch = () => {
-    if (search) {
-      search.focus();
-      search.select();
-    }
-  };
-
-  const submitAction = action => {
-    const field = document.querySelector(
-      'form input[name="action"][value="' + action + '"]'
-    );
-
-    if (field && field.form) {
-      field.form.requestSubmit();
-    }
-  };
-
-  const selectPayment = value => {
-    if (!pay || pay.hidden) return;
-
-    const radio = $('#payForm input[name="method"][value="' + value + '"]');
-
-    if (radio) {
-      radio.checked = true;
-      radio.dispatchEvent(new Event('change', { bubbles: true }));
-    }
-  };
-
-  /* Escape: close the active modal or panel */
-  if (e.key === 'Escape') {
-    if (pay && !pay.hidden) {
-      e.preventDefault();
-      hidePay();
+    if (e.key === 'Escape') {
+      if (pay && !pay.hidden) { e.preventDefault(); hidePay(); return; }
+      if (sales && !sales.hidden) { e.preventDefault(); hideSales(); return; }
+      const rc = $('#rcStage');
+      if (rc) { e.preventDefault(); location.href = rc.dataset.close; return; }
+      document.body.classList.remove('sheet');
       return;
     }
 
-    if (sales && !sales.hidden) {
+    if (e.ctrlKey && !e.shiftKey && !e.altKey && key === '/') {
       e.preventDefault();
-      hideSales();
+      alert(
+        'CASHIER KEYBOARD SHORTCUTS\n\n' +
+        'F2 - Search products\n' +
+        'F3 - Barcode / product-code search\n' +
+        'F4 - Hold current sale\n' +
+        'F5 - View held sales\n' +
+        'F8 - Open checkout\n' +
+        'F9 - Complete payment\n' +
+        'Ctrl + N - Start new order\n' +
+        'Ctrl + P - Print receipt\n' +
+        'Ctrl + Shift + C - Select Cash\n' +
+        'Ctrl + Shift + M - Select M-Pesa\n' +
+        'Ctrl + / - Show shortcuts\n' +
+        'Esc - Close active modal'
+      );
       return;
     }
 
-    const rc = $('#rcStage');
-
-    if (rc) {
-      e.preventDefault();
-      location.href = rc.dataset.close;
+    if (e.ctrlKey && e.shiftKey && !e.altKey) {
+      if (key === 'c') { e.preventDefault(); selectPayment('cash'); }
+      else if (key === 'm') { e.preventDefault(); selectPayment('mpesa'); }
       return;
     }
 
-    document.body.classList.remove('sheet');
-    return;
-  }
+    if (e.ctrlKey && !e.shiftKey && !e.altKey && key === 'n') { e.preventDefault(); submitAction('new'); return; }
+    if (e.ctrlKey && !e.shiftKey && !e.altKey && key === 'p') { if (HAS_RECEIPT) { e.preventDefault(); doPrint(); } return; }
+    if (e.ctrlKey && !e.shiftKey && !e.altKey && key === 'enter') { if (pay && !pay.hidden) { e.preventDefault(); submitPay(); } return; }
 
-  /* Ctrl + /: display available shortcuts */
-  if (e.ctrlKey && !e.shiftKey && !e.altKey && key === '/') {
-    e.preventDefault();
+    if (typing || e.ctrlKey || e.metaKey || e.altKey) return;
 
-    alert(
-      'CASHIER KEYBOARD SHORTCUTS\n\n' +
-      'F2 - Search products\n' +
-      'F3 - Barcode / product-code search\n' +
-      'F4 - Hold current sale\n' +
-      'F5 - View held sales\n' +
-      'F8 - Open checkout\n' +
-      'F9 - Complete payment\n' +
-      'Ctrl + N - Start new order\n' +
-      'Ctrl + P - Print receipt\n' +
-      'Ctrl + Shift + C - Select Cash\n' +
-      'Ctrl + Shift + M - Select M-Pesa\n' +
-      'Ctrl + / - Show shortcuts\n' +
-      'Esc - Close active modal'
-    );
-
-    return;
-  }
-
-  /* Ctrl + Shift: payment methods */
-  if (e.ctrlKey && e.shiftKey && !e.altKey) {
-    if (key === 'c') {
-      e.preventDefault();
-      selectPayment('cash');
-    } else if (key === 'm') {
-      e.preventDefault();
-      selectPayment('mpesa');
-    }
-
-    return;
-  }
-
-  /* Ctrl + N: start a new order */
-  if (e.ctrlKey && !e.shiftKey && !e.altKey && key === 'n') {
-    e.preventDefault();
-    submitAction('new');
-    return;
-  }
-
-  /* Ctrl + P: print receipt */
-  if (e.ctrlKey && !e.shiftKey && !e.altKey && key === 'p') {
-    if (HAS_RECEIPT) {
-      e.preventDefault();
-      doPrint();
-    }
-    return;
-  }
-
-  /* Ctrl + Enter: compatibility shortcut for payment */
-  if (e.ctrlKey && !e.shiftKey && !e.altKey && key === 'enter') {
-    if (pay && !pay.hidden) {
-      e.preventDefault();
-
-      const paymentForm = $('#payForm');
-
-      if (paymentForm) paymentForm.requestSubmit();
-    }
-
-    return;
-  }
-
-  /* Do not trigger ordinary shortcuts while typing */
-  if (typing || e.ctrlKey || e.metaKey || e.altKey) return;
-
-  /* F2: product search */
-  if (e.key === 'F2') {
-    e.preventDefault();
-    focusSearch();
-  }
-
-  /* F3: barcode / product-code search */
-  else if (e.key === 'F3') {
-    e.preventDefault();
-    focusSearch();
-  }
-
-  /* F4: hold current sale */
-  else if (e.key === 'F4') {
-    e.preventDefault();
-    submitAction('hold');
-  }
-
-  /* F5: view held sales */
-  else if (e.key === 'F5') {
-    e.preventDefault();
-    showSales();
-  }
-
-  /* F8: open checkout */
-  else if (e.key === 'F8') {
-    e.preventDefault();
-
-    if (openPay && !openPay.disabled) {
-      showPay();
-    }
-  }
-
-  /* F9: complete payment */
-  else if (e.key === 'F9') {
-    e.preventDefault();
-
-    if (pay && !pay.hidden) {
-      const paymentForm = $('#payForm');
-
-      if (paymentForm) paymentForm.requestSubmit();
-    }
-  }
-});
-
-
+    if (e.key === 'F2' || e.key === 'F3') { e.preventDefault(); focusSearch(); }
+    else if (e.key === 'F4') { e.preventDefault(); submitAction('hold'); }
+    else if (e.key === 'F5') { e.preventDefault(); showSales(); }
+    else if (e.key === 'F8') { e.preventDefault(); if (openPay && !openPay.disabled) showPay(); }
+    else if (e.key === 'F9') { e.preventDefault(); if (pay && !pay.hidden) submitPay(); }
+  });
 })();
 </script>
 
 @if($selPending)
-<!-- Waits for the M-Pesa result, then moves on to the receipt or the updated balance -->
 <script>
 (function () {
   const orderId  = {{ (int) $selectedId }};
-  const maxTries = 100; // about 5 minutes at 3-second intervals
+  const maxTries = 100;
   let tries = 0;
-
   const timer = setInterval(async () => {
     tries++;
     try {
@@ -1710,13 +1116,11 @@ document.addEventListener('keydown', e => {
         const s = await r.json();
         if (s.done) {
           clearInterval(timer);
-          location.replace('{{ route('cashier.index') }}?order=' + orderId +
-            (s.order_status === 'paid' ? '&receipt=' + orderId : ''));
+          location.replace('{{ route('cashier.index') }}?order=' + orderId + (s.order_status === 'paid' ? '&receipt=' + orderId : ''));
           return;
         }
       }
-    } catch (e) { /* network blip: try again on the next tick */ }
-
+    } catch (e) {}
     if (tries >= maxTries) {
       clearInterval(timer);
       const box = document.getElementById('payWait');
