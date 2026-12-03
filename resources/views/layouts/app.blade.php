@@ -110,6 +110,7 @@
 
         .brand {
             height: var(--topbar-height);
+            min-height: var(--topbar-height);
             display: flex;
             align-items: center;
             gap: 12px;
@@ -222,13 +223,18 @@
         .main-wrapper {
             min-height: 100vh;
             margin-left: var(--sidebar-width);
+            padding-top: var(--topbar-height);
         }
 
+        /* FIXED TOP HEADER */
         .topbar {
-            position: sticky;
+            position: fixed;
             top: 0;
-            z-index: 50;
+            right: 0;
+            left: var(--sidebar-width);
+            z-index: 200;
             height: var(--topbar-height);
+            min-height: var(--topbar-height);
             display: flex;
             align-items: center;
             justify-content: space-between;
@@ -236,6 +242,7 @@
             padding: 0 28px;
             background: var(--surface);
             border-bottom: 1px solid var(--border);
+            box-shadow: 0 3px 12px rgba(15, 50, 28, .05);
         }
 
         .topbar-left,
@@ -243,6 +250,10 @@
             display: flex;
             align-items: center;
             gap: 13px;
+        }
+
+        .topbar-right {
+            margin-left: auto;
         }
 
         .page-context {
@@ -287,11 +298,13 @@
             display: flex;
             align-items: center;
             gap: 9px;
+            white-space: nowrap;
         }
 
         .user-avatar {
             width: 36px;
             height: 36px;
+            min-width: 36px;
             display: grid;
             place-items: center;
             border-radius: 50%;
@@ -457,6 +470,7 @@
             display: none;
         }
 
+        /* TABLET AND MOBILE */
         @media (max-width: 900px) {
             .sidebar {
                 transform: translateX(-100%);
@@ -468,6 +482,10 @@
 
             .main-wrapper {
                 margin-left: 0;
+            }
+
+            .topbar {
+                left: 0;
             }
 
             .mobile-menu {
@@ -487,9 +505,11 @@
             }
         }
 
+        /* SMALL MOBILE SCREENS */
         @media (max-width: 600px) {
             .topbar {
                 padding: 0 14px;
+                gap: 8px;
             }
 
             .topbar-search,
@@ -506,8 +526,13 @@
                 padding: 16px;
             }
 
+            .topbar-left,
             .topbar-right {
                 gap: 9px;
+            }
+
+            .user-menu {
+                gap: 6px;
             }
         }
     </style>
@@ -548,6 +573,14 @@
     $isCompanyOwner = $currentUser
         && method_exists($currentUser, 'isCompanyOwner')
         && $currentUser->isCompanyOwner();
+
+    // Credit access for Company Owner, Admin and Manager.
+    $canAccessCredit = $isCompanyOwner
+        || (
+            $currentUser
+            && method_exists($currentUser, 'hasAnyRole')
+            && $currentUser->hasAnyRole(['admin', 'manager'])
+        );
 
     // Other users must have the effective manage settings permission.
     $canManageSettings = $isCompanyOwner
@@ -660,7 +693,7 @@
                     <span class="nav-icon"><i class="fa-solid fa-truck"></i></span>
                     Suppliers
                 </a>
-
+                
                 <a href="{{ route('purchases.index') }}"
                    class="nav-link {{ request()->routeIs('purchases.*') ? 'active' : '' }}">
                     <span class="nav-icon"><i class="fa-solid fa-shopping-bag"></i></span>
@@ -670,6 +703,14 @@
 
             <div class="nav-section">
                 <div class="nav-heading">Finance</div>
+
+                @if($canAccessCredit && \Illuminate\Support\Facades\Route::has('credit.index'))
+                    <a href="{{ route('credit.index') }}"
+                       class="nav-link {{ request()->routeIs('credit.*') ? 'active' : '' }}">
+                        <span class="nav-icon"><i class="fa-solid fa-hand-holding-dollar"></i></span>
+                        Credit &amp; Debtors
+                    </a>
+                @endif
 
                 <a href="{{ route('dashboard') }}" class="nav-link">
                     <span class="nav-icon"><i class="fa-solid fa-money-bill-transfer"></i></span>
@@ -713,6 +754,26 @@
                         Staff Management
                     </a>
                 @endif
+                <div class="nav-section">
+    @if($canAccessCredit && \Illuminate\Support\Facades\Route::has('customers.index'))
+        <a href="{{ route('customers.index') }}"
+           class="nav-link {{ request()->routeIs('customers.*') ? 'active' : '' }}">
+            <span class="nav-icon">
+                <i class="fa-solid fa-users"></i>
+            </span>
+            Customers
+        </a>
+    @endif
+
+    @if($canAccessCredit && \Illuminate\Support\Facades\Route::has('credit.index'))
+        <a href="{{ route('credit.index') }}"
+           class="nav-link {{ request()->routeIs('credit.*') ? 'active' : '' }}">
+            <span class="nav-icon">
+                <i class="fa-solid fa-hand-holding-dollar"></i>
+            </span>
+            Credit &amp; Debtors
+        </a>
+    @endif
 
                 @if($canManageSettings)
 
@@ -900,6 +961,13 @@
     });
 
     overlay?.addEventListener('click', closeSidebar);
+
+    // Close mobile navigation when a sidebar link is selected.
+    document.querySelectorAll('.sidebar a.nav-link, .sidebar a.brand').forEach(link => {
+        link.addEventListener('click', () => {
+            closeSidebar();
+        });
+    });
 
     // Global search shortcut
     document.addEventListener('keydown', event => {

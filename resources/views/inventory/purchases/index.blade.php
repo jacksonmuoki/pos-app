@@ -321,12 +321,9 @@
 
     <div class="pu-header">
         <div class="pu-heading">
-            <h2>Purchases</h2>
-            <p>Manage supplier purchases and monitor inventory procurement.</p>
         </div>
 
         <a href="{{ route('purchases.create') }}" class="pu-btn">
-            <span>+</span>
             New purchase
         </a>
     </div>
@@ -339,7 +336,6 @@
 
     <div class="pu-stats">
         <div class="pu-stat">
-            <div class="pu-stat-icon">▤</div>
             <div>
                 <div class="pu-stat-label">Total purchases</div>
                 <div class="pu-stat-value">{{ number_format($totalPurchases) }}</div>
@@ -347,7 +343,6 @@
         </div>
 
         <div class="pu-stat">
-            <div class="pu-stat-icon">₭</div>
             <div>
                 <div class="pu-stat-label">Purchase value on this page</div>
                 <div class="pu-stat-value">{{ number_format($pageTotal, 2) }}</div>
@@ -411,7 +406,7 @@
 
                             <td>
                                 <a href="{{ route('purchases.show', $p) }}" class="pu-view">
-                                    View details →
+                                    View details
                                 </a>
                             </td>
                         </tr>
@@ -419,11 +414,10 @@
                         <tr>
                             <td colspan="5">
                                 <div class="pu-empty">
-                                    <div class="pu-empty-icon">▤</div>
+                        
                                     <h4>No purchases recorded</h4>
-                                    <p>Your purchase records will appear here.</p>
                                     <a href="{{ route('purchases.create') }}" class="pu-btn">
-                                        + Create first purchase
+                            Create first purchase
                                     </a>
                                 </div>
                             </td>

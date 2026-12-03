@@ -1,211 +1,342 @@
 
+@php
+    $paper = in_array((int) ($paper ?? 80), [58, 80], true)
+        ? (int) $paper
+        : 80;
+
+    $cashier = $order->user->name ?? '-';
+    $customerName = $order->customer->name ?? 'Walk-in Customer';
+@endphp
+
 <!DOCTYPE html>
-<html lang="en">
+<html>
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="csrf-token" content="{{ csrf_token() }}">
-
-    <title>Receipt {{ $order->receipt_no }}</title>
-
-    @php
-        $paper = (int) ($paper ?? 80);
-        $paper = in_array($paper, [58, 80], true) ? $paper : 80;
-    @endphp
 
     <style>
+        @page {
+            margin: 0;
+        }
+
         * {
             box-sizing: border-box;
         }
 
-        html, body {
+        html,
+        body {
             margin: 0;
             padding: 0;
-            background: #f5f8f6;
-            color: #111;
-            font-family: Arial, sans-serif;
-        }
-
-        .print-toolbar {
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            flex-wrap: wrap;
-            gap: 10px;
-            padding: 18px;
-        }
-
-        .print-btn {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            min-height: 40px;
-            padding: 0 17px;
-            border: 1px solid #e4ebe6;
-            border-radius: 9px;
-            background: #fff;
-            color: #17251d;
-            font-size: 12px;
-            font-weight: 700;
-            text-decoration: none;
-            cursor: pointer;
-        }
-
-        .print-btn-primary {
-            background: #15803d;
-            border-color: #15803d;
-            color: #fff;
-        }
-
-        .print-btn-primary:hover {
-            background: #166534;
-        }
-
-        .paper-selector {
-            min-height: 40px;
-            padding: 0 10px;
-            border: 1px solid #e4ebe6;
-            border-radius: 9px;
-            background: #fff;
-            color: #17251d;
-        }
-
-        .receipt-paper {
-            width: {{ $paper }}mm;
-            max-width: 100%;
-            min-height: 100px;
-            margin: 0 auto 25px;
-            padding: 4mm;
-            background: #fff;
-            box-shadow: 0 3px 18px rgba(0, 0, 0, .08);
-        }
-
-        .receipt-paper .receipt {
             width: 100%;
-            max-width: none;
-            margin: 0 auto;
-            font-family: "Courier New", monospace;
-            font-size: 11px;
-            line-height: 1.4;
+            background: #fff;
             color: #000;
+            font-family: "DejaVu Sans Mono", monospace;
+            font-size: {{ $paper === 58 ? '8px' : '10px' }};
+            line-height: 1.4;
         }
 
-        .receipt-paper table {
+        .receipt {
+    width: 74mm;
+    max-width: 74mm;
+    margin-left: 3mm;
+    margin-right: 3mm;
+    padding: 3mm 0;
+    overflow: hidden;
+}
+
+        .center {
+            text-align: center;
+        }
+
+        .right {
+            text-align: right;
+        }
+
+        .bold {
+            font-weight: bold;
+        }
+
+        .business-name {
+            font-size: {{ $paper === 58 ? '12px' : '15px' }};
+            font-weight: bold;
+            text-transform: uppercase;
+            overflow-wrap: break-word;
+            margin-bottom: 3px;
+        }
+
+        .receipt-title {
+            font-size: 12px;
+            font-weight: bold;
+            margin: 7px 0;
+        }
+
+        .divider {
+            border-top: 1px dashed #000;
+            margin: 7px 0;
+        }
+
+        .details,
+        .totals {
             width: 100%;
             border-collapse: collapse;
+            table-layout: fixed;
         }
 
-        .receipt-paper th,
-        .receipt-paper td {
+        .details td,
+        .totals td {
             padding: 2px 1px;
             vertical-align: top;
+            overflow-wrap: break-word;
+            word-wrap: break-word;
         }
 
-        .receipt-paper img {
-            max-width: 100%;
-            height: auto;
+        .details td:first-child,
+        .totals td:first-child {
+            width: 43%;
+            text-align: left;
         }
 
-        @media screen and (max-width: 420px) {
-            .print-toolbar {
-                padding: 12px 6px;
-                gap: 6px;
-            }
-
-            .print-btn {
-                padding: 0 10px;
-                font-size: 11px;
-            }
+        .details td:last-child,
+        .totals td:last-child {
+            width: 57%;
+            text-align: right;
         }
 
-        @media print {
-            @page {
-                size: {{ $paper }}mm auto;
-                margin: 0;
-            }
+        .item {
+            width: 100%;
+            padding: 4px 0;
+            border-bottom: 1px dotted #777;
+            page-break-inside: avoid;
+        }
 
-            html, body {
-                width: {{ $paper }}mm !important;
-                margin: 0 !important;
-                padding: 0 !important;
-                background: #fff !important;
-            }
+        .item-name {
+            width: 100%;
+            font-weight: bold;
+            overflow-wrap: break-word;
+            word-wrap: break-word;
+        }
 
-            .no-print {
-                display: none !important;
-            }
+        .item-info {
+            width: 100%;
+            display: table;
+            table-layout: fixed;
+            margin-top: 2px;
+            font-size: {{ $paper === 58 ? '7px' : '9px' }};
+        }
 
-            .receipt-paper {
-                width: {{ $paper }}mm !important;
-                max-width: none !important;
-                margin: 0 !important;
-                padding: 3mm !important;
-                box-shadow: none !important;
-                border: none !important;
-            }
+        .item-info span {
+            display: table-cell;
+            overflow-wrap: break-word;
+            word-wrap: break-word;
+        }
 
-            .receipt-paper .receipt {
-                width: 100% !important;
-                font-size: 10px !important;
-            }
+        .item-info .qty {
+            width: 18%;
+            text-align: left;
+        }
 
-            .receipt-paper table {
-                width: 100% !important;
-            }
+        .item-info .price {
+            width: 38%;
+            text-align: center;
+        }
 
-            .receipt-paper tr {
-                page-break-inside: avoid;
-            }
+        .item-info .amount {
+            width: 44%;
+            text-align: right;
+        }
+
+        .grand-total td {
+            border-top: 1px dashed #000;
+            border-bottom: 1px dashed #000;
+            padding-top: 5px;
+            padding-bottom: 5px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .payment-row {
+            margin: 3px 0;
+            overflow-wrap: break-word;
+            word-wrap: break-word;
+        }
+
+        .footer {
+            text-align: center;
+            margin-top: 12px;
+            font-weight: bold;
+            overflow-wrap: break-word;
+        }
+
+        table,
+        tr {
+            page-break-inside: avoid;
         }
     </style>
 </head>
 
 <body>
 
-    <div class="print-toolbar no-print">
-        <button
-            type="button"
-            onclick="window.print()"
-            class="print-btn print-btn-primary"
-        >
-            Print Receipt
-        </button>
+<div class="receipt">
 
-        <select
-            class="paper-selector"
-            aria-label="Receipt paper size"
-            onchange="changePaper(this.value)"
-        >
-            <option value="58" @selected($paper === 58)>58mm Paper</option>
-            <option value="80" @selected($paper === 80)>80mm Paper</option>
-        </select>
+    <div class="center">
+        <div class="business-name">{{ $companyName }}</div>
 
-        <a
-            href="{{ route('receipts.download', $order) }}"
-            class="print-btn"
-        >
-            Download
-        </a>
+        @if($settings->get('company_phone'))
+            <div>{{ $settings->get('company_phone') }}</div>
+        @endif
 
-        <a
-            href="{{ route('receipts.index') }}"
-            class="print-btn"
-        >
-            Back
-        </a>
+        @if($settings->get('company_address'))
+            <div>{{ $settings->get('company_address') }}</div>
+        @endif
+
+        <div class="receipt-title">SALES RECEIPT</div>
     </div>
 
-    <main class="receipt-paper">
-        @include('receipts._receipt')
-    </main>
+    <div class="divider"></div>
 
-    <script>
-        function changePaper(value) {
-            const url = new URL(window.location.href);
-            url.searchParams.set('paper', value);
-            window.location.href = url.toString();
-        }
-    </script>
+    <table class="details">
+        <tr>
+            <td>Receipt No:</td>
+            <td class="bold">{{ $order->receipt_no }}</td>
+        </tr>
+        <tr>
+            <td>Date:</td>
+            <td>{{ $order->created_at?->format('d/m/Y') }}</td>
+        </tr>
+        <tr>
+            <td>Time:</td>
+            <td>{{ $order->created_at?->format('h:i A') }}</td>
+        </tr>
+        <tr>
+            <td>Cashier:</td>
+            <td>{{ $cashier }}</td>
+        </tr>
+        <tr>
+            <td>Customer:</td>
+            <td>{{ $customerName }}</td>
+        </tr>
+
+        @if($tableNo)
+            <tr>
+                <td>Table:</td>
+                <td>{{ $tableNo }}</td>
+            </tr>
+        @endif
+    </table>
+
+    <div class="divider"></div>
+
+    <div class="bold">PURCHASED ITEMS</div>
+
+    @forelse($items as $item)
+        <div class="item">
+
+            <div class="item-name">
+                {{ $item['name'] }}
+            </div>
+
+            <div class="item-info">
+                <span class="qty">
+                    Qty: {{ number_format($item['quantity'], 0) }}
+                </span>
+
+                <span class="price">
+                    {{ number_format($item['unit_price'], 2) }}
+                </span>
+
+                <span class="amount">
+                    {{ number_format($item['line_total'], 2) }}
+                </span>
+            </div>
+
+        </div>
+    @empty
+        <div class="center">No items recorded</div>
+    @endforelse
+
+    <div class="divider"></div>
+
+    <table class="totals">
+        <tr>
+            <td>Subtotal</td>
+            <td>{{ $currency }} {{ number_format($subtotal, 2) }}</td>
+        </tr>
+
+        @if($discount > 0)
+            <tr>
+                <td>Discount</td>
+                <td>-{{ $currency }} {{ number_format($discount, 2) }}</td>
+            </tr>
+        @endif
+
+        @if($tax > 0)
+            <tr>
+                <td>Tax</td>
+                <td>{{ $currency }} {{ number_format($tax, 2) }}</td>
+            </tr>
+        @endif
+
+        <tr class="grand-total">
+            <td>TOTAL</td>
+            <td>{{ $currency }} {{ number_format($total, 2) }}</td>
+        </tr>
+    </table>
+
+    <div class="divider"></div>
+
+    <div class="bold">PAYMENT DETAILS</div>
+
+    @forelse($payments as $payment)
+        <div class="payment-row">
+            {{ strtoupper($payment['method']) }}:
+            {{ $currency }} {{ number_format($payment['amount'], 2) }}
+            ({{ ucfirst($payment['status']) }})
+
+            @if(!empty($payment['provider_reference']))
+                <br>Reference: {{ $payment['provider_reference'] }}
+            @endif
+
+            @if(!empty($payment['mpesa_receipt']))
+                <br>M-Pesa Receipt: {{ $payment['mpesa_receipt'] }}
+            @endif
+        </div>
+    @empty
+        <div>No payment records</div>
+    @endforelse
+
+    <div class="divider"></div>
+
+    <table class="totals">
+        <tr>
+            <td>Amount Paid</td>
+            <td>{{ $currency }} {{ number_format($amountPaid, 2) }}</td>
+        </tr>
+
+        @if($changeDue > 0)
+            <tr>
+                <td>Change</td>
+                <td>{{ $currency }} {{ number_format($changeDue, 2) }}</td>
+            </tr>
+        @endif
+
+        @if($balance > 0)
+            <tr>
+                <td>Balance</td>
+                <td>{{ $currency }} {{ number_format($balance, 2) }}</td>
+            </tr>
+        @endif
+    </table>
+
+    <div class="divider"></div>
+
+    <div class="footer">
+        THANK YOU FOR SHOPPING WITH US
+        <br>
+        <span style="font-weight:normal">
+            Please come again!
+        </span>
+    </div>
+
+</div>
 
 </body>
 </html>

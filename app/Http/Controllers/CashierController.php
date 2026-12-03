@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Services\PaymentService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class CashierController extends Controller
 {
@@ -13,12 +14,13 @@ class CashierController extends Controller
     /* ------------------------------------------------------------------
      | Page
      * ------------------------------------------------------------------ */
+
     public function index(Request $request)
     {
         $uid = auth()->id();
-        $me  = auth()->user();
+        $me = auth()->user();
 
-        $receiptId  = (int) $request->query('receipt', 0);
+        $receiptId = (int) $request->query('receipt', 0);
         $receiptOrd = $receiptId ? $this->ownOrder($receiptId) : null;
 
         if (! $receiptOrd) {
@@ -27,10 +29,6 @@ class CashierController extends Controller
 
         $autoPrint = false;
 
-        /*
-         * If the order is paid, show its receipt only when printing
-         * was requested. Otherwise, return to a clean POS screen.
-         */
         if ($receiptOrd && $receiptOrd->status === 'paid') {
             $autoPrint = (bool) session()->pull("autoprint.$receiptId", false);
 
@@ -42,29 +40,36 @@ class CashierController extends Controller
         }
 
         $selectedId = (int) $request->query('order', 0) ?: $receiptId;
-        $selected   = $selectedId ? $this->ownOrder($selectedId) : null;
+        $selected = $selectedId ? $this->ownOrder($selectedId) : null;
 
-        if (! $selected) {
-            $selectedId = 0;
-        }
+// Paid, cancelled, or otherwise closed orders must not reopen as checkouts.
+if ($selected && ! in_array($selected->status, ['open', 'held'], true)) {
+    $selected = null;
+}
 
-        $cur     = $this->setting('currency', 'KES');
+if (! $selected) {
+    $selectedId = 0;
+}
+
+        $cur = $this->setting('currency', 'KES');
         $taxRate = (float) $this->setting('tax_rate', '0');
-        $taxLbl  = $this->setting('tax_label', 'VAT');
-        $taxPct  = rtrim(rtrim(number_format($taxRate, 2), '0'), '.');
-        $money   = fn ($v) => $cur . ' ' . number_format((float) $v, 2);
+        $taxLbl = $this->setting('tax_label', 'VAT');
+        $taxPct = rtrim(rtrim(number_format($taxRate, 2), '0'), '.');
+        $money = fn ($v) => $cur . ' ' . number_format((float) $v, 2);
 
-        $items      = $selected ? $this->items($selectedId) : collect();
-        $selIsOpen  = $selected && $selected->status === 'open';
-        $selHeld    = $selected && $selected->status === 'held';
-        $selDue     = $selected ? $this->due($selected) : 0.0;
-        $sum        = $selected
+        $items = $selected ? $this->items($selectedId) : collect();
+        $selIsOpen = $selected && $selected->status === 'open';
+        $selHeld = $selected && $selected->status === 'held';
+        $selDue = $selected ? $this->due($selected) : 0.0;
+
+        $sum = $selected
             ? $this->summary($selected)
             : ['cash' => 0, 'mpesa' => 0, 'paid' => 0, 'remaining' => 0];
 
         $selPending = $selIsOpen && $this->hasPending($selectedId);
         $editLocked = $selIsOpen && ($selPending || $sum['paid'] > 0);
-        $selTax     = ($selected && $taxRate > 0)
+
+        $selTax = ($selected && $taxRate > 0)
             ? $selDue * $taxRate / (100 + $taxRate)
             : 0.0;
 
@@ -89,10 +94,7 @@ class CashierController extends Controller
             ? $request->query('paper')
             : ($this->setting('receipt_paper', '80') === '58' ? '58' : '80');
 
-        /*
-         * Active products for the cashier catalogue.
-         * Additional fields support product images and stock badges.
-         */
+        /* Active products */
         $products = DB::table('products as p')
             ->leftJoin('categories as c', 'c.id', '=', 'p.category_id')
             ->where('p.active', 1)
@@ -113,6 +115,53 @@ class CashierController extends Controller
 
         $categories = $products->pluck('category')->unique()->values();
 
+        /*
+         * Active approved credit customers.
+         * The balance is calculated from the existing credit ledger.
+         */
+        $creditCustomers = DB::table('credit_accounts as ca')
+            ->join('customers as c', 'c.id', '=', 'ca.customer_id')
+            ->where('ca.status', 'active')
+            ->select(
+                'ca.id as credit_account_id',
+                'c.id',
+                'c.name',
+                'c.phone',
+                'ca.credit_limit'
+            )
+            ->selectSub(function ($query) {
+                $query->from('credit_transactions')
+                    ->whereColumn('credit_account_id', 'ca.id')
+                    ->selectRaw("
+                        COALESCE(
+                            SUM(
+                                CASE
+                                    WHEN type = 'charge' THEN amount
+                                    WHEN type = 'adjustment' THEN amount
+                                    WHEN type = 'payment' THEN -amount
+                                    ELSE 0
+                                END
+                            ),
+                            0
+                        )
+                    ");
+            }, 'balance')
+            ->orderBy('c.name')
+            ->get()
+            ->map(function ($customer) {
+                $customer->balance = (float) $customer->balance;
+                $customer->credit_limit = (float) $customer->credit_limit;
+
+                $customer->available_credit = max(
+                    0,
+                    round($customer->credit_limit - $customer->balance, 2)
+                );
+
+                return $customer;
+            })
+            ->filter(fn ($customer) => $customer->available_credit > 0)
+            ->values();
+
         $quick = [round($sum['remaining'], 2)];
 
         foreach ([500, 1000, 2000, 5000] as $note) {
@@ -123,56 +172,62 @@ class CashierController extends Controller
 
         $quick = array_slice(array_values(array_unique($quick)), 0, 4);
 
-        return view('cashier.index', [
-            'me'          => $me,
-            'meInit'      => strtoupper(mb_substr($me->name, 0, 1)),
-            'shop'        => $this->setting('shop_name', 'POS'),
-            'shopAddr'    => $this->setting('shop_address', ''),
-            'shopTel'     => $this->setting('shop_phone', ''),
-            'shopPin'     => $this->setting('shop_pin', ''),
-            'footer'      => $this->setting('receipt_footer', 'Thank you for your business!'),
-            'cur'         => $cur,
-            'taxRate'     => $taxRate,
-            'taxLabel'    => $taxLbl,
-            'taxPct'      => $taxPct,
-            'm'           => $money,
-            'today'       => $this->today($uid, $money),
-            'products'    => $products,
-            'categories'  => $categories,
-            'openOrders'  => $this->listOrders('open'),
-            'heldOrders'  => $this->listOrders('held'),
-            'recentPaid'  => $this->recentPaid($uid),
-            'selected'    => $selected,
-            'selectedId'  => $selectedId,
-            'items'       => $items,
-            'selIsOpen'   => $selIsOpen,
-            'selHeld'     => $selHeld,
-            'selDue'      => $selDue,
-            'sum'         => $sum,
-            'selPending'  => $selPending,
-            'editLocked'  => $editLocked,
-            'selTax'      => $selTax,
-            'inCart'      => $inCart,
-            'banner'      => $banner,
-            'quick'       => $quick,
-            'paper'       => $paper,
-            'receipt'     => $receiptOrd
+        return response()->view('cashier.index', [
+            'me' => $me,
+            'meInit' => strtoupper(mb_substr($me->name, 0, 1)),
+            'shop' => $this->setting('shop_name', 'POS'),
+            'shopAddr' => $this->setting('shop_address', ''),
+            'shopTel' => $this->setting('shop_phone', ''),
+            'shopPin' => $this->setting('shop_pin', ''),
+            'footer' => $this->setting('receipt_footer', 'Thank you for your business!'),
+            'cur' => $cur,
+            'taxRate' => $taxRate,
+            'taxLabel' => $taxLbl,
+            'taxPct' => $taxPct,
+            'm' => $money,
+            'today' => $this->today($uid, $money),
+            'products' => $products,
+            'categories' => $categories,
+            'creditCustomers' => $creditCustomers,
+            'openOrders' => $this->listOrders('open'),
+            'heldOrders' => $this->listOrders('held'),
+            'recentPaid' => $this->recentPaid($uid),
+            'selected' => $selected,
+            'selectedId' => $selectedId,
+            'items' => $items,
+            'selIsOpen' => $selIsOpen,
+            'selHeld' => $selHeld,
+            'selDue' => $selDue,
+            'sum' => $sum,
+            'selPending' => $selPending,
+            'editLocked' => $editLocked,
+            'selTax' => $selTax,
+            'inCart' => $inCart,
+            'banner' => $banner,
+            'quick' => $quick,
+            'paper' => $paper,
+            'receipt' => $receiptOrd
                 ? $this->receipt($receiptOrd, $receiptId, $taxRate, $cur)
                 : null,
-            'receiptOrd'  => $receiptOrd,
-            'receiptId'   => $receiptId,
-            'autoPrint'   => $autoPrint || (bool) $request->query('print'),
-            'closeUrl'    => route('cashier.index'),
+            'receiptOrd' => $receiptOrd,
+            'receiptId' => $receiptId,
+            'autoPrint' => $autoPrint || (bool) $request->query('print'),
+            'closeUrl' => route('cashier.index'),
+        ])->withHeaders([
+            'Cache-Control' => 'no-store, no-cache, must-revalidate, max-age=0',
+            'Pragma' => 'no-cache',
+            'Expires' => 'Sat, 01 Jan 2000 00:00:00 GMT',
         ]);
     }
 
     /* ------------------------------------------------------------------
-     | Actions (one POST endpoint, switched on `action`)
+     | Actions
      * ------------------------------------------------------------------ */
+
     public function act(Request $request)
     {
-        $uid    = auth()->id();
-        $oid    = (int) $request->input('order_id', 0);
+        $uid = auth()->id();
+        $oid = (int) $request->input('order_id', 0);
         $action = (string) $request->input('action', '');
         $target = route('cashier.index', $oid ? ['order' => $oid] : []);
 
@@ -180,13 +235,15 @@ class CashierController extends Controller
             switch ($action) {
                 case 'new':
                     $oid = DB::table('orders')->insertGetId([
-                        'user_id'    => $uid,
-                        'status'     => 'open',
-                        'table_no'   => $this->tableName($request),
-                        'total'      => 0,
-                        'discount'   => 0,
+                        'user_id' => $uid,
+                        'status' => 'open',
+                        'table_no' => $this->tableName($request),
+                        'total' => 0,
+                        'discount' => 0,
                         'created_at' => now(),
                     ]);
+
+                    $this->ensureReceiptNumber($oid);
 
                     return $this->go(
                         route('cashier.index', ['order' => $oid]),
@@ -212,12 +269,15 @@ class CashierController extends Controller
 
                     if (! $order || $order->status !== 'open') {
                         $oid = DB::table('orders')->insertGetId([
-                            'user_id'    => $uid,
-                            'status'     => 'open',
-                            'total'      => 0,
-                            'discount'   => 0,
+                            'user_id' => $uid,
+                            'status' => 'open',
+                            'total' => 0,
                             'created_at' => now(),
                         ]);
+
+                        $this->ensureReceiptNumber($oid);
+                    } else {
+                        $this->ensureReceiptNumber($oid);
                     }
 
                     $existing = DB::table('order_items')
@@ -233,11 +293,11 @@ class CashierController extends Controller
                             ]);
                     } else {
                         DB::table('order_items')->insert([
-                            'order_id'   => $oid,
+                            'order_id' => $oid,
                             'product_id' => $product->id,
-                            'name'       => $product->name,
-                            'price'      => $product->price,
-                            'qty'        => 1,
+                            'name' => $product->name,
+                            'price' => $product->price,
+                            'qty' => 1,
                         ]);
                     }
 
@@ -257,7 +317,7 @@ class CashierController extends Controller
                     }
 
                     $item = (int) $request->input('item_id', 0);
-                    $qty  = (int) $request->input('qty', 0);
+                    $qty = (int) $request->input('qty', 0);
 
                     if ($qty <= 0) {
                         DB::table('order_items')
@@ -339,7 +399,7 @@ class CashierController extends Controller
                     }
 
                     DB::table('orders')->where('id', $oid)->update([
-                        'status'     => 'held',
+                        'status' => 'held',
                         'updated_at' => now(),
                     ]);
 
@@ -359,6 +419,8 @@ class CashierController extends Controller
                     if ($n === 0) {
                         return $this->go($target, 'error', 'This order cannot be resumed.');
                     }
+
+                    $this->ensureReceiptNumber($oid);
 
                     return $this->go($target, 'success', "Order #$oid resumed.");
 
@@ -398,10 +460,13 @@ class CashierController extends Controller
                         return $this->go($target, 'error', 'This order is already closed.');
                     }
 
+                    $this->ensureReceiptNumber($oid);
+
                     $method = (string) $request->input('method', '');
 
                     if ($method === 'cash') {
                         $r = $this->payCash($oid, $request);
+
                     } elseif ($method === 'mpesa') {
                         $r = app(PaymentService::class)->startStk(
                             $oid,
@@ -410,27 +475,24 @@ class CashierController extends Controller
                             (int) $request->input('mpesa_amount', 0),
                             auth()->user()->name
                         );
+
+                    } elseif ($method === 'credit') {
+                        $r = $this->payCredit($oid, $request);
+
                     } else {
-                        return $this->go($target, 'error', 'Choose cash or M-Pesa.');
+                        return $this->go(
+                            $target,
+                            'error',
+                            'Choose Cash, M-Pesa or Credit.'
+                        );
                     }
 
-                    /*
-                     * Remember whether the cashier requested receipt printing.
-                     */
                     session()->put("autoprint.$oid", $request->boolean('print'));
 
-                    /*
-                     * Fully settled payment:
-                     * - Printing requested: open the receipt.
-                     * - Printing not requested: go directly to the clean POS.
-                     *
-                     * Partial payments and pending M-Pesa payments stay
-                     * on the current order.
-                     */
                     if (! empty($r['settled'])) {
                         if ($request->boolean('print')) {
                             $to = route('cashier.index', [
-                                'order'   => $oid,
+                                'order' => $oid,
                                 'receipt' => $oid,
                             ]);
                         } else {
@@ -446,6 +508,9 @@ class CashierController extends Controller
                         $r['message']
                     );
             }
+        } catch (ValidationException $e) {
+            throw $e;
+
         } catch (\Throwable $e) {
             report($e);
 
@@ -456,29 +521,31 @@ class CashierController extends Controller
     }
 
     /* ------------------------------------------------------------------
-     | Polled by the page while an M-Pesa prompt is open
+     | Payment status
      * ------------------------------------------------------------------ */
+
     public function paymentStatus(Request $request)
     {
-        $oid   = (int) $request->query('order', 0);
+        $oid = (int) $request->query('order', 0);
         $order = $this->ownOrder($oid);
 
         if (! $order) {
             return response()->json([
-                'done'         => true,
+                'done' => true,
                 'order_status' => null,
             ]);
         }
 
         return response()->json([
-            'done'         => ! $this->hasPending($oid),
+            'done' => ! $this->hasPending($oid),
             'order_status' => $order->status,
         ]);
     }
 
     /* ------------------------------------------------------------------
-     | Cash payment (row lock, so two tills cannot overpay)
+     | Cash payment
      * ------------------------------------------------------------------ */
+
     private function payCash(int $oid, Request $req): array
     {
         $applied = round(
@@ -505,7 +572,7 @@ class CashierController extends Controller
                 return $this->result(false, self::PAY_LOCK);
             }
 
-            $s         = $this->summary($o);
+            $s = $this->summary($o);
             $remaining = $s['remaining'];
 
             if ($applied <= 0) {
@@ -540,16 +607,16 @@ class CashierController extends Controller
             $change = $covers ? round($tendered - $applied, 2) : 0.0;
 
             DB::table('payments')->insert([
-                'order_id'      => $oid,
+                'order_id' => $oid,
                 'payment_method' => 'cash',
-                'amount'        => $applied,
-                'status'        => 'success',
-                'created_at'    => now(),
+                'amount' => $applied,
+                'status' => 'success',
+                'created_at' => now(),
             ]);
 
             if (! $covers) {
                 return [
-                    'ok'      => true,
+                    'ok' => true,
                     'settled' => false,
                     'message' => 'Cash of ' . $this->money($applied)
                         . ' recorded. Balance due '
@@ -558,14 +625,14 @@ class CashierController extends Controller
             }
 
             DB::table('orders')->where('id', $oid)->update([
-                'status'         => 'paid',
-                'paid_at'        => now(),
-                'change_due'     => $change,
+                'status' => 'paid',
+                'paid_at' => now(),
+                'change_due' => $change,
                 'payment_method' => $s['mpesa'] > 0 ? 'split' : 'cash',
             ]);
 
             return [
-                'ok'      => true,
+                'ok' => true,
                 'settled' => true,
                 'message' => "Order #$oid paid. Change " . $this->money($change) . '.',
             ];
@@ -573,8 +640,163 @@ class CashierController extends Controller
     }
 
     /* ------------------------------------------------------------------
+     | Credit payment
+     * ------------------------------------------------------------------ */
+
+    private function payCredit(int $oid, Request $req): array
+    {
+        $data = $req->validate([
+            'customer_id' => ['required', 'integer', 'exists:customers,id'],
+            'due_date' => ['nullable', 'date', 'after_or_equal:today'],
+        ]);
+
+        return DB::transaction(function () use ($oid, $data) {
+            $order = DB::table('orders')
+                ->where('id', $oid)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $order || $order->status !== 'open') {
+                return $this->result(false, 'This order is already closed.');
+            }
+
+            if ($this->hasPending($oid)) {
+                return $this->result(false, self::PAY_LOCK);
+            }
+
+            $summary = $this->summary($order);
+            $amount = round((float) $summary['remaining'], 2);
+
+            if ($amount <= 0) {
+                return $this->result(false, 'There is no outstanding order balance.');
+            }
+
+            // Prevent a second credit charge against the same order.
+            $alreadyCharged = DB::table('credit_transactions')
+                ->where('order_id', $oid)
+                ->where('type', 'charge')
+                ->exists();
+
+            if ($alreadyCharged) {
+                return $this->result(
+                    false,
+                    'Credit has already been recorded for this order.'
+                );
+            }
+
+            // Lock the customer's approved credit account.
+            $account = DB::table('credit_accounts')
+                ->where('customer_id', $data['customer_id'])
+                ->lockForUpdate()
+                ->first();
+
+            if (! $account || $account->status !== 'active') {
+                return $this->result(
+                    false,
+                    'This customer does not have an active approved credit account.'
+                );
+            }
+
+            // Calculate outstanding customer balance.
+            $charges = (float) DB::table('credit_transactions')
+                ->where('credit_account_id', $account->id)
+                ->where('type', 'charge')
+                ->sum('amount');
+
+            $payments = (float) DB::table('credit_transactions')
+                ->where('credit_account_id', $account->id)
+                ->where('type', 'payment')
+                ->sum('amount');
+
+            $adjustments = (float) DB::table('credit_transactions')
+                ->where('credit_account_id', $account->id)
+                ->where('type', 'adjustment')
+                ->sum('amount');
+
+            $balance = max(
+                0,
+                round($charges + $adjustments - $payments, 2)
+            );
+
+            $limit = (float) $account->credit_limit;
+            $available = max(0, round($limit - $balance, 2));
+
+            if ($amount > $available + 0.005) {
+                return $this->result(
+                    false,
+                    'Insufficient available credit. Available: '
+                        . $this->money($available)
+                        . '. Required: '
+                        . $this->money($amount)
+                        . '.'
+                );
+            }
+
+            // Deduct stock only after credit validation succeeds.
+            $stockError = $this->deductOrderStock(
+                $oid,
+                (int) $order->user_id
+            );
+
+            if ($stockError) {
+                return $this->result(false, $stockError);
+            }
+
+            // Attach the sale to the selected customer.
+            DB::table('orders')
+                ->where('id', $oid)
+                ->update([
+                    'customer_id' => $data['customer_id'],
+                ]);
+
+            // Add the debt to the existing credit ledger.
+            DB::table('credit_transactions')->insert([
+                'credit_account_id' => $account->id,
+                'order_id' => $oid,
+                'recorded_by' => auth()->id(),
+                'type' => 'charge',
+                'amount' => $amount,
+                'description' => 'Credit sale for order #' . $oid,
+                'reference' => 'ORDER-' . $oid,
+                'due_date' => $data['due_date'] ?? null,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            // Record Credit as the payment method on the POS sale.
+            DB::table('payments')->insert([
+                'order_id' => $oid,
+                'payment_method' => 'credit',
+                'amount' => $amount,
+                'status' => 'success',
+                'created_at' => now(),
+            ]);
+
+            // Complete the sale. The debt remains in the credit ledger.
+            DB::table('orders')
+                ->where('id', $oid)
+                ->update([
+                    'status' => 'paid',
+                    'paid_at' => now(),
+                    'change_due' => 0,
+                    'payment_method' => $summary['paid'] > 0 ? 'split' : 'credit',
+                    'updated_at' => now(),
+                ]);
+
+            return [
+                'ok' => true,
+                'settled' => true,
+                'message' => 'Credit sale completed. '
+                    . $this->money($amount)
+                    . ' added to the customer credit account.',
+            ];
+        });
+    }
+
+    /* ------------------------------------------------------------------
      | Deduct stock after validating all order products
      * ------------------------------------------------------------------ */
+
     private function deductOrderStock(int $oid, int $userId): ?string
     {
         $items = DB::table('order_items')
@@ -586,7 +808,6 @@ class CashierController extends Controller
 
         $updates = [];
 
-        // First validate all products before changing any stock.
         foreach ($items as $item) {
             $product = DB::table('products')
                 ->where('id', $item->product_id)
@@ -602,7 +823,7 @@ class CashierController extends Controller
             }
 
             $quantity = (int) $item->quantity;
-            $before   = (int) $product->stock;
+            $before = (int) $product->stock;
 
             if ($quantity <= 0 || $before < $quantity) {
                 return "Insufficient stock for {$product->name}. Available: {$before}. Required: {$quantity}.";
@@ -610,31 +831,30 @@ class CashierController extends Controller
 
             $updates[] = [
                 'product_id' => $product->id,
-                'quantity'   => $quantity,
-                'before'     => $before,
-                'after'      => $before - $quantity,
+                'quantity' => $quantity,
+                'before' => $before,
+                'after' => $before - $quantity,
             ];
         }
 
-        // Deduct stock only after every product passes validation.
         foreach ($updates as $item) {
             DB::table('products')
                 ->where('id', $item['product_id'])
                 ->update([
-                    'stock'      => $item['after'],
+                    'stock' => $item['after'],
                     'updated_at' => now(),
                 ]);
 
             DB::table('stock_adjustments')->insert([
-                'product_id'  => $item['product_id'],
-                'user_id'     => $userId,
-                'change'      => -$item['quantity'],
+                'product_id' => $item['product_id'],
+                'user_id' => $userId,
+                'change' => -$item['quantity'],
                 'stock_before' => $item['before'],
                 'stock_after' => $item['after'],
-                'reason'      => 'sale',
-                'note'        => "Stock deducted for order #{$oid}",
-                'created_at'  => now(),
-                'updated_at'  => now(),
+                'reason' => 'sale',
+                'note' => "Stock deducted for order #{$oid}",
+                'created_at' => now(),
+                'updated_at' => now(),
             ]);
         }
 
@@ -644,6 +864,43 @@ class CashierController extends Controller
     /* ------------------------------------------------------------------
      | Helpers
      * ------------------------------------------------------------------ */
+
+    private function ensureReceiptNumber(int $oid): string
+    {
+        $order = DB::table('orders')
+            ->where('id', $oid)
+            ->first(['receipt_no']);
+
+        if (! $order) {
+            throw new \RuntimeException("Order #{$oid} does not exist.");
+        }
+
+        $existing = trim((string) ($order->receipt_no ?? ''));
+
+        if ($existing !== '') {
+            return $existing;
+        }
+
+        $generated = 'RCP-' . str_pad((string) $oid, 6, '0', STR_PAD_LEFT);
+
+        DB::table('orders')
+            ->where('id', $oid)
+            ->where(function ($query) {
+                $query->whereNull('receipt_no')
+                    ->orWhere('receipt_no', '');
+            })
+            ->update([
+                'receipt_no' => $generated,
+                'updated_at' => now(),
+            ]);
+
+        $saved = DB::table('orders')
+            ->where('id', $oid)
+            ->value('receipt_no');
+
+        return trim((string) ($saved ?: $generated));
+    }
+
     private function ownOrder(int $id): ?object
     {
         if (! $id) {
@@ -680,14 +937,17 @@ class CashierController extends Controller
             ->groupBy('payment_method')
             ->pluck('s', 'payment_method');
 
-        $cash  = (float) ($sums['cash'] ?? 0);
+        $cash = (float) ($sums['cash'] ?? 0);
         $mpesa = (float) ($sums['mpesa'] ?? 0);
 
         return [
-            'cash'      => $cash,
-            'mpesa'     => $mpesa,
-            'paid'      => $cash + $mpesa,
-            'remaining' => max(0.0, $this->due($o) - $cash - $mpesa),
+            'cash' => $cash,
+            'mpesa' => $mpesa,
+            'paid' => $cash + $mpesa,
+            'remaining' => max(
+                0.0,
+                $this->due($o) - $cash - $mpesa
+            ),
         ];
     }
 
@@ -740,7 +1000,7 @@ class CashierController extends Controller
         DB::table('orders')
             ->where('id', $oid)
             ->update([
-                'total'    => $total,
+                'total' => $total,
                 'discount' => $discount,
             ]);
     }
@@ -809,7 +1069,6 @@ class CashierController extends Controller
             ->groupBy('p.payment_method')
             ->pluck('s', 'm');
 
-        // Orders paid before payment rows existed: fall back to the order's own method.
         $legacy = DB::table('orders as o')
             ->where('o.user_id', $uid)
             ->where('o.status', 'paid')
@@ -823,15 +1082,15 @@ class CashierController extends Controller
             ->groupBy('o.payment_method')
             ->pluck('s', 'm');
 
-        $cash  = (float) ($pm['cash'] ?? 0) + (float) ($legacy['cash'] ?? 0);
+        $cash = (float) ($pm['cash'] ?? 0) + (float) ($legacy['cash'] ?? 0);
         $mpesa = (float) ($pm['mpesa'] ?? 0) + (float) ($legacy['mpesa'] ?? 0);
 
         return [
-            'n'         => (int) $t->n,
-            'sales'     => (float) $t->sales,
+            'n' => (int) $t->n,
+            'sales' => (float) $t->sales,
             'sales_fmt' => $money($t->sales),
-            'cash'      => $money($cash),
-            'mpesa'     => $money($mpesa),
+            'cash' => $money($cash),
+            'mpesa' => $money($mpesa),
         ];
     }
 
@@ -883,7 +1142,8 @@ class CashierController extends Controller
     {
         $due = $this->due($o);
         $tax = $taxRate > 0 ? $due * $taxRate / (100 + $taxRate) : 0.0;
-        $no  = 'RCP-' . str_pad((string) $id, 6, '0', STR_PAD_LEFT);
+
+        $no = $this->ensureReceiptNumber($id);
 
         $pays = DB::table('payments')
             ->where('order_id', $id)
@@ -901,14 +1161,14 @@ class CashierController extends Controller
         $ref = $mpesaRef ? (string) $mpesaRef->mpesa_receipt : '';
 
         return [
-            'no'      => $no,
-            'due'     => $due,
-            'tax'     => $tax,
-            'items'   => $this->items($id),
-            'pays'    => $pays,
-            'isPaid'  => $o->status === 'paid',
+            'no' => $no,
+            'due' => $due,
+            'tax' => $tax,
+            'items' => $this->items($id),
+            'pays' => $pays,
+            'isPaid' => $o->status === 'paid',
             'balance' => max(0.0, round($due - $paid, 2)),
-            'qr'      => $this->setting('shop_name', 'POS')
+            'qr' => $this->setting('shop_name', 'POS')
                 . ' | ' . $no
                 . ' | ' . $cur . ' ' . number_format($due, 2, '.', '')
                 . ($ref !== '' ? ' | ' . $ref : ''),
@@ -918,7 +1178,7 @@ class CashierController extends Controller
     private function result(bool $ok, string $message): array
     {
         return [
-            'ok'      => $ok,
+            'ok' => $ok,
             'settled' => false,
             'message' => $message,
         ];

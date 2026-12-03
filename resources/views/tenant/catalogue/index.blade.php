@@ -1,3 +1,4 @@
+```blade
 @extends('layouts.app')
 
 @section('content')
@@ -80,6 +81,131 @@
     }
     .cat-control:focus { border-color:var(--cat-green); box-shadow:0 0 0 3px color-mix(in srgb,var(--cat-green) 13%,transparent); }
     .cat-search { width:min(250px,70vw); }
+
+    /* Custom filter dropdowns */
+    .cat-custom-select {
+        position:relative;
+        min-width:155px;
+    }
+
+    .cat-custom-select select {
+        position:absolute;
+        width:1px;
+        height:1px;
+        padding:0;
+        margin:-1px;
+        overflow:hidden;
+        clip:rect(0,0,0,0);
+        white-space:nowrap;
+        border:0;
+    }
+
+    .cat-custom-trigger {
+        width:100%;
+        height:40px;
+        display:flex;
+        align-items:center;
+        justify-content:space-between;
+        gap:12px;
+        padding:0 13px;
+        border:1px solid var(--cat-border);
+        border-radius:10px;
+        background:var(--cat-card);
+        color:var(--cat-text);
+        font-size:13px;
+        font-weight:650;
+        cursor:pointer;
+        text-align:left;
+        transition:.2s ease;
+    }
+
+    .cat-custom-trigger:hover,
+    .cat-custom-select.open .cat-custom-trigger {
+        border-color:var(--cat-green);
+        box-shadow:0 0 0 3px color-mix(in srgb,var(--cat-green) 12%,transparent);
+    }
+
+    .cat-custom-arrow {
+        color:var(--cat-green);
+        font-size:15px;
+        transition:transform .2s ease;
+    }
+
+    .cat-custom-select.open .cat-custom-arrow {
+        transform:rotate(180deg);
+    }
+
+    .cat-custom-menu {
+        position:absolute;
+        z-index:1000;
+        top:calc(100% + 7px);
+        left:0;
+        width:100%;
+        min-width:180px;
+        max-height:250px;
+        overflow-y:auto;
+        padding:6px;
+        border:1px solid var(--cat-border);
+        border-radius:12px;
+        background:var(--cat-card);
+        box-shadow:0 12px 30px rgba(0,0,0,.13);
+        opacity:0;
+        visibility:hidden;
+        pointer-events:none;
+        transform:translateY(-7px);
+        transition:opacity .18s ease, transform .18s ease, visibility .18s ease;
+    }
+
+    .cat-custom-select.open .cat-custom-menu {
+        opacity:1;
+        visibility:visible;
+        pointer-events:auto;
+        transform:translateY(0);
+    }
+
+    .cat-custom-option {
+        width:100%;
+        min-height:38px;
+        display:flex;
+        align-items:center;
+        justify-content:space-between;
+        gap:10px;
+        padding:8px 10px;
+        border:0;
+        border-radius:8px;
+        background:transparent;
+        color:var(--cat-text);
+        font-size:13px;
+        text-align:left;
+        cursor:pointer;
+        transition:background .15s ease, color .15s ease;
+    }
+
+    .cat-custom-option:hover,
+    .cat-custom-option.highlighted {
+        background:var(--cat-soft);
+        color:var(--cat-green);
+    }
+
+    .cat-custom-option.selected {
+        background:var(--cat-soft);
+        color:var(--cat-green);
+        font-weight:750;
+    }
+
+    .cat-custom-check {
+        color:var(--cat-green);
+        font-weight:900;
+        min-width:14px;
+        text-align:center;
+    }
+
+    .cat-custom-trigger:focus-visible,
+    .cat-custom-option:focus-visible {
+        outline:2px solid var(--cat-green);
+        outline-offset:2px;
+    }
+
     .cat-table-wrap { width:100%; overflow-x:auto; }
     .cat-table { width:100%; border-collapse:collapse; min-width:760px; }
     .cat-table th {
@@ -122,15 +248,17 @@
     .cat-alert { padding:12px 15px; border-radius:11px; margin-bottom:15px; font-size:13px; }
     .cat-alert.success { background:#dcfce7; color:#166534; }
     .cat-alert.error { background:#fee2e2; color:#991b1b; }
+
     @media(max-width:700px) {
         .cat-stats { grid-template-columns:repeat(2,minmax(0,1fr)); }
         .cat-stat:last-child { grid-column:1/-1; }
         .cat-toolbar { align-items:stretch; }
         .cat-filters { width:100%; }
         .cat-search { width:100%; flex:1 1 100%; }
-        .cat-filters select { flex:1; }
+        .cat-filters .cat-custom-select { flex:1; min-width:0; }
         .cat-heading .cat-btn { width:100%; }
     }
+
     @media(max-width:420px) {
         .cat-stats { gap:9px; }
         .cat-stat { padding:13px; }
@@ -139,17 +267,7 @@
 </style>
 
 <div class="catalogue-page">
-    <div class="cat-heading">
-        <div>
-            <div class="cat-eyebrow">Inventory management / Catalogue</div>
-            <h1 class="cat-title">{{ $title }}</h1>
-            <p class="cat-description">{{ $description }}</p>
-        </div>
-
-        <a href="{{ route($createRoute) }}" class="cat-btn">
-            <span>＋</span> Add {{ $singular }}
-        </a>
-    </div>
+    
 
     @if(session('success'))
         <div class="cat-alert success">{{ session('success') }}</div>
@@ -185,7 +303,6 @@
         <div class="cat-toolbar">
             <div>
                 <div class="cat-toolbar-title">All {{ $title }}</div>
-                <div class="cat-toolbar-sub">Search and manage your catalogue records</div>
             </div>
 
             <form method="GET" action="{{ route($baseRoute . '.index') }}" class="cat-filters">
@@ -224,6 +341,7 @@
                 </select>
 
                 <button type="submit" class="cat-btn">Filter</button>
+
                 @if(request()->hasAny(['search', 'category', 'brand', 'status']))
                     <a href="{{ route($baseRoute . '.index') }}" class="cat-btn cat-btn-light">Clear</a>
                 @endif
@@ -263,11 +381,11 @@
                             <td>
                                 <div class="cat-item">
                                     <div class="cat-thumb">
-                                       @if($item->image_path)
-    <img src="{{ asset($item->image_path) }}" alt="{{ $item->name }}">
-@else
-    {{ strtoupper(substr($item->name, 0, 1)) }}
-@endif
+                                        @if($item->image_path)
+                                            <img src="{{ asset($item->image_path) }}" alt="{{ $item->name }}">
+                                        @else
+                                            {{ strtoupper(substr($item->name, 0, 1)) }}
+                                        @endif
                                     </div>
                                     <div>
                                         <div class="cat-item-name">{{ $item->name }}</div>
@@ -392,4 +510,160 @@
         @endif
     </div>
 </div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const selects = document.querySelectorAll('.cat-filters select');
+
+    function closeAll(except = null) {
+        document.querySelectorAll('.cat-custom-select.open').forEach(wrapper => {
+            if (wrapper !== except) {
+                wrapper.classList.remove('open');
+                wrapper.querySelector('.cat-custom-trigger')
+                    ?.setAttribute('aria-expanded', 'false');
+            }
+        });
+    }
+
+    selects.forEach(select => {
+        if (select.dataset.customized === 'true') return;
+        select.dataset.customized = 'true';
+
+        const wrapper = document.createElement('div');
+        wrapper.className = 'cat-custom-select';
+
+        select.parentNode.insertBefore(wrapper, select);
+        wrapper.appendChild(select);
+
+        const trigger = document.createElement('button');
+        trigger.type = 'button';
+        trigger.className = 'cat-custom-trigger';
+        trigger.setAttribute('aria-haspopup', 'listbox');
+        trigger.setAttribute('aria-expanded', 'false');
+
+        const label = document.createElement('span');
+        const arrow = document.createElement('span');
+        arrow.className = 'cat-custom-arrow';
+        arrow.textContent = '▾';
+
+        trigger.append(label, arrow);
+        wrapper.appendChild(trigger);
+
+        const menu = document.createElement('div');
+        menu.className = 'cat-custom-menu';
+        menu.setAttribute('role', 'listbox');
+        wrapper.appendChild(menu);
+
+        let highlighted = Math.max(select.selectedIndex, 0);
+
+        function update() {
+            const selected = select.options[select.selectedIndex];
+            label.textContent = selected ? selected.textContent.trim() : '';
+
+            menu.querySelectorAll('.cat-custom-option').forEach((button, index) => {
+                const active = index === select.selectedIndex;
+                button.classList.toggle('selected', active);
+                button.classList.toggle('highlighted', index === highlighted);
+                button.setAttribute('aria-selected', active ? 'true' : 'false');
+
+                const check = button.querySelector('.cat-custom-check');
+                if (check) check.textContent = active ? '✓' : '';
+            });
+        }
+
+        Array.from(select.options).forEach((option, index) => {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'cat-custom-option';
+            button.setAttribute('role', 'option');
+
+            const text = document.createElement('span');
+            text.textContent = option.textContent.trim();
+
+            const check = document.createElement('span');
+            check.className = 'cat-custom-check';
+
+            button.append(text, check);
+            menu.appendChild(button);
+
+            button.addEventListener('click', () => {
+                if (option.disabled) return;
+
+                select.selectedIndex = index;
+                select.dispatchEvent(new Event('change', { bubbles: true }));
+
+                update();
+                wrapper.classList.remove('open');
+                trigger.setAttribute('aria-expanded', 'false');
+                trigger.focus();
+            });
+        });
+
+        trigger.addEventListener('click', () => {
+            const opening = !wrapper.classList.contains('open');
+            closeAll(wrapper);
+
+            wrapper.classList.toggle('open', opening);
+            trigger.setAttribute('aria-expanded', opening ? 'true' : 'false');
+
+            if (opening) {
+                highlighted = Math.max(select.selectedIndex, 0);
+                update();
+            }
+        });
+
+        trigger.addEventListener('keydown', event => {
+            const options = Array.from(menu.querySelectorAll('.cat-custom-option'));
+
+            if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+                event.preventDefault();
+
+                if (!wrapper.classList.contains('open')) {
+                    wrapper.classList.add('open');
+                    trigger.setAttribute('aria-expanded', 'true');
+                }
+
+                highlighted = event.key === 'ArrowDown'
+                    ? Math.min(highlighted + 1, options.length - 1)
+                    : Math.max(highlighted - 1, 0);
+
+                update();
+                options[highlighted]?.scrollIntoView({ block: 'nearest' });
+            }
+
+            if (event.key === 'Home' || event.key === 'End') {
+                event.preventDefault();
+                highlighted = event.key === 'Home' ? 0 : options.length - 1;
+                update();
+            }
+
+            if (event.key === 'Enter' || event.key === ' ') {
+                if (wrapper.classList.contains('open')) {
+                    event.preventDefault();
+                    options[highlighted]?.click();
+                }
+            }
+
+            if (event.key === 'Escape') {
+                wrapper.classList.remove('open');
+                trigger.setAttribute('aria-expanded', 'false');
+            }
+        });
+
+        select.addEventListener('change', update);
+        update();
+    });
+
+    document.addEventListener('click', event => {
+        if (!event.target.closest('.cat-custom-select')) {
+            closeAll();
+        }
+    });
+
+    document.addEventListener('keydown', event => {
+        if (event.key === 'Escape') closeAll();
+    });
+});
+</script>
 @endsection
+```

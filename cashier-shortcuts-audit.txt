@@ -1,0 +1,167 @@
+﻿Line 107: .chip.held{background:var(--amb-s);border-color:#fedf89}
+Line 108: .chip.held.on{box-shadow:0 0 0 1px var(--amb);border-color:var(--amb)}
+Line 112: .chip.held em{color:var(--amb)}
+Line 157: .pill.held{background:var(--amb-s);color:var(--amb)}
+Line 208: /* Dialogs: payment + sales */
+Line 433: /* IMAGE PLACEHOLDER */
+Line 435: .t-placeholder{
+Line 445: .t-placeholder svg{
+Line 751: /* Print: the Print button prints only the receipt through its own frame */
+Line 753: @media print{
+Line 771: <button class="salesbtn" type="button" id="openSales" aria-label="Sales today">
+Line 779: onclick="event.preventDefault();document.getElementById('logoutForm').submit();">Sign out</a>
+Line 780: <form id="logoutForm" method="POST" action="{{ route('logout') }}" hidden>@csrf</form>
+Line 790: <form class="newo" method="POST" action="{{ route('cashier.act') }}">
+Line 793: <input id="tableNo" name="table_no" maxlength="20" placeholder="Table or customer (F2)" aria-label="Table or customer">
+Line 796: <div class="chips" aria-label="My held orders">
+Line 797: @if($heldOrders->isEmpty())
+Line 798: <span class="nochip">No held orders.</span>
+Line 801: @foreach($heldOrders as $o)
+Line 804: <a class="chip held{{ $selectedId === (int) $o->id ? ' on' : '' }}"
+Line 805: href="{{ route('cashier.index', ['order' => $o->id]) }}">
+Line 806: <b>On hold · #{{ $o->id }}{{ $o->table_no ? ' · ' . $o->table_no : '' }}</b>
+Line 817: <input class="input" id="search" type="search" placeholder="Search products" autocomplete="off" aria-label="Search products">
+Line 836: <div class="tiles" id="tiles">
+Line 861: action="{{ route('cashier.act') }}"
+Line 884: <span class="t-placeholder"
+Line 921: <p class="nomatch" id="noMatch" hidden>No products match your search.</p>
+Line 927: <aside class="right" id="ticket" aria-label="{{ $receiptOrd ? 'Receipt' : 'Current order' }}">
+Line 938: <button class="t-x" type="button" id="ticketClose" aria-label="Close">×</button>
+Line 943: <a class="{{ $paper === '58' ? 'on' : '' }}" href="{{ route('cashier.index', ['receipt' => $receiptId, 'order' => $receiptId, 'paper' => 58]) }}">58 mm</a>
+Line 944: <a class="{{ $paper === '80' ? 'on' : '' }}" href="{{ route('cashier.index', ['receipt' => $receiptId, 'order' => $receiptId, 'paper' => 80]) }}">80 mm</a>
+Line 946: <span class="rc-note">Prints only the receipt</span>
+Line 948: <div class="rc-stage" id="rcStage" data-close="{{ $closeUrl }}">
+Line 949: <article class="rc p{{ $paper }}" id="rcPaper">
+Line 962: <div class="row"><span>Cashier</span><span>{{ $receiptOrd->staff ?? $me->name }}</span></div>
+Line 991: <div class="row"><span>{{ $rp->payment_method === 'mpesa' ? 'M-PESA' : 'CASH' }}</span><span>{{ number_format($rp->amount, 2) }}</span></div>
+Line 992: @if($rp->payment_method === 'mpesa' && $rp->mpesa_receipt)
+Line 993: <div class="row"><span>M-Pesa Ref</span><span>{{ $rp->mpesa_receipt }}</span></div>
+Line 1004: <div class="row"><span>{{ $receiptOrd->payment_method === 'mpesa' ? 'M-PESA' : 'CASH' }}</span><span>{{ number_format($r['due'], 2) }}</span></div>
+Line 1013: <div class="fine">Printed {{ now()->format('d/m/Y H:i') }}</div>
+Line 1017: <button class="btn primary" type="button" id="printBtn">
+Line 1019: Print receipt
+Line 1041: <button class="t-x" type="button" id="ticketClose" aria-label="Close">×</button>
+Line 1046: <div id="payWait" class="pay-banner {{ $banner[0] }}">
+Line 1053: <form class="rename" method="POST" action="{{ route('cashier.act') }}">
+Line 1057: <input class="input" name="table_no" maxlength="20" value="{{ $selected->table_no }}" placeholder="Table or customer name" aria-label="Table or customer name" {{ $editLocked ? 'disabled' : '' }}>
+Line 1073: <form class="stepper" method="POST" action="{{ route('cashier.act') }}">
+Line 1104: @if($sum['cash'] > 0)<div class="r"><span>Paid in cash</span><span>{{ $m($sum['cash']) }}</span></div>@endif
+Line 1105: @if($sum['mpesa'] > 0)<div class="r"><span>Paid by M-Pesa</span><span>{{ $m($sum['mpesa']) }}</span></div>@endif
+Line 1111: <form class="disc" method="POST" action="{{ route('cashier.act') }}">
+Line 1116: <input class="input" id="discAmt" type="number" name="discount" min="0" step="0.01" inputmode="decimal"
+Line 1121: <button class="btn primary pay" type="button" id="openPay"
+Line 1123: <span>Take payment</span><b class="num">{{ $m($sum['remaining']) }}</b>
+Line 1126: <a class="btn sm" href="{{ route('cashier.index', ['receipt' => $selected->id, 'order' => $selected->id]) }}"
+Line 1128: <form method="POST" action="{{ route('cashier.act') }}">
+Line 1131: <input type="hidden" name="action" value="hold">
+Line 1132: <button class="btn sm amber block" type="submit" {{ ($items->isNotEmpty() && ! $editLocked) ? '' : 'disabled' }}>Hold</button>
+Line 1134: <form method="POST" action="{{ route('cashier.act') }}" data-confirm="Cancel this order? This cannot be undone.">
+Line 1142: @elseif($selHeld)
+Line 1143: <form method="POST" action="{{ route('cashier.act') }}">
+Line 1149: <form method="POST" action="{{ route('cashier.act') }}" data-confirm="Cancel this order? This cannot be undone.">
+Line 1157: <a class="btn primary block" href="{{ route('cashier.index', ['receipt' => $selected->id, 'order' => $selected->id]) }}">View receipt</a>
+Line 1171: <button type="button" id="mbarBtn">{{ $receiptOrd ? 'View receipt' : ($selected ? 'View order' : 'Open') }}</button>
+Line 1175: <div class="overlay side" id="salesModal" hidden>
+Line 1176: <div class="dlg" role="dialog" aria-modal="true" aria-label="My sales">
+Line 1183: <div class="stat"><span>Cash</span><strong>{{ $today['cash'] }}</strong></div>
+Line 1184: <div class="stat ok"><span>M-Pesa</span><strong>{{ $today['mpesa'] }}</strong></div>
+Line 1185: <div class="stat"><span>Open / held</span><strong>{{ $openOrders->count() }} / {{ $heldOrders->count() }}</strong></div>
+Line 1191: @php $ml = $rp->payment_method === 'mpesa' ? 'M-Pesa' : ($rp->payment_method === 'split' ? 'Cash + M-Pesa' : 'Cash'); @endphp
+Line 1192: <a class="sale" href="{{ route('cashier.index', ['receipt' => $rp->id, 'order' => $rp->id]) }}">
+Line 1201: <!-- PAYMENT -->
+Line 1203: <div class="overlay" id="payModal" hidden>
+Line 1204: <div class="dlg" role="dialog" aria-modal="true" aria-label="Take payment">
+Line 1207: <h3>Take payment</h3>
+Line 1213: <form id="payForm" class="pay-f" method="POST" action="{{ route('cashier.act') }}"
+Line 1225: <label><input type="radio" name="method" value="cash" checked><span>Cash</span></label>
+Line 1226: <label class="mp"><input type="radio" name="method" value="mpesa"><span>M-Pesa</span></label>
+Line 1229: <div data-pane="cash">
+Line 1230: <label class="lbl" for="cashTendered">Cash received from customer</label>
+Line 1231: <input class="input" id="cashTendered" name="cash_tendered" type="number" min="0" step="0.01" inputmode="decimal"
+Line 1233: <label class="lbl" for="cashApplied" style="margin-top:.6rem">Apply to this order</label>
+Line 1234: <input class="input" id="cashApplied" name="cash_applied" type="number" min="0" step="0.01" inputmode="decimal"
+Line 1243: <div class="chg ok num" id="chgBox"><span id="chgLbl">Change due</span><strong id="chgAmt">{{ $m(0) }}</strong></div>
+Line 1246: <div data-pane="mpesa" hidden>
+Line 1247: <label class="lbl" for="phone_number">Customer M-Pesa number</label>
+Line 1248: <input class="input" id="phone_number" name="phone_number" type="tel" inputmode="tel"
+Line 1249: autocomplete="tel" placeholder="0712345678" maxlength="16">
+Line 1250: <label class="lbl" for="mpesaAmount" style="margin-top:.6rem">Amount to charge (whole shillings)</label>
+Line 1251: <input class="input" id="mpesaAmount" name="mpesa_amount" type="number" min="1" step="1" inputmode="numeric"
+Line 1253: <p class="hint">The customer gets a prompt on their phone. The order updates when they enter their PIN.</p>
+Line 1256: <div class="pay-err" id="payErr" role="alert" hidden></div>
+Line 1258: <label class="check"><input type="checkbox" name="print" value="1" checked> Print receipt when fully paid</label>
+Line 1262: <button class="btn primary" type="submit" id="paySubmit">Confirm payment</button>
+Line 1270: <div class="toast {{ session('flash')['type'] }}" id="toast" role="status">{{ session('flash')['msg'] }}</div>
+Line 1275: (function () {
+Line 1279: const AUTO_PRINT  = {{ $autoPrint ? 'true' : 'false' }};
+Line 1288: const search = $('#search'), tiles = $$('.tile-form'), noMatch = $('#noMatch'), grid = $('#tiles');
+Line 1290: function filter() {
+Line 1299: if (search) search.addEventListener('input', filter);
+Line 1300: $$('.cat').forEach(b => b.addEventListener('click', () => {
+Line 1305: function setView(v) {
+Line 1310: $$('.view button').forEach(b => b.addEventListener('click', () => setView(b.dataset.view)));
+Line 1315: if (mbarBtn) mbarBtn.addEventListener('click', () => document.body.classList.toggle('sheet'));
+Line 1316: if (ticketClose) ticketClose.addEventListener('click', () => document.body.classList.remove('sheet'));
+Line 1318: /* Dialogs: sales + payment */
+Line 1319: const pay = $('#payModal'), openPay = $('#openPay'), sales = $('#salesModal'), openSales = $('#openSales');
+Line 1320: const showPay  = () => { if (pay) { pay.hidden = false; setTimeout(() => { const t = $('#cashTendered'); t && t.focus(); }, 50); } };
+Line 1324: if (openPay) openPay.addEventListener('click', showPay);
+Line 1325: if (openSales) openSales.addEventListener('click', showSales);
+Line 1326: [pay, sales].forEach(m => m && m.addEventListener('click', e => {
+Line 1330: /* Payment form: cash, M-Pesa, or a mix (take cash, then the balance by M-Pesa) */
+Line 1336: const tend = $('#cashTendered'), appl = $('#cashApplied'), chgBox = $('#chgBox'), chgLbl = $('#chgLbl'), chgAmt = $('#chgAmt');
+Line 1337: const mAmt = $('#mpesaAmount'), phone = $('#phone_number'), errBox = $('#payErr'), submit = $('#paySubmit');
+Line 1340: const method = () => (form.querySelector('input[name="method"]:checked') || {}).value || 'cash';
+Line 1344: function cashState() {
+Line 1355: chgLbl.textContent = 'Balance after cash';
+Line 1361: function panes(focus) {
+Line 1365: if (focus) (m === 'cash' ? tend : phone).focus();
+Line 1368: tend.addEventListener('input', () => { cashState(); clearErr(); });
+Line 1369: appl.addEventListener('input', () => { applTouched = true; cashState(); clearErr(); });
+Line 1370: $$('.quick-btn', form).forEach(b => b.addEventListener('click', () => {
+Line 1373: cashState();
+Line 1376: $$('input[name="method"]', form).forEach(r => r.addEventListener('change', () => panes(true)));
+Line 1378: form.addEventListener('submit', e => {
+Line 1382: if (m === 'cash') {
+Line 1385: if (!(a > 0))                       { e.preventDefault(); return showErr('Enter the cash amount.'); }
+Line 1386: if (a > R + 0.005)                  { e.preventDefault(); return showErr('Cash is more than the balance due.'); }
+Line 1387: if (t + 0.005 < a)                  { e.preventDefault(); return showErr('Cash received is less than the amount applied.'); }
+Line 1388: if (a < R - 0.005 && t > a + 0.005) { e.preventDefault(); return showErr('Change is only given when cash covers the full balance.'); }
+Line 1389: if (!confirm('Record cash of ' + fmt(a) + '?')) { e.preventDefault(); return; }
+Line 1390: } else if (m === 'mpesa') {
+Line 1406: e.preventDefault(); return showErr('Choose cash or M-Pesa.');
+Line 1412: panes(false); cashState();
+Line 1415: $$('form[data-confirm]').forEach(f => f.addEventListener('submit', e => { if (!confirm(f.dataset.confirm)) e.preventDefault(); }));
+Line 1417: /* Barcode (Code 39) of the receipt number */
+Line 1419: function code39(txt) {
+Line 1439: /* Print: a hidden frame holds ONLY the receipt, so the dashboard can never be printed */
+Line 1442: function doPrint() {
+Line 1446: const old = $('#printFrame');
+Line 1450: f.id = 'printFrame';
+Line 1465: '.rc{margin:0;box-shadow:none;max-width:none;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
+Line 1475: function returnToCashier() {
+Line 1478: window.location.replace(@json(route('cashier.index')));
+Line 1481: f.contentWindow.onafterprint = returnToCashier;
+Line 1486: f.contentWindow.print();
+Line 1488: // Fallback for browsers that fail to fire afterprint.
+Line 1489: f.contentWindow.addEventListener('afterprint', returnToCashier, { once: true });
+Line 1493: window.print();
+Line 1495: console.error('Receipt printing failed:', err);
+Line 1500: const printBtn = #printBtn;
+Line 1501: if (printBtn) printBtn.addEventListener('click', doPrint);
+Line 1502: if (AUTO_PRINT && HAS_RECEIPT) window.addEventListener('load', () => setTimeout(doPrint, 400));
+Line 1504: /* Remove the one-time print flag from the address bar */
+Line 1506: if (params.has('print')) {
+Line 1507: params.delete('print');
+Line 1513: document.addEventListener('keydown', e => {
+Line 1528: /* Confirm payment */
+Line 1538: /* Cash and M-Pesa payment selection */
+Line 1541: const value = key === 'c' ? 'cash' : 'mpesa';
+Line 1559: const holdInput = document.querySelector('form input[name="action"][value="hold"]');
+Line 1560: if (holdInput && holdInput.form) holdInput.form.requestSubmit();
+Line 1594: doPrint();
+Line 1603: (function () {
+Line 1604: const orderId  = {{ (int) $selectedId }};
+Line 1611: const r = await fetch('{{ route('cashier.payment-status') }}?order=' + orderId + '&_=' + Date.now(), {
+Line 1621: location.replace('{{ route('cashier.index') }}?order=' + orderId +
+Line 1631: if (box) box.innerHTML = '<strong>Still waiting for the customer</strong>Reload this page in a moment to check again.';

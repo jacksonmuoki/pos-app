@@ -20,139 +20,409 @@
 
 <style>
     .catalogue-form-page {
-        --f-card:#fff; --f-text:#17251d; --f-muted:#718078;
-        --f-border:#e4ebe6; --f-bg:#f5f8f6; --f-green:#15803d;
-        color:var(--f-text); width:100%; min-width:0;
+        --f-card:#fff;
+        --f-text:#17251d;
+        --f-muted:#718078;
+        --f-border:#e4ebe6;
+        --f-bg:#f5f8f6;
+        --f-green:#15803d;
+        color:var(--f-text);
+        width:100%;
+        min-width:0;
     }
 
     html.dark .catalogue-form-page,
     body.dark .catalogue-form-page,
     [data-theme="dark"] .catalogue-form-page {
-        --f-card:#17231b; --f-text:#e5eee8; --f-muted:#9aaba0;
-        --f-border:#2a3a30; --f-bg:#101a14; --f-green:#4ade80;
+        --f-card:#17231b;
+        --f-text:#e5eee8;
+        --f-muted:#9aaba0;
+        --f-border:#2a3a30;
+        --f-bg:#101a14;
+        --f-green:#4ade80;
     }
 
     .form-heading {
-        display:flex; justify-content:space-between; align-items:center;
-        gap:15px; flex-wrap:wrap; margin-bottom:22px;
+        display:flex;
+        justify-content:space-between;
+        align-items:center;
+        gap:15px;
+        flex-wrap:wrap;
+        margin-bottom:22px;
     }
 
     .form-eyebrow {
-        color:var(--f-green); font-size:11px; font-weight:800;
-        text-transform:uppercase; letter-spacing:.12em; margin-bottom:7px;
+        color:var(--f-green);
+        font-size:11px;
+        font-weight:800;
+        text-transform:uppercase;
+        letter-spacing:.12em;
+        margin-bottom:7px;
     }
 
     .form-title {
-        font-size:clamp(24px,3vw,31px); font-weight:800;
-        letter-spacing:-.04em; margin:0; color:var(--f-text);
+        font-size:clamp(24px,3vw,31px);
+        font-weight:800;
+        letter-spacing:-.04em;
+        margin:0;
+        color:var(--f-text);
     }
 
     .form-subtitle {
-        color:var(--f-muted); font-size:13px; margin:7px 0 0;
+        color:var(--f-muted);
+        font-size:13px;
+        margin:7px 0 0;
     }
 
     .form-back {
-        display:inline-flex; align-items:center; justify-content:center;
-        min-height:40px; padding:0 14px; border:1px solid var(--f-border);
-        border-radius:10px; background:var(--f-card); color:var(--f-text);
-        text-decoration:none; font-size:13px; font-weight:700;
+        display:inline-flex;
+        align-items:center;
+        justify-content:center;
+        min-height:40px;
+        padding:0 14px;
+        border:1px solid var(--f-border);
+        border-radius:10px;
+        background:var(--f-card);
+        color:var(--f-text);
+        text-decoration:none;
+        font-size:13px;
+        font-weight:700;
     }
 
     .form-card {
-        background:var(--f-card); border:1px solid var(--f-border);
-        border-radius:16px; overflow:hidden;
+        background:var(--f-card);
+        border:1px solid var(--f-border);
+        border-radius:16px;
+        overflow:visible;
     }
 
-    .form-card-head { padding:17px 20px; border-bottom:1px solid var(--f-border); }
-    .form-card-head strong { display:block; font-size:14px; }
+    .form-card-head {
+        padding:17px 20px;
+        border-bottom:1px solid var(--f-border);
+    }
+
+    .form-card-head strong {
+        display:block;
+        font-size:14px;
+    }
 
     .form-card-head span {
-        color:var(--f-muted); font-size:12px;
-        display:block; margin-top:4px;
+        color:var(--f-muted);
+        font-size:12px;
+        display:block;
+        margin-top:4px;
     }
 
-    .form-body { padding:21px; }
+    .form-body {
+        padding:21px;
+    }
 
     .form-grid {
-        display:grid; grid-template-columns:repeat(2,minmax(0,1fr));
+        display:grid;
+        grid-template-columns:repeat(2,minmax(0,1fr));
         gap:18px;
     }
 
-    .form-field { min-width:0; }
-    .form-field.full { grid-column:1/-1; }
+    .form-field {
+        min-width:0;
+    }
+
+    .form-field.full {
+        grid-column:1/-1;
+    }
 
     .form-label {
-        display:block; font-size:12px; font-weight:750;
-        color:var(--f-text); margin-bottom:7px;
+        display:block;
+        font-size:12px;
+        font-weight:750;
+        color:var(--f-text);
+        margin-bottom:7px;
     }
 
-    .form-label .optional { color:var(--f-muted); font-weight:500; }
-
-    .form-input, .form-select, .form-textarea {
-        display:block; width:100%; min-width:0; min-height:43px;
-        border:1px solid var(--f-border); border-radius:10px;
-        padding:10px 12px; background:var(--f-card);
-        color:var(--f-text); font:inherit; font-size:13px; outline:none;
+    .form-label .optional {
+        color:var(--f-muted);
+        font-weight:500;
     }
 
-    .form-textarea { min-height:105px; resize:vertical; }
+    .form-input,
+    .form-select,
+    .form-textarea {
+        display:block;
+        width:100%;
+        min-width:0;
+        min-height:43px;
+        border:1px solid var(--f-border);
+        border-radius:10px;
+        padding:10px 12px;
+        background:var(--f-card);
+        color:var(--f-text);
+        font:inherit;
+        font-size:13px;
+        outline:none;
+    }
 
-    .form-input:focus, .form-select:focus, .form-textarea:focus {
+    .form-textarea {
+        min-height:105px;
+        resize:vertical;
+    }
+
+    .form-input:focus,
+    .form-select:focus,
+    .form-textarea:focus {
         border-color:var(--f-green);
         box-shadow:0 0 0 3px color-mix(in srgb,var(--f-green) 13%,transparent);
     }
 
-    .form-hint { color:var(--f-muted); font-size:11px; margin-top:6px; }
-    .form-error { color:#dc2626; font-size:11px; margin-top:5px; }
-
-    .form-checks { display:flex; flex-wrap:wrap; gap:12px; }
-
-    .form-check {
-        display:flex; align-items:center; gap:9px; padding:12px 13px;
-        border:1px solid var(--f-border); border-radius:11px;
-        background:var(--f-bg); color:var(--f-text);
-        font-size:12px; font-weight:650; flex:1 1 180px;
+    .form-hint {
+        color:var(--f-muted);
+        font-size:11px;
+        margin-top:6px;
     }
 
-    .form-check input { accent-color:var(--f-green); width:16px; height:16px; }
+    .form-error {
+        color:#dc2626;
+        font-size:11px;
+        margin-top:5px;
+    }
+
+    .form-checks {
+        display:flex;
+        flex-wrap:wrap;
+        gap:12px;
+    }
+
+    .form-check {
+        display:flex;
+        align-items:center;
+        gap:9px;
+        padding:12px 13px;
+        border:1px solid var(--f-border);
+        border-radius:11px;
+        background:var(--f-bg);
+        color:var(--f-text);
+        font-size:12px;
+        font-weight:650;
+        flex:1 1 180px;
+    }
+
+    .form-check input {
+        accent-color:var(--f-green);
+        width:16px;
+        height:16px;
+    }
 
     .form-upload {
-        border:1px dashed var(--f-border); border-radius:12px;
-        padding:16px; background:var(--f-bg);
+        border:1px dashed var(--f-border);
+        border-radius:12px;
+        padding:16px;
+        background:var(--f-bg);
     }
 
     .form-preview {
-        width:76px; height:76px; border-radius:12px;
-        object-fit:cover; margin-bottom:10px;
+        width:76px;
+        height:76px;
+        border-radius:12px;
+        object-fit:cover;
+        margin-bottom:10px;
         border:1px solid var(--f-border);
     }
 
     .form-actions {
-        display:flex; align-items:center; justify-content:flex-end;
-        gap:10px; padding:16px 21px;
-        border-top:1px solid var(--f-border); flex-wrap:wrap;
+        display:flex;
+        align-items:center;
+        justify-content:flex-end;
+        gap:10px;
+        padding:16px 21px;
+        border-top:1px solid var(--f-border);
+        flex-wrap:wrap;
     }
 
     .form-btn {
-        min-height:43px; padding:0 17px; border-radius:10px;
-        border:1px solid transparent; display:inline-flex;
-        align-items:center; justify-content:center;
-        font-size:13px; font-weight:750; cursor:pointer; text-decoration:none;
+        min-height:43px;
+        padding:0 17px;
+        border-radius:10px;
+        border:1px solid transparent;
+        display:inline-flex;
+        align-items:center;
+        justify-content:center;
+        font-size:13px;
+        font-weight:750;
+        cursor:pointer;
+        text-decoration:none;
     }
 
-    .form-btn-primary { background:var(--f-green); color:#fff; }
-    .form-btn-primary:hover { filter:brightness(.94); color:#fff; }
+    .form-btn-primary {
+        background:var(--f-green);
+        color:#fff;
+    }
+
+    .form-btn-primary:hover {
+        filter:brightness(.94);
+        color:#fff;
+    }
 
     .form-btn-secondary {
-        background:var(--f-card); color:var(--f-text);
+        background:var(--f-card);
+        color:var(--f-text);
         border-color:var(--f-border);
     }
 
     .form-section-title {
-        grid-column:1/-1; font-size:12px; font-weight:850;
-        color:var(--f-green); text-transform:uppercase;
-        letter-spacing:.08em; padding-bottom:9px;
-        border-bottom:1px solid var(--f-border); margin-top:5px;
+        grid-column:1/-1;
+        font-size:12px;
+        font-weight:850;
+        color:var(--f-green);
+        text-transform:uppercase;
+        letter-spacing:.08em;
+        padding-bottom:9px;
+        border-bottom:1px solid var(--f-border);
+        margin-top:5px;
+    }
+
+    /* CUSTOM DROPDOWNS */
+
+    .custom-dropdown {
+        position:relative;
+        width:100%;
+        min-width:0;
+    }
+
+    .custom-dropdown-native {
+        position:absolute !important;
+        width:1px !important;
+        height:1px !important;
+        min-height:1px !important;
+        padding:0 !important;
+        margin:0 !important;
+        opacity:0 !important;
+        pointer-events:none !important;
+        border:0 !important;
+        overflow:hidden !important;
+    }
+
+    .custom-dropdown-trigger {
+        width:100%;
+        min-height:45px;
+        display:flex;
+        align-items:center;
+        justify-content:space-between;
+        gap:12px;
+        padding:0 14px;
+        border:1px solid var(--f-border);
+        border-radius:11px;
+        background:var(--f-card);
+        color:var(--f-text);
+        font-family:inherit;
+        font-size:13px;
+        font-weight:600;
+        text-align:left;
+        cursor:pointer;
+        transition:border-color .2s,box-shadow .2s,background .2s;
+    }
+
+    .custom-dropdown-trigger:hover,
+    .custom-dropdown.open .custom-dropdown-trigger {
+        border-color:var(--f-green);
+    }
+
+    .custom-dropdown-trigger:focus-visible {
+        outline:none;
+        border-color:var(--f-green);
+        box-shadow:0 0 0 3px color-mix(in srgb,var(--f-green) 16%,transparent);
+    }
+
+    .custom-dropdown-value {
+        min-width:0;
+        overflow:hidden;
+        text-overflow:ellipsis;
+        white-space:nowrap;
+    }
+
+    .custom-dropdown-arrow {
+        width:9px;
+        height:9px;
+        flex-shrink:0;
+        border-right:2px solid var(--f-muted);
+        border-bottom:2px solid var(--f-muted);
+        transform:rotate(45deg) translateY(-2px);
+        transition:transform .2s;
+    }
+
+    .custom-dropdown.open .custom-dropdown-arrow {
+        transform:rotate(225deg) translateY(-2px);
+    }
+
+    .custom-dropdown-menu {
+        position:absolute;
+        z-index:1000;
+        top:calc(100% + 7px);
+        left:0;
+        width:100%;
+        max-height:250px;
+        overflow-y:auto;
+        padding:6px;
+        border:1px solid var(--f-border);
+        border-radius:12px;
+        background:var(--f-card);
+        box-shadow:0 12px 30px rgba(0,0,0,.13);
+        opacity:0;
+        visibility:hidden;
+        transform:translateY(-7px);
+        transition:opacity .18s ease,transform .18s ease,visibility .18s;
+    }
+
+    .custom-dropdown.open .custom-dropdown-menu {
+        opacity:1;
+        visibility:visible;
+        transform:translateY(0);
+    }
+
+    .custom-dropdown-option {
+        width:100%;
+        min-height:39px;
+        display:flex;
+        align-items:center;
+        justify-content:space-between;
+        gap:10px;
+        padding:9px 11px;
+        border:0;
+        border-radius:8px;
+        background:transparent;
+        color:var(--f-text);
+        font-family:inherit;
+        font-size:12px;
+        font-weight:600;
+        text-align:left;
+        cursor:pointer;
+        transition:background .15s,color .15s;
+    }
+
+    .custom-dropdown-option:hover,
+    .custom-dropdown-option.highlighted {
+        background:color-mix(in srgb,var(--f-green) 10%,var(--f-card));
+        color:var(--f-green);
+    }
+
+    .custom-dropdown-option.selected {
+        background:color-mix(in srgb,var(--f-green) 12%,var(--f-card));
+        color:var(--f-green);
+        font-weight:800;
+    }
+
+    .custom-dropdown-option:disabled {
+        opacity:.45;
+        cursor:not-allowed;
+    }
+
+    .custom-dropdown-check {
+        flex-shrink:0;
+        font-size:15px;
+        font-weight:900;
+        color:var(--f-green);
+    }
+
+    .custom-dropdown-native:focus {
+        outline:none;
     }
 
     /* Drag and drop image uploader */
@@ -213,7 +483,9 @@
         font-weight:750;
     }
 
-    .product-file-input { display:none !important; }
+    .product-file-input {
+        display:none !important;
+    }
 
     .product-image-preview {
         display:none;
@@ -261,25 +533,33 @@
     }
 
     @media(max-width:650px) {
-        .form-grid { grid-template-columns:1fr; gap:14px; }
-        .form-field.full, .form-section-title { grid-column:1; }
-        .form-body { padding:16px; }
-        .form-actions { padding:14px 16px; }
-        .form-actions .form-btn { flex:1; }
+        .form-grid {
+            grid-template-columns:1fr;
+            gap:14px;
+        }
+
+        .form-field.full,
+        .form-section-title {
+            grid-column:1;
+        }
+
+        .form-body {
+            padding:16px;
+        }
+
+        .form-actions {
+            padding:14px 16px;
+        }
+
+        .form-actions .form-btn {
+            flex:1;
+        }
     }
 </style>
 
 <div class="catalogue-form-page">
 
-    <div class="form-heading">
-        <div>
-            <div class="form-eyebrow">Catalogue management / {{ ucfirst($type) }}</div>
-            <h1 class="form-title">{{ $title }}</h1>
-            <p class="form-subtitle">
-                {{ $editing ? 'Update the information below and save your changes.' : 'Enter the details below to add a new record to your catalogue.' }}
-            </p>
-        </div>
-    </div>
+   
 
     @if($errors->any())
         <div class="form-error" style="margin-bottom:15px;">
@@ -305,7 +585,6 @@
 
         <div class="form-card-head">
             <strong>{{ $editing ? 'Record information' : 'New record information' }}</strong>
-            <span>Fields marked as required must be completed.</span>
         </div>
 
         <div class="form-body">
@@ -414,23 +693,9 @@
                             Product image <span class="optional">(maximum 2 MB)</span>
                         </label>
 
-                        <div
-                            class="product-dropzone"
-                            id="productDropzone"
-                            tabindex="0"
-                            role="button"
-                            aria-label="Choose or drop a product image"
-                        >
+                        <div class="product-dropzone" id="productDropzone" tabindex="0" role="button" aria-label="Choose or drop a product image">
                             <div class="product-drop-icon">↑</div>
-
-                            <div class="product-drop-title">
-                                Drag and drop your product image here
-                            </div>
-
-                            <div class="product-drop-hint">
-                                Or browse your computer, or paste an image
-                            </div>
-
+                            <div class="product-drop-title">Drag and drop your product image here</div>
                             <span class="product-browse">Browse images</span>
 
                             <input
@@ -442,11 +707,7 @@
                             >
                         </div>
 
-                        <div
-                            class="product-image-preview"
-                            id="productImagePreview"
-                            style="{{ $imagePath ? 'display:block' : '' }}"
-                        >
+                        <div class="product-image-preview" id="productImagePreview" style="{{ $imagePath ? 'display:block' : '' }}">
                             <img
                                 id="productPreviewImage"
                                 src="{{ $imagePath ? asset('storage/' . $imagePath) : '' }}"
@@ -458,20 +719,12 @@
                                 {{ $imagePath ? 'Current product image' : '' }}
                             </div>
 
-                            <button
-                                type="button"
-                                class="product-image-remove"
-                                id="removeProductImage"
-                            >
+                            <button type="button" class="product-image-remove" id="removeProductImage">
                                 Remove / Clear image
                             </button>
                         </div>
 
                         <div class="form-error" id="productImageError"></div>
-
-                        <div class="form-hint">
-                            Supported formats: JPG, JPEG, PNG and WEBP. Maximum size: 2 MB.
-                        </div>
 
                         @error('image')
                             <div class="form-error">{{ $message }}</div>
@@ -598,9 +851,255 @@
     </form>
 </div>
 
-@if($isProducts)
 <script>
 document.addEventListener('DOMContentLoaded', function () {
+
+    /* CUSTOM DROPDOWN INITIALIZATION */
+
+    const dropdowns = [];
+
+    function closeDropdown(dropdown, returnFocus = false) {
+        if (!dropdown) return;
+
+        dropdown.classList.remove('open');
+
+        const trigger = dropdown.querySelector('.custom-dropdown-trigger');
+        const menu = dropdown.querySelector('.custom-dropdown-menu');
+
+        if (trigger) {
+            trigger.setAttribute('aria-expanded', 'false');
+        }
+
+        if (menu) {
+            menu.setAttribute('aria-hidden', 'true');
+        }
+
+        if (returnFocus && trigger) {
+            trigger.focus();
+        }
+    }
+
+    function closeAll(except = null) {
+        dropdowns.forEach(dropdown => {
+            if (dropdown !== except) {
+                closeDropdown(dropdown);
+            }
+        });
+    }
+
+    function openDropdown(dropdown, focusSelected = false) {
+        closeAll(dropdown);
+
+        dropdown.classList.add('open');
+
+        const trigger = dropdown.querySelector('.custom-dropdown-trigger');
+        const menu = dropdown.querySelector('.custom-dropdown-menu');
+
+        trigger.setAttribute('aria-expanded', 'true');
+        menu.setAttribute('aria-hidden', 'false');
+
+        const options = [...menu.querySelectorAll('.custom-dropdown-option:not(:disabled)')];
+
+        if (focusSelected) {
+            const selected = options.find(option => option.classList.contains('selected'));
+            (selected || options[0])?.focus();
+        }
+    }
+
+    function refreshDropdown(dropdown) {
+        const select = dropdown.querySelector('select');
+        const triggerValue = dropdown.querySelector('.custom-dropdown-value');
+        const options = dropdown.querySelectorAll('.custom-dropdown-option');
+
+        const selectedOption = select.options[select.selectedIndex];
+
+        triggerValue.textContent = selectedOption
+            ? selectedOption.textContent.trim()
+            : 'Select an option';
+
+        options.forEach(optionButton => {
+            const selected = optionButton.dataset.value === select.value;
+
+            optionButton.classList.toggle('selected', selected);
+
+            const check = optionButton.querySelector('.custom-dropdown-check');
+
+            if (check) {
+                check.textContent = selected ? '✓' : '';
+            }
+        });
+    }
+
+    function initializeDropdown(select) {
+
+        if (select.dataset.customized === 'true') return;
+
+        select.dataset.customized = 'true';
+
+        const wrapper = document.createElement('div');
+        wrapper.className = 'custom-dropdown';
+
+        select.parentNode.insertBefore(wrapper, select);
+        wrapper.appendChild(select);
+
+        select.classList.add('custom-dropdown-native');
+
+        const trigger = document.createElement('button');
+        trigger.type = 'button';
+        trigger.className = 'custom-dropdown-trigger';
+        trigger.setAttribute('aria-haspopup', 'listbox');
+        trigger.setAttribute('aria-expanded', 'false');
+
+        const value = document.createElement('span');
+        value.className = 'custom-dropdown-value';
+
+        const arrow = document.createElement('span');
+        arrow.className = 'custom-dropdown-arrow';
+        arrow.setAttribute('aria-hidden', 'true');
+
+        trigger.appendChild(value);
+        trigger.appendChild(arrow);
+
+        const menu = document.createElement('div');
+        menu.className = 'custom-dropdown-menu';
+        menu.setAttribute('role', 'listbox');
+        menu.setAttribute('aria-hidden', 'true');
+
+        [...select.options].forEach(option => {
+
+            const button = document.createElement('button');
+
+            button.type = 'button';
+            button.className = 'custom-dropdown-option';
+            button.dataset.value = option.value;
+            button.textContent = option.textContent.trim();
+            button.disabled = option.disabled;
+
+            const check = document.createElement('span');
+            check.className = 'custom-dropdown-check';
+            check.setAttribute('aria-hidden', 'true');
+
+            button.appendChild(check);
+
+            button.addEventListener('click', function () {
+
+                select.value = option.value;
+
+                select.dispatchEvent(new Event('change', {
+                    bubbles: true
+                }));
+
+                refreshDropdown(wrapper);
+                closeDropdown(wrapper, true);
+            });
+
+            menu.appendChild(button);
+        });
+
+        wrapper.appendChild(trigger);
+        wrapper.appendChild(menu);
+
+        dropdowns.push(wrapper);
+
+        trigger.addEventListener('click', function () {
+
+            if (wrapper.classList.contains('open')) {
+                closeDropdown(wrapper);
+            } else {
+                openDropdown(wrapper);
+            }
+        });
+
+        trigger.addEventListener('keydown', function (event) {
+
+            if (['ArrowDown', 'ArrowUp', 'Enter', ' '].includes(event.key)) {
+                event.preventDefault();
+                openDropdown(wrapper, true);
+            }
+        });
+
+        menu.addEventListener('keydown', function (event) {
+
+            const options = [...menu.querySelectorAll('.custom-dropdown-option:not(:disabled)')];
+
+            const currentIndex = options.indexOf(document.activeElement);
+
+            if (event.key === 'Escape') {
+                event.preventDefault();
+                closeDropdown(wrapper, true);
+                return;
+            }
+
+            if (event.key === 'ArrowDown') {
+                event.preventDefault();
+                options[Math.min(currentIndex + 1, options.length - 1)]?.focus();
+                return;
+            }
+
+            if (event.key === 'ArrowUp') {
+                event.preventDefault();
+                options[Math.max(currentIndex - 1, 0)]?.focus();
+                return;
+            }
+
+            if (event.key === 'Home') {
+                event.preventDefault();
+                options[0]?.focus();
+                return;
+            }
+
+            if (event.key === 'End') {
+                event.preventDefault();
+                options[options.length - 1]?.focus();
+                return;
+            }
+
+            if (event.key === 'Tab') {
+                closeDropdown(wrapper);
+            }
+        });
+
+        select.addEventListener('change', function () {
+            refreshDropdown(wrapper);
+        });
+
+        select.addEventListener('invalid', function (event) {
+            event.preventDefault();
+            openDropdown(wrapper);
+            trigger.focus();
+        });
+
+        refreshDropdown(wrapper);
+    }
+
+    document.querySelectorAll(
+        '.catalogue-form-page select.form-select'
+    ).forEach(initializeDropdown);
+
+    document.addEventListener('click', function (event) {
+
+        dropdowns.forEach(dropdown => {
+            if (!dropdown.contains(event.target)) {
+                closeDropdown(dropdown);
+            }
+        });
+    });
+
+    document.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape') {
+            closeAll();
+        }
+    });
+
+    document.querySelectorAll('.catalogue-form-page form').forEach(form => {
+        form.addEventListener('reset', function () {
+            setTimeout(() => {
+                dropdowns.forEach(refreshDropdown);
+            }, 0);
+        });
+    });
+
+    /* PRODUCT IMAGE UPLOADER */
 
     const dropzone = document.getElementById('productDropzone');
     const input = document.getElementById('productImageInput');
@@ -659,12 +1158,10 @@ document.addEventListener('DOMContentLoaded', function () {
         preview.style.display = 'block';
     }
 
-    // Open file browser
     dropzone.addEventListener('click', function () {
         input.click();
     });
 
-    // Keyboard accessibility
     dropzone.addEventListener('keydown', function (e) {
         if (e.key === 'Enter' || e.key === ' ') {
             e.preventDefault();
@@ -672,14 +1169,12 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     });
 
-    // Manual image selection
     input.addEventListener('change', function () {
         if (this.files.length) {
             selectImage(this.files[0]);
         }
     });
 
-    // Drag over
     ['dragenter', 'dragover'].forEach(event => {
         dropzone.addEventListener(event, function (e) {
             e.preventDefault();
@@ -688,7 +1183,6 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     });
 
-    // Drag leave
     ['dragleave', 'dragend'].forEach(event => {
         dropzone.addEventListener(event, function (e) {
             e.preventDefault();
@@ -696,7 +1190,6 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     });
 
-    // Drop image
     dropzone.addEventListener('drop', function (e) {
         e.preventDefault();
         e.stopPropagation();
@@ -710,7 +1203,6 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     });
 
-    // Paste image from clipboard
     dropzone.addEventListener('paste', function (e) {
 
         const items = e.clipboardData.items;
@@ -730,7 +1222,6 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     });
 
-    // Remove selected image or restore existing image
     removeButton.addEventListener('click', function () {
 
         input.value = '';
@@ -757,6 +1248,5 @@ document.addEventListener('DOMContentLoaded', function () {
 
 });
 </script>
-@endif
 
 @endsection

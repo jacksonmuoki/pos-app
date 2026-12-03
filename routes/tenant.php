@@ -5,6 +5,8 @@ declare(strict_types=1);
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\CashierController;
+use App\Http\Controllers\Tenant\CustomerController;
+use App\Http\Controllers\Tenant\CreditController;
 use App\Http\Controllers\CompanySettingsController;
 use App\Http\Controllers\Tenant\StaffController;
 use App\Http\Controllers\Tenant\SettingsController;
@@ -110,7 +112,63 @@ Route::middleware([
                     ->name('settings.update');
 
             });
+            
+            // CREDIT & DEBTORS
+Route::prefix('business/credit')
+    ->name('credit.')
+    ->controller(CreditController::class)
+    ->group(function () {
+        Route::get('/', 'index')
+            ->middleware('role:admin|manager|Company Owner')
+            ->name('index');
 
+        Route::get('/create', 'create')
+            ->middleware('role:admin|manager|Company Owner')
+            ->name('create');
+
+        Route::post('/', 'store')
+            ->middleware('role:admin|manager|Company Owner')
+            ->name('store');
+
+        Route::get('/{id}', 'show')
+            ->whereNumber('id')
+            ->middleware('role:admin|manager|Company Owner')
+            ->name('show');
+
+        Route::post('/{id}/charge', 'charge')
+            ->whereNumber('id')
+            ->middleware('role:admin|Company Owner')
+            ->name('charge');
+
+        Route::post('/{id}/repayment', 'repayment')
+            ->whereNumber('id')
+            ->middleware('role:admin|manager|Company Owner')
+            ->name('repayment');
+
+        Route::post('/{id}/toggle-status', 'toggleStatus')
+            ->whereNumber('id')
+            ->middleware('role:admin|Company Owner')
+            ->name('toggle-status');
+    });
+        /*
+        |--------------------------------------------------------------------------
+        | Customer Management
+        |--------------------------------------------------------------------------
+        */
+
+        Route::prefix('business/customers')
+            ->name('customers.')
+            ->middleware('role:admin|manager|Company Owner')
+            ->controller(CustomerController::class)
+            ->group(function () {
+
+                Route::get('/', 'index')->name('index');
+
+                Route::get('/create', 'create')->name('create');
+
+                Route::post('/', 'store')->name('store');
+
+            });
         /*
         |--------------------------------------------------------------------------
         | Trade - Sales
@@ -126,6 +184,9 @@ Route::middleware([
 
                 Route::get('/sales/export', [SalesController::class, 'export'])
                     ->name('sales.export');
+
+                Route::get('/sales/export/pdf', [SalesController::class, 'exportPdf'])
+                    ->name('sales.export.pdf');
 
                 Route::get('/sales/{order}', [SalesController::class, 'show'])
                     ->name('sales.show');
@@ -147,6 +208,9 @@ Route::middleware([
 
                 Route::get('/transactions/export', [TransactionController::class, 'export'])
                     ->name('transactions.export');
+
+                Route::get('/transactions/export/pdf', [TransactionController::class, 'exportPdf'])
+                    ->name('transactions.export.pdf');
 
             });
 
@@ -303,9 +367,6 @@ Route::middleware([
         |--------------------------------------------------------------------------
         | Staff Management
         |--------------------------------------------------------------------------
-        | All staff endpoints are protected by manage staff.
-        | Role definitions and individual permission overrides have
-        | additional Company Owner checks inside StaffController.
         */
 
         Route::prefix('staff')
@@ -314,36 +375,28 @@ Route::middleware([
             ->controller(StaffController::class)
             ->group(function () {
 
-                // Staff directory
                 Route::get('/', 'index')->name('index');
 
-                // Staff activity - declare before dynamic staff routes
                 Route::get('/activity', 'activityIndex')->name('activity');
 
-                // Role definitions
                 Route::get('/roles', 'rolesIndex')->name('roles.index');
                 Route::post('/roles', 'storeRole')->name('roles.store');
                 Route::put('/roles/{role}', 'updateRole')->name('roles.update');
                 Route::delete('/roles/{role}', 'destroyRole')->name('roles.destroy');
 
-                // Create staff
                 Route::post('/', 'store')->name('store');
 
-                // Staff account management
                 Route::get('/{employee}/edit', 'edit')->name('edit');
                 Route::put('/{employee}', 'update')->name('update');
                 Route::patch('/{employee}/status', 'toggleStatus')->name('status');
                 Route::delete('/{employee}', 'destroy')->name('destroy');
 
-                // Assign staff role
                 Route::put('/{user}/role', 'assignStaffRole')
                     ->name('role');
 
-                // Branch assignment
                 Route::put('/{employee}/branches', 'updateBranches')
                     ->name('branches.update');
 
-                // Individual permission overrides
                 Route::put('/{employee}/permissions', 'updatePermissionOverrides')
                     ->name('permissions.update');
 
@@ -378,7 +431,6 @@ Route::middleware([
         |--------------------------------------------------------------------------
         | Additional Company Settings - Roles and Permissions
         |--------------------------------------------------------------------------
-        | Existing settings routes are preserved for compatibility.
         */
 
         Route::prefix('settings')

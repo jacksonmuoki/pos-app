@@ -119,7 +119,7 @@
         <div>
             <div class="db-eyebrow">{{ $rangeLabel }} · {{ now()->format('l, j F Y') }}</div>
             <h1>Good {{ $greeting }}, {{ $firstName }}</h1>
-            
+
         </div>
         <div class="db-row-actions">
             <nav class="db-tabs" aria-label="Date range">

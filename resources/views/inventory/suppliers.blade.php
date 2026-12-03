@@ -424,12 +424,7 @@
 
 <div class="suppliers-page">
 
-    <div class="sp-header">
-        <div class="sp-heading">
-            <h2>Suppliers</h2>
-            <p>Manage supplier contacts and account status.</p>
-        </div>
-    </div>
+    
 
     @if(session('status'))
         <div class="sp-alert">
@@ -443,36 +438,11 @@
         </div>
     @endif
 
-    <div class="sp-stats">
-        <div class="sp-stat">
-            <div class="sp-stat-icon">♧</div>
-            <div>
-                <div class="sp-stat-label">Total suppliers on this page</div>
-                <div class="sp-stat-value">{{ number_format($totalSuppliers) }}</div>
-            </div>
-        </div>
-
-        <div class="sp-stat">
-            <div class="sp-stat-icon">✓</div>
-            <div>
-                <div class="sp-stat-label">Active on this page</div>
-                <div class="sp-stat-value">{{ number_format($activeSuppliers) }}</div>
-            </div>
-        </div>
-
-        <div class="sp-stat">
-            <div class="sp-stat-icon">○</div>
-            <div>
-                <div class="sp-stat-label">Inactive on this page</div>
-                <div class="sp-stat-value">{{ number_format($inactiveSuppliers) }}</div>
-            </div>
-        </div>
-    </div>
+    
 
     <div class="sp-card">
         <div class="sp-card-header">
             <h3>Add a supplier</h3>
-            <p>Enter the supplier's contact information below.</p>
         </div>
 
         <div class="sp-form-body">
@@ -549,7 +519,6 @@
 
                 <div class="sp-form-footer">
                     <button type="submit" class="sp-submit">
-                        <span>+</span>
                         Add supplier
                     </button>
                 </div>

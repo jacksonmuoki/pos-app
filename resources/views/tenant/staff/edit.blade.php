@@ -12,11 +12,11 @@
         <div>
             <div class="eyebrow">COMPANY MANAGEMENT / STAFF</div>
             <h1>Edit Employee</h1>
-            <p>Update employee information and assigned workspace role.</p>
+           
         </div>
 
         <a href="{{ route('staff.index') }}" class="back-button">
-            <span>←</span> Back to staff
+            Back to staff
         </a>
     </div>
 
@@ -46,7 +46,7 @@
                 <div class="section-heading">
                     <div>
                         <h2>Employee information</h2>
-                        <p>Update the employee's account details below.</p>
+                        
                     </div>
                 </div>
 
@@ -115,9 +115,7 @@
                                 <small>{{ $message }}</small>
                             @enderror
 
-                            <div class="field-hint">
-                                The selected role determines the employee's assigned workspace permissions.
-                            </div>
+                            
                         </div>
 
                     </div>
@@ -129,10 +127,7 @@
                             <div class="permission-panel-header">
                                 <div>
                                     <h3>Individual Permission Overrides</h3>
-                                    <p>
-                                        Customize this employee's permissions without changing the
-                                        permissions assigned to their role.
-                                    </p>
+                                    
                                 </div>
 
                                 <span class="permission-owner-label">
@@ -183,9 +178,7 @@
                                                     {{ ucwords(str_replace(['.', '_', '-'], ' ', $permission->name)) }}
                                                 </span>
 
-                                                <span class="permission-description">
-                                                    {{ $permission->name }}
-                                                </span>
+                                                
                                             </div>
 
                                             <div class="permission-control">
@@ -243,10 +236,7 @@
                             @endif
 
                             <div class="permission-footer-note">
-                                <strong>How this works:</strong>
-                                Inherit uses the selected role's permission.
-                                Allow grants the permission individually.
-                                Deny blocks the permission even if the role grants it.
+                                
                             </div>
 
                         </div>

@@ -1,4 +1,3 @@
-
 @extends('layouts.app')
 
 @section('title', 'Sales')
@@ -18,8 +17,15 @@
     $orders = $orders ?? collect();
 
     $filtersActive = request()->hasAny([
-        'from', 'to', 'status', 'user_id', 'method', 'search'
+        'date_preset', 'from', 'to', 'status', 'user_id', 'method', 'search'
     ]);
+
+    $datePreset = request(
+        'date_preset',
+        (request()->filled('from') || request()->filled('to'))
+            ? 'custom'
+            : 'all'
+    );
 
     $statuses = [
         'paid' => 'Paid',
@@ -91,12 +97,6 @@ body.dark .sales-page,
     margin: 0;
 }
 
-.sales-description {
-    color: var(--s-muted);
-    font-size: 13px;
-    margin: 7px 0 0;
-}
-
 .sales-btn {
     display: inline-flex;
     align-items: center;
@@ -159,18 +159,6 @@ body.dark .sales-page,
     font-size: 12px;
     font-weight: 650;
     color: var(--s-muted);
-}
-
-.sales-stat-icon {
-    display: grid;
-    place-items: center;
-    width: 35px;
-    height: 35px;
-    border-radius: 10px;
-    background: var(--s-soft);
-    color: var(--s-green);
-    font-size: 16px;
-    font-weight: 800;
 }
 
 .sales-stat-value {
@@ -277,6 +265,94 @@ body.dark .sales-page,
     flex-wrap: wrap;
 }
 
+/* Custom dropdowns */
+.sales-custom-select {
+    position: relative;
+    width: 100%;
+}
+
+.sales-custom-select > select {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0,0,0,0);
+    white-space: nowrap;
+    border: 0;
+}
+
+.sales-custom-trigger {
+    width: 100%;
+    height: 41px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 0 11px;
+    border: 1px solid var(--s-border);
+    border-radius: 9px;
+    background: var(--s-card);
+    color: var(--s-text);
+    font-size: 12px;
+    text-align: left;
+    cursor: pointer;
+}
+
+.sales-custom-trigger:focus-visible {
+    outline: 2px solid var(--s-green);
+    outline-offset: 2px;
+}
+
+.sales-custom-chevron {
+    color: var(--s-muted);
+    transition: transform .15s ease;
+}
+
+.sales-custom-select.is-open .sales-custom-chevron {
+    transform: rotate(180deg);
+}
+
+.sales-custom-menu {
+    display: none;
+    position: absolute;
+    z-index: 30;
+    top: calc(100% + 6px);
+    left: 0;
+    right: 0;
+    max-height: 240px;
+    overflow-y: auto;
+    padding: 5px;
+    border: 1px solid var(--s-border);
+    border-radius: 10px;
+    background: var(--s-card);
+    box-shadow: 0 12px 30px rgba(0,0,0,.14);
+}
+
+.sales-custom-select.is-open .sales-custom-menu {
+    display: block;
+}
+
+.sales-custom-option {
+    display: block;
+    width: 100%;
+    padding: 9px 10px;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--s-text);
+    text-align: left;
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.sales-custom-option:hover,
+.sales-custom-option[aria-selected="true"] {
+    background: var(--s-soft);
+    color: var(--s-green);
+}
+
 .sales-table-wrap {
     width: 100%;
     overflow-x: auto;
@@ -374,17 +450,6 @@ body.dark .sales-page,
 .sales-status.refunded {
     color: #6d28d9;
     background: #ede9fe;
-}
-
-.sales-method {
-    display: inline-flex;
-    padding: 4px 8px;
-    border-radius: 7px;
-    background: var(--s-soft);
-    color: var(--s-green);
-    font-size: 10px;
-    font-weight: 750;
-    text-transform: uppercase;
 }
 
 .sales-actions {
@@ -529,18 +594,25 @@ body.dark .sales-page,
 
     {{-- PAGE HEADING --}}
     <div class="sales-heading">
+
         <div>
-            <div class="sales-eyebrow">Sales management / Transactions</div>
-            <h1 class="sales-title">Sales</h1>
-            <p class="sales-description">
-                Monitor transactions, revenue and payment activity.
-            </p>
+
         </div>
 
-        <a href="{{ route('sales.export', request()->query()) }}"
-           class="sales-btn sales-btn-primary">
-            <span>↓</span> Export CSV
-        </a>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+
+            <a href="{{ route('sales.export', request()->query()) }}"
+               class="sales-btn">
+                <span>↓</span> Export CSV
+            </a>
+
+            <a href="{{ route('sales.export.pdf', request()->query()) }}"
+               class="sales-btn sales-btn-primary">
+                <span>↓</span> Export PDF
+            </a>
+
+        </div>
+
     </div>
 
     {{-- SUMMARY CARDS --}}
@@ -549,45 +621,57 @@ body.dark .sales-page,
         <div class="sales-stat">
             <div class="sales-stat-top">
                 <span class="sales-stat-label">Total Sales</span>
-                <span class="sales-stat-icon">↗</span>
             </div>
+
             <div class="sales-stat-value">
                 {{ number_format($summary->orders) }}
             </div>
-            <div class="sales-stat-note">Matching transactions</div>
+
+            <div class="sales-stat-note">
+                Matching transactions
+            </div>
         </div>
 
         <div class="sales-stat">
             <div class="sales-stat-top">
                 <span class="sales-stat-label">Total Revenue</span>
-                <span class="sales-stat-icon">KSh</span>
             </div>
+
             <div class="sales-stat-value">
                 {{ number_format((float) $summary->revenue, 2) }}
             </div>
-            <div class="sales-stat-note">Sales revenue</div>
+
+            <div class="sales-stat-note">
+                Sales revenue
+            </div>
         </div>
 
         <div class="sales-stat">
             <div class="sales-stat-top">
                 <span class="sales-stat-label">Discounts</span>
-                <span class="sales-stat-icon">%</span>
             </div>
+
             <div class="sales-stat-value">
                 {{ number_format((float) $summary->discounts, 2) }}
             </div>
-            <div class="sales-stat-note">Total discounts applied</div>
+
+            <div class="sales-stat-note">
+                Total discounts applied
+            </div>
         </div>
 
         <div class="sales-stat">
             <div class="sales-stat-top">
                 <span class="sales-stat-label">Tax Collected</span>
-                <span class="sales-stat-icon">T</span>
             </div>
+
             <div class="sales-stat-value">
                 {{ number_format((float) $summary->tax, 2) }}
             </div>
-            <div class="sales-stat-note">Tax across matching sales</div>
+
+            <div class="sales-stat-note">
+                Tax across matching sales
+            </div>
         </div>
 
     </div>
@@ -596,16 +680,19 @@ body.dark .sales-page,
     <div class="sales-panel">
 
         <div class="sales-panel-header">
+
             <div>
-                <div class="sales-panel-title">Filter transactions</div>
-                <div class="sales-panel-subtitle">
-                    Narrow down sales by date, cashier, payment method or status.
+                <div class="sales-panel-title">
+                    Filter transactions
                 </div>
             </div>
 
             @if($filtersActive)
-                <span class="sales-status paid">Filters applied</span>
+                <span class="sales-status paid">
+                    Filters applied
+                </span>
             @endif
+
         </div>
 
         <form method="GET"
@@ -615,60 +702,151 @@ body.dark .sales-page,
             <div class="sales-filter-grid">
 
                 <div class="sales-field">
-                    <label for="sales-from">From date</label>
+
+                    <label for="sales-date-preset">
+                        Reporting period
+                    </label>
+
+                    <select id="sales-date-preset"
+                            name="date_preset"
+                            class="sales-control">
+
+                        <option value="all" @selected($datePreset === 'all')>
+                            All time
+                        </option>
+
+                        <option value="today" @selected($datePreset === 'today')>
+                            Today
+                        </option>
+
+                        <option value="yesterday" @selected($datePreset === 'yesterday')>
+                            Yesterday
+                        </option>
+
+                        <option value="this_week" @selected($datePreset === 'this_week')>
+                            This week
+                        </option>
+
+                        <option value="this_month" @selected($datePreset === 'this_month')>
+                            This month
+                        </option>
+
+                        <option value="custom" @selected($datePreset === 'custom')>
+                            Custom range
+                        </option>
+
+                    </select>
+
+                </div>
+
+                <div class="sales-field">
+
+                    <label for="sales-from">
+                        From date
+                    </label>
+
                     <input id="sales-from"
                            type="date"
                            name="from"
                            value="{{ request('from') }}"
                            class="sales-control">
+
                 </div>
 
                 <div class="sales-field">
-                    <label for="sales-to">To date</label>
+
+                    <label for="sales-to">
+                        To date
+                    </label>
+
                     <input id="sales-to"
                            type="date"
                            name="to"
                            value="{{ request('to') }}"
                            class="sales-control">
+
                 </div>
 
                 <div class="sales-field">
-                    <label for="sales-status">Payment status</label>
-                    <select id="sales-status" name="status" class="sales-control">
-                        <option value="">Paid (default)</option>
+
+                    <label for="sales-status">
+                        Payment status
+                    </label>
+
+                    <select id="sales-status"
+                            name="status"
+                            class="sales-control">
+
+                        <option value="">
+                            Paid (default)
+                        </option>
+
                         @foreach($statuses as $value => $label)
+
                             <option value="{{ $value }}"
                                 @selected(request('status') === $value)>
                                 {{ $label }}
                             </option>
+
                         @endforeach
+
                     </select>
+
                 </div>
 
                 <div class="sales-field">
-                    <label for="sales-cashier">Cashier</label>
-                    <select id="sales-cashier" name="user_id" class="sales-control">
-                        <option value="">All cashiers</option>
+
+                    <label for="sales-cashier">
+                        Cashier
+                    </label>
+
+                    <select id="sales-cashier"
+                            name="user_id"
+                            class="sales-control">
+
+                        <option value="">
+                            All cashiers
+                        </option>
+
                         @foreach($cashiers as $cashier)
+
                             <option value="{{ $cashier->id }}"
                                 @selected((string) request('user_id') === (string) $cashier->id)>
                                 {{ $cashier->name }}
                             </option>
+
                         @endforeach
+
                     </select>
+
                 </div>
 
                 <div class="sales-field">
-                    <label for="sales-method">Payment method</label>
-                    <select id="sales-method" name="method" class="sales-control">
-                        <option value="">All methods</option>
-                        <option value="cash" @selected(request('method') === 'cash')>
+
+                    <label for="sales-method">
+                        Payment method
+                    </label>
+
+                    <select id="sales-method"
+                            name="method"
+                            class="sales-control">
+
+                        <option value="">
+                            All methods
+                        </option>
+
+                        <option value="cash"
+                            @selected(request('method') === 'cash')>
                             Cash
                         </option>
-                        <option value="mpesa" @selected(request('method') === 'mpesa')>
+
+                        <option value="mpesa"
+                            @selected(request('method') === 'mpesa')>
                             M-Pesa
                         </option>
+
                     </select>
+
                 </div>
 
             </div>
@@ -676,45 +854,59 @@ body.dark .sales-page,
             <div class="sales-filter-bottom">
 
                 <div class="sales-field sales-search-field">
-                    <label for="sales-search">Search transactions</label>
+
+                    <label for="sales-search">
+                        Search transactions
+                    </label>
+
                     <input id="sales-search"
                            type="search"
                            name="search"
                            value="{{ request('search') }}"
                            placeholder="Receipt number, customer or phone..."
                            class="sales-control">
+
                 </div>
 
                 <div class="sales-filter-actions">
-                    <button type="submit" class="sales-btn sales-btn-primary">
+
+                    <button type="submit"
+                            class="sales-btn sales-btn-primary">
                         <span>⌕</span> Apply filters
                     </button>
 
                     @if($filtersActive)
-                        <a href="{{ route('sales.index') }}" class="sales-btn">
+
+                        <a href="{{ route('sales.index') }}"
+                           class="sales-btn">
                             Reset filters
                         </a>
+
                     @endif
+
                 </div>
 
             </div>
+
         </form>
+
     </div>
 
     {{-- TRANSACTIONS TABLE --}}
     <div class="sales-panel">
 
         <div class="sales-panel-header">
+
             <div>
-                <div class="sales-panel-title">Sales transactions</div>
-                <div class="sales-panel-subtitle">
-                    Review and manage recorded sales.
+                <div class="sales-panel-title">
+                    Sales transactions
                 </div>
             </div>
 
             <span class="sales-panel-subtitle">
                 {{ number_format($orders->total()) }} records
             </span>
+
         </div>
 
         <div class="sales-mobile-hint">
@@ -722,6 +914,7 @@ body.dark .sales-page,
         </div>
 
         <div class="sales-table-wrap">
+
             <table class="sales-table">
 
                 <thead>
@@ -748,22 +941,23 @@ body.dark .sales-page,
                         <tr>
 
                             <td>
+
                                 <a href="{{ route('sales.show', $order) }}"
                                    class="sales-receipt">
                                     {{ $order->receipt_no }}
                                 </a>
-                                <div class="sales-secondary-text">
-                                    Transaction
-                                </div>
                             </td>
 
                             <td>
+
                                 <div class="sales-primary-text">
                                     {{ $order->created_at?->format('d M Y') ?? '-' }}
                                 </div>
+
                                 <div class="sales-secondary-text">
                                     {{ $order->created_at?->format('H:i') ?? '-' }}
                                 </div>
+
                             </td>
 
                             <td>
@@ -779,18 +973,23 @@ body.dark .sales-page,
                             </td>
 
                             <td>
+
                                 <span class="sales-status {{ $statusClass }}">
                                     {{ ucfirst($status) }}
                                 </span>
+
                             </td>
 
                             <td>
+
                                 <div class="sales-primary-text">
                                     {{ number_format((float) $order->total, 2) }}
                                 </div>
+
                             </td>
 
                             <td>
+
                                 <div class="sales-actions">
 
                                     <a href="{{ route('sales.show', $order) }}"
@@ -799,13 +998,16 @@ body.dark .sales-page,
                                     </a>
 
                                     @if($order->status === 'paid')
+
                                         <a href="{{ route('receipts.show', $order) }}"
                                            class="sales-action">
                                             Receipt
                                         </a>
+
                                     @endif
 
                                 </div>
+
                             </td>
 
                         </tr>
@@ -813,23 +1015,35 @@ body.dark .sales-page,
                     @empty
 
                         <tr>
+
                             <td colspan="7">
+
                                 <div class="sales-empty">
-                                    <div class="sales-empty-icon">⌕</div>
+
+                                    <div class="sales-empty-icon">
+                                        ⌕
+                                    </div>
+
                                     <strong>No sales found</strong>
+
                                     <p>
                                         No transactions match your current filters.
                                         Try adjusting your search or date range.
                                     </p>
 
                                     @if($filtersActive)
+
                                         <a href="{{ route('sales.index') }}"
                                            class="sales-btn">
                                             Clear all filters
                                         </a>
+
                                     @endif
+
                                 </div>
+
                             </td>
+
                         </tr>
 
                     @endforelse
@@ -837,16 +1051,301 @@ body.dark .sales-page,
                 </tbody>
 
             </table>
+
         </div>
 
         @if($orders->hasPages())
+
             <div class="sales-pagination">
                 {{ $orders->withQueryString()->links() }}
             </div>
+
         @endif
 
     </div>
 
 </div>
+
+<script>
+(function () {
+    const form = document.querySelector('.sales-filter-form');
+
+    if (!form) return;
+
+    /*
+     * Convert native select elements into custom dropdowns.
+     * The original select remains the submitted form control.
+     */
+    form.querySelectorAll('select.sales-control').forEach(function (select) {
+
+        if (select.dataset.customized === '1') return;
+
+        select.dataset.customized = '1';
+
+        const wrapper = document.createElement('div');
+        wrapper.className = 'sales-custom-select';
+
+        select.parentNode.insertBefore(wrapper, select);
+        wrapper.appendChild(select);
+
+        const trigger = document.createElement('button');
+
+        trigger.type = 'button';
+        trigger.className = 'sales-custom-trigger';
+        trigger.setAttribute('aria-haspopup', 'listbox');
+        trigger.setAttribute('aria-expanded', 'false');
+
+        const label = document.createElement('span');
+
+        const chevron = document.createElement('span');
+        chevron.className = 'sales-custom-chevron';
+        chevron.textContent = '▾';
+
+        trigger.append(label, chevron);
+
+        const menu = document.createElement('div');
+        menu.className = 'sales-custom-menu';
+        menu.setAttribute('role', 'listbox');
+
+        Array.from(select.options).forEach(function (option, index) {
+
+            const item = document.createElement('button');
+
+            item.type = 'button';
+            item.className = 'sales-custom-option';
+            item.textContent = option.textContent.trim();
+            item.setAttribute('role', 'option');
+
+            item.setAttribute(
+                'aria-selected',
+                option.selected ? 'true' : 'false'
+            );
+
+            item.addEventListener('click', function () {
+
+                select.selectedIndex = index;
+
+                select.dispatchEvent(
+                    new Event('change', { bubbles: true })
+                );
+
+                closeMenu();
+
+            });
+
+            menu.appendChild(item);
+
+        });
+
+        function refresh() {
+
+            label.textContent =
+                select.options[select.selectedIndex]?.textContent.trim()
+                || 'Select';
+
+            Array.from(menu.children).forEach(function (item, index) {
+
+                item.setAttribute(
+                    'aria-selected',
+                    index === select.selectedIndex ? 'true' : 'false'
+                );
+
+            });
+
+        }
+
+        function closeMenu() {
+
+            wrapper.classList.remove('is-open');
+
+            trigger.setAttribute('aria-expanded', 'false');
+
+        }
+
+        trigger.addEventListener('click', function () {
+
+            const opening = !wrapper.classList.contains('is-open');
+
+            document.querySelectorAll(
+                '.sales-custom-select.is-open'
+            ).forEach(function (open) {
+
+                open.classList.remove('is-open');
+
+                open.querySelector(
+                    '.sales-custom-trigger'
+                )?.setAttribute('aria-expanded', 'false');
+
+            });
+
+            if (opening) {
+
+                wrapper.classList.add('is-open');
+
+                trigger.setAttribute('aria-expanded', 'true');
+
+            }
+
+        });
+
+        select.addEventListener('change', refresh);
+
+        wrapper.append(trigger, menu);
+
+        refresh();
+
+    });
+
+    document.addEventListener('click', function (event) {
+
+        if (!event.target.closest('.sales-custom-select')) {
+
+            document.querySelectorAll(
+                '.sales-custom-select.is-open'
+            ).forEach(function (open) {
+
+                open.classList.remove('is-open');
+
+                open.querySelector(
+                    '.sales-custom-trigger'
+                )?.setAttribute('aria-expanded', 'false');
+
+            });
+
+        }
+
+    });
+
+    /*
+     * Date preset handling.
+     */
+    const preset = form.querySelector('[name="date_preset"]');
+    const from = form.querySelector('[name="from"]');
+    const to = form.querySelector('[name="to"]');
+
+    function dateString(date) {
+
+        const year = date.getFullYear();
+
+        const month = String(date.getMonth() + 1).padStart(2, '0');
+
+        const day = String(date.getDate()).padStart(2, '0');
+
+        return year + '-' + month + '-' + day;
+
+    }
+
+    if (preset && from && to) {
+
+        preset.addEventListener('change', function () {
+
+            const now = new Date();
+
+            let start = null;
+            let end = null;
+
+            if (preset.value === 'today') {
+
+                start = new Date(
+                    now.getFullYear(),
+                    now.getMonth(),
+                    now.getDate()
+                );
+
+                end = new Date(start);
+
+            } else if (preset.value === 'yesterday') {
+
+                start = new Date(
+                    now.getFullYear(),
+                    now.getMonth(),
+                    now.getDate() - 1
+                );
+
+                end = new Date(start);
+
+            } else if (preset.value === 'this_week') {
+
+                const day = (now.getDay() + 6) % 7;
+
+                start = new Date(
+                    now.getFullYear(),
+                    now.getMonth(),
+                    now.getDate() - day
+                );
+
+                end = new Date(
+                    now.getFullYear(),
+                    now.getMonth(),
+                    now.getDate()
+                );
+
+            } else if (preset.value === 'this_month') {
+
+                start = new Date(
+                    now.getFullYear(),
+                    now.getMonth(),
+                    1
+                );
+
+                end = new Date(
+                    now.getFullYear(),
+                    now.getMonth(),
+                    now.getDate()
+                );
+
+            }
+
+            if (start && end) {
+
+                from.value = dateString(start);
+                to.value = dateString(end);
+
+            } else if (preset.value === 'all') {
+
+                from.value = '';
+                to.value = '';
+
+            }
+
+            // Custom leaves manually entered dates untouched.
+            const customWrapper = preset.closest(
+                '.sales-custom-select'
+            );
+
+            const trigger = customWrapper?.querySelector(
+                '.sales-custom-trigger'
+            );
+
+            if (trigger) {
+
+                trigger.querySelector('span').textContent =
+                    preset.options[preset.selectedIndex].textContent.trim();
+
+            }
+
+            const menu = customWrapper?.querySelector(
+                '.sales-custom-menu'
+            );
+
+            if (menu) {
+
+                Array.from(menu.children).forEach(function (item, index) {
+
+                    item.setAttribute(
+                        'aria-selected',
+                        index === preset.selectedIndex ? 'true' : 'false'
+                    );
+
+                });
+
+            }
+
+        });
+
+    }
+
+})();
+</script>
 
 @endsection

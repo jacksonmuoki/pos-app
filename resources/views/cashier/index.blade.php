@@ -1,3 +1,4 @@
+﻿
 @php
 $rcCss = <<<'CSS'
 .rc{background:#fff;color:#000;font-family:"Courier New",ui-monospace,Menlo,Consolas,monospace;font-size:12px;line-height:1.35;width:80mm;max-width:100%;padding:5mm 4mm 4mm;font-weight:600}
@@ -48,7 +49,7 @@ CSS;
 html,body{height:100%}
 body{font-family:Inter,"Segoe UI Variable","Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;background:var(--bg);color:var(--text);font-size:14px;line-height:1.5;letter-spacing:-.005em;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
 a{color:inherit;text-decoration:none}
-button,input{font:inherit;color:inherit;letter-spacing:inherit}
+button,input,select{font:inherit;color:inherit;letter-spacing:inherit}
 button{cursor:pointer}
 button:disabled{cursor:not-allowed}
 :focus-visible{outline:2px solid var(--brand);outline-offset:2px}
@@ -136,7 +137,6 @@ button:disabled{cursor:not-allowed}
 .tile:hover{border-color:var(--brand-l);box-shadow:var(--sh2)}
 .tile:active{transform:scale(.985)}
 .tile:disabled{opacity:.5;transform:none}
-.tile:has(.t-qty){border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)}
 .t-image{height:122px;width:100%;position:relative;overflow:hidden;flex:none;display:flex;align-items:center;justify-content:center;background:#f6f7f9;border-radius:10px;padding:10px}
 .t-image img{width:100%;height:100%;object-fit:contain;object-position:center;display:block;mix-blend-mode:multiply}
 .t-placeholder{width:38px;height:38px;display:grid;place-items:center;border-radius:10px;background:var(--card);border:1px solid var(--line);color:var(--faint)}
@@ -238,12 +238,13 @@ button:disabled{cursor:not-allowed}
 .due{display:flex;justify-content:space-between;align-items:baseline;padding:1rem 1.15rem;border-radius:var(--r);background:var(--soft);border:1px solid var(--line);color:var(--mut)}
 .due strong{font-size:1.7rem;font-weight:700;color:var(--ink);letter-spacing:-.02em}
 .due small{display:block;font-size:.76rem;font-weight:600;color:var(--mut)}
-.segp{display:grid;grid-template-columns:1fr 1fr;gap:.55rem}
-.segp label{position:relative}
+.segp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.55rem}
+.segp label{position:relative;min-width:0}
 .segp input{position:absolute;opacity:0;pointer-events:none}
-.segp span{display:flex;align-items:center;justify-content:center;gap:.45rem;padding:.8rem;border:1.5px solid var(--line);border-radius:var(--r-s);font-weight:650;cursor:pointer;min-height:50px;transition:border-color .12s,background .12s}
+.segp span{display:flex;align-items:center;justify-content:center;gap:.35rem;padding:.8rem .35rem;border:1.5px solid var(--line);border-radius:var(--r-s);font-weight:650;font-size:.9rem;cursor:pointer;min-height:50px;transition:border-color .12s,background .12s}
 .segp input:checked+span{border-color:var(--ink);background:var(--soft);color:var(--ink)}
 .segp input:focus-visible+span{outline:2px solid var(--brand);outline-offset:2px}
+.segp input:disabled+span{opacity:.4;cursor:not-allowed}
 .lbl{font-size:.82rem;font-weight:600;display:block;margin-bottom:.35rem}
 .pay-f .input{font-size:1.1rem;font-weight:600;padding:.72rem .9rem}
 .quick{display:grid;grid-template-columns:repeat(4,1fr);gap:.4rem;margin-top:.55rem}
@@ -254,6 +255,7 @@ button:disabled{cursor:not-allowed}
 .chg.ok strong{color:var(--ok)}
 .chg.short strong{color:var(--red)}
 .hint{font-size:.78rem;color:var(--mut);margin-top:.45rem}
+.credit-note{padding:.7rem .85rem;border:1px solid var(--line);border-radius:var(--r-s);background:var(--soft);font-size:.8rem;color:var(--mut)}
 .check{display:flex;gap:.5rem;align-items:center;font-size:.88rem;color:var(--mut)}
 .check input{width:18px;height:18px;accent-color:var(--ink)}
 .pf{display:grid;grid-template-columns:1fr 2fr;gap:.55rem}
@@ -764,7 +766,11 @@ button:disabled{cursor:not-allowed}
   </div>
 </div>
 
+{{-- Checkout modal: Cash, M-Pesa and Credit --}}
 @if($selIsOpen && $items->isNotEmpty() && $sum['remaining'] > 0 && ! $selPending)
+@php
+    $checkoutCreditCustomers = collect($creditCustomers ?? []);
+@endphp
 <div class="overlay" id="payModal" hidden>
   <div class="dlg" role="dialog" aria-modal="true" aria-label="Take payment">
     <div class="dh">
@@ -786,15 +792,27 @@ button:disabled{cursor:not-allowed}
       </div>
 
       <div class="segp">
-        <label><input type="radio" name="method" value="cash" checked><span>Cash</span></label>
-        <label class="mp"><input type="radio" name="method" value="mpesa"><span>M-Pesa</span></label>
+        <label>
+          <input type="radio" name="method" value="cash" checked>
+          <span>Cash</span>
+        </label>
+        <label class="mp">
+          <input type="radio" name="method" value="mpesa">
+          <span>M-Pesa</span>
+        </label>
+        <label>
+          <input type="radio" name="method" value="credit" {{ $checkoutCreditCustomers->isEmpty() ? 'disabled' : '' }}>
+          <span>Credit</span>
+        </label>
       </div>
 
       <div data-pane="cash">
         <label class="lbl" for="cashTendered">Cash received from customer</label>
         <input class="input" id="cashTendered" name="cash_tendered" type="number" min="0" step="0.01" inputmode="decimal" value="{{ number_format($sum['remaining'], 2, '.', '') }}">
+
         <label class="lbl" for="cashApplied" style="margin-top:.6rem">Apply to this order</label>
         <input class="input" id="cashApplied" name="cash_applied" type="number" min="0" step="0.01" inputmode="decimal" value="{{ number_format($sum['remaining'], 2, '.', '') }}">
+
         <div class="quick">
           @foreach($quick as $amt)
             <button type="button" class="quick-btn" data-amt="{{ number_format($amt, 2, '.', '') }}">
@@ -802,15 +820,46 @@ button:disabled{cursor:not-allowed}
             </button>
           @endforeach
         </div>
-        <div class="chg ok num" id="chgBox"><span id="chgLbl">Change due</span><strong id="chgAmt">{{ $m(0) }}</strong></div>
+
+        <div class="chg ok num" id="chgBox">
+          <span id="chgLbl">Change due</span>
+          <strong id="chgAmt">{{ $m(0) }}</strong>
+        </div>
       </div>
 
       <div data-pane="mpesa" hidden>
         <label class="lbl" for="phone_number">Customer M-Pesa number</label>
         <input class="input" id="phone_number" name="phone_number" type="tel" inputmode="tel" autocomplete="tel" placeholder="0712345678" maxlength="16">
+
         <label class="lbl" for="mpesaAmount" style="margin-top:.6rem">Amount to charge (whole shillings)</label>
         <input class="input" id="mpesaAmount" name="mpesa_amount" type="number" min="1" step="1" inputmode="numeric" value="{{ (int) floor($sum['remaining']) }}">
+
         <p class="hint">The customer gets a prompt on their phone. The order updates when they enter their PIN.</p>
+      </div>
+
+      <div data-pane="credit" hidden>
+        <label class="lbl" for="creditCustomer">Select customer</label>
+        <select class="input" id="creditCustomer" name="customer_id">
+          <option value="">Choose a customer</option>
+          @foreach($checkoutCreditCustomers as $customer)
+            <option value="{{ $customer->id }}">
+              {{ $customer->name }}{{ $customer->phone ? ' · ' . $customer->phone : '' }}
+            </option>
+          @endforeach
+        </select>
+
+        <label class="lbl" for="creditDueDate" style="margin-top:.7rem">Repayment due date (optional)</label>
+        <input class="input" id="creditDueDate" name="due_date" type="date" min="{{ now()->format('Y-m-d') }}">
+
+        <div class="credit-note" style="margin-top:.7rem">
+          The outstanding order balance of
+          <strong>{{ $m($sum['remaining']) }}</strong>
+          will be added to the selected customer's credit account.
+        </div>
+
+        @if($checkoutCreditCustomers->isEmpty())
+          <p class="hint">No active credit customers are available. Set up an active credit account before using this payment method.</p>
+        @endif
       </div>
 
       <div class="pay-err" id="payErr" role="alert" hidden></div>
@@ -883,23 +932,55 @@ button:disabled{cursor:not-allowed}
     if (e.target === m || e.target.closest('[data-close]')) m.hidden = true;
   }));
 
+  /* Checkout: Cash, M-Pesa and Credit */
   const form = $('#payForm');
   if (form) {
     const R   = parseFloat(form.dataset.remaining);
     const CUR = form.dataset.cur;
-    const fmt = n => CUR + ' ' + Number(n).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-    const tend = $('#cashTendered'), appl = $('#cashApplied'), chgBox = $('#chgBox'), chgLbl = $('#chgLbl'), chgAmt = $('#chgAmt');
-    const mAmt = $('#mpesaAmount'), phone = $('#phone_number'), errBox = $('#payErr'), submit = $('#paySubmit');
+
+    const fmt = n => CUR + ' ' + Number(n).toLocaleString(undefined, {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    });
+
+    const tend = $('#cashTendered');
+    const appl = $('#cashApplied');
+    const chgBox = $('#chgBox');
+    const chgLbl = $('#chgLbl');
+    const chgAmt = $('#chgAmt');
+
+    const mAmt = $('#mpesaAmount');
+    const phone = $('#phone_number');
+    const creditCustomer = $('#creditCustomer');
+    const creditDueDate = $('#creditDueDate');
+
+    const errBox = $('#payErr');
+    const submit = $('#paySubmit');
+
     let applTouched = false;
 
-    const method   = () => (form.querySelector('input[name="method"]:checked') || {}).value || 'cash';
-    const showErr  = msg => { errBox.textContent = msg; errBox.hidden = false; };
-    const clearErr = () => { errBox.hidden = true; errBox.textContent = ''; };
+    const method = () =>
+      (form.querySelector('input[name="method"]:checked') || {}).value || 'cash';
+
+    const showErr = msg => {
+      errBox.textContent = msg;
+      errBox.hidden = false;
+    };
+
+    const clearErr = () => {
+      errBox.hidden = true;
+      errBox.textContent = '';
+    };
 
     function cashState() {
       const t = parseFloat(tend.value) || 0;
-      if (!applTouched) appl.value = Math.min(t, R).toFixed(2);
+
+      if (!applTouched) {
+        appl.value = Math.min(t, R).toFixed(2);
+      }
+
       const a = parseFloat(appl.value) || 0;
+
       if (a >= R - 0.005) {
         chgLbl.textContent = 'Change due';
         chgAmt.textContent = fmt(Math.max(0, t - a));
@@ -913,67 +994,172 @@ button:disabled{cursor:not-allowed}
 
     function panes(focus) {
       const m = method();
-      $$('[data-pane]', form).forEach(p => p.hidden = p.dataset.pane !== m);
+
+      $$('[data-pane]', form).forEach(p => {
+        p.hidden = p.dataset.pane !== m;
+      });
+
       clearErr();
-      if (focus) (m === 'cash' ? tend : phone).focus();
+
+      if (focus) {
+        if (m === 'cash') tend.focus();
+        else if (m === 'mpesa') phone.focus();
+        else if (m === 'credit' && creditCustomer) creditCustomer.focus();
+      }
     }
 
-    tend.addEventListener('input', () => { cashState(); clearErr(); });
-    appl.addEventListener('input', () => { applTouched = true; cashState(); clearErr(); });
+    tend.addEventListener('input', () => {
+      cashState();
+      clearErr();
+    });
+
+    appl.addEventListener('input', () => {
+      applTouched = true;
+      cashState();
+      clearErr();
+    });
+
     $$('.quick-btn', form).forEach(b => b.addEventListener('click', () => {
       tend.value = Number(b.dataset.amt).toFixed(2);
       applTouched = false;
       cashState();
       tend.focus();
     }));
-    $$('input[name="method"]', form).forEach(r => r.addEventListener('change', () => panes(true)));
+
+    $$('input[name="method"]', form).forEach(r => {
+      r.addEventListener('change', () => panes(true));
+    });
 
     form.addEventListener('submit', e => {
       clearErr();
+
       const m = method();
+
       if (m === 'cash') {
         const t = parseFloat(tend.value) || 0;
         const a = parseFloat(appl.value) || 0;
-        if (!(a > 0))                       { e.preventDefault(); return showErr('Enter the cash amount.'); }
-        if (a > R + 0.005)                  { e.preventDefault(); return showErr('Cash is more than the balance due.'); }
-        if (t + 0.005 < a)                  { e.preventDefault(); return showErr('Cash received is less than the amount applied.'); }
-        if (a < R - 0.005 && t > a + 0.005) { e.preventDefault(); return showErr('Change is only given when cash covers the full balance.'); }
-        if (!confirm('Record cash of ' + fmt(a) + '?')) { e.preventDefault(); return; }
+
+        if (!(a > 0)) {
+          e.preventDefault();
+          return showErr('Enter the cash amount.');
+        }
+
+        if (a > R + 0.005) {
+          e.preventDefault();
+          return showErr('Cash is more than the balance due.');
+        }
+
+        if (t + 0.005 < a) {
+          e.preventDefault();
+          return showErr('Cash received is less than the amount applied.');
+        }
+
+        if (a < R - 0.005 && t > a + 0.005) {
+          e.preventDefault();
+          return showErr('Change is only given when cash covers the full balance.');
+        }
+
+        if (!confirm('Record cash of ' + fmt(a) + '?')) {
+          e.preventDefault();
+          return;
+        }
+
       } else if (m === 'mpesa') {
         const raw = phone.value.trim();
         const normalized = raw.replace(/[\s\-()+]/g, '');
         const amount = parseFloat(mAmt.value);
-        if (!/^(?:0[17]\d{8}|254[17]\d{8}|[17]\d{8})$/.test(normalized)) { e.preventDefault(); phone.focus(); return showErr('Enter a valid Kenyan M-Pesa number.'); }
-        if (!Number.isInteger(amount) || amount < 1) { e.preventDefault(); mAmt.focus(); return showErr('M-Pesa amounts must be whole shillings.'); }
-        if (amount > R + 0.005) { e.preventDefault(); mAmt.focus(); return showErr('M-Pesa amount is more than the balance due.'); }
-        if (!confirm('Send an M-Pesa prompt to ' + raw + ' for ' + fmt(amount) + '?')) { e.preventDefault(); return; }
+
+        if (!/^(?:0[17]\d{8}|254[17]\d{8}|[17]\d{8})$/.test(normalized)) {
+          e.preventDefault();
+          phone.focus();
+          return showErr('Enter a valid Kenyan M-Pesa number.');
+        }
+
+        if (!Number.isInteger(amount) || amount < 1) {
+          e.preventDefault();
+          mAmt.focus();
+          return showErr('M-Pesa amounts must be whole shillings.');
+        }
+
+        if (amount > R + 0.005) {
+          e.preventDefault();
+          mAmt.focus();
+          return showErr('M-Pesa amount is more than the balance due.');
+        }
+
+        if (!confirm('Send an M-Pesa prompt to ' + raw + ' for ' + fmt(amount) + '?')) {
+          e.preventDefault();
+          return;
+        }
+
+      } else if (m === 'credit') {
+        if (!creditCustomer || !creditCustomer.value) {
+          e.preventDefault();
+          if (creditCustomer) creditCustomer.focus();
+          return showErr('Select a customer for this credit sale.');
+        }
+
+        if (creditDueDate && creditDueDate.value) {
+          const selectedDate = new Date(creditDueDate.value + 'T00:00:00');
+          const today = new Date();
+          today.setHours(0, 0, 0, 0);
+
+          if (selectedDate < today) {
+            e.preventDefault();
+            creditDueDate.focus();
+            return showErr('The repayment due date cannot be in the past.');
+          }
+        }
+
+        if (!confirm(
+          'Charge ' + fmt(R) +
+          ' to the selected customer’s credit account?'
+        )) {
+          e.preventDefault();
+          return;
+        }
+
       } else {
-        e.preventDefault(); return showErr('Choose cash or M-Pesa.');
+        e.preventDefault();
+        return showErr('Choose a valid payment method.');
       }
+
       submit.disabled = true;
+      submit.textContent = 'Processing...';
     });
 
-    panes(false); cashState();
+    panes(false);
+    cashState();
   }
 
-  $$('form[data-confirm]').forEach(f => f.addEventListener('submit', e => { if (!confirm(f.dataset.confirm)) e.preventDefault(); }));
+  $$('form[data-confirm]').forEach(f => f.addEventListener('submit', e => {
+    if (!confirm(f.dataset.confirm)) e.preventDefault();
+  }));
 
   const C39 = {'0':'nnnwwnwnn','1':'wnnwnnnnw','2':'nnwwnnnnw','3':'wnwwnnnnn','4':'nnnwwnnnw','5':'wnnwwnnnn','6':'nnwwwnnnn','7':'nnnwnnwnw','8':'wnnwnnwnn','9':'nnwwnnwnn','A':'wnnnnwnnw','B':'nnwnnwnnw','C':'wnwnnwnnn','D':'nnnnwwnnw','E':'wnnnwwnnn','F':'nnwnwwnnn','G':'nnnnnwwnw','H':'wnnnnwwnn','I':'nnwnnwwnn','J':'nnnnwwwnn','K':'wnnnnnnww','L':'nnwnnnnww','M':'wnwnnnnwn','N':'nnnnwnnww','O':'wnnnwnnwn','P':'nnwnwnnwn','Q':'nnnnnnwww','R':'wnnnnnwwn','S':'nnwnnnwwn','T':'nnnnwnwwn','U':'wwnnnnnnw','V':'nwwnnnnnw','W':'wwwnnnnnn','X':'nwnnwnnnw','Y':'wwnnwnnnn','Z':'nwwnwnnnn','-':'nwnnnnwnw','*':'nwnnwnwnn'};
   function code39(txt) {
     let x = 0, r = '';
     for (const ch of '*' + txt.toUpperCase() + '*') {
       const p = C39[ch]; if (!p) continue;
-      for (let i = 0; i < 9; i++) { const w = p[i] === 'w' ? 3 : 1; if (i % 2 === 0) r += '<rect x="' + x + '" y="0" width="' + w + '" height="40"/>'; x += w; }
+      for (let i = 0; i < 9; i++) {
+        const w = p[i] === 'w' ? 3 : 1;
+        if (i % 2 === 0) r += '<rect x="' + x + '" y="0" width="' + w + '" height="40"/>';
+        x += w;
+      }
       x += 1;
     }
     return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + x + ' 40" preserveAspectRatio="none" fill="#000">' + r + '</svg>';
   }
-  $$('[data-bc]').forEach(el => { try { el.insertAdjacentHTML('afterbegin', code39(el.dataset.bc)); } catch (e) {} });
+  $$('[data-bc]').forEach(el => {
+    try { el.insertAdjacentHTML('afterbegin', code39(el.dataset.bc)); } catch (e) {}
+  });
 
   $$('[data-qr]').forEach(el => {
     try {
       if (typeof qrcode !== 'function') { el.hidden = true; return; }
-      const q = qrcode(0, 'M'); q.addData(el.dataset.qr); q.make();
+      const q = qrcode(0, 'M');
+      q.addData(el.dataset.qr);
+      q.make();
       el.innerHTML = q.createSvgTag({ cellSize: 3, margin: 0 });
     } catch (e) { el.hidden = true; }
   });
@@ -981,9 +1167,11 @@ button:disabled{cursor:not-allowed}
   /* Print: a hidden frame holds only the receipt */
   const RC_CSS = @json($rcCss);
   const PAPER  = @json($paper);
+
   function doPrint() {
     const src = $('#rcPaper');
     if (!src) return;
+
     const old = $('#printFrame');
     if (old) old.remove();
 
@@ -1003,11 +1191,13 @@ button:disabled{cursor:not-allowed}
     d.close();
 
     let returned = false;
+
     function returnToCashier() {
       if (returned) return;
       returned = true;
       window.location.replace(@json(route('cashier.index')));
     }
+
     f.contentWindow.onafterprint = returnToCashier;
 
     setTimeout(() => {
@@ -1016,10 +1206,16 @@ button:disabled{cursor:not-allowed}
         f.contentWindow.print();
         f.contentWindow.addEventListener('afterprint', returnToCashier, { once: true });
       } catch (e) {
-        try { window.focus(); window.print(); } catch (err) { console.error('Receipt printing failed:', err); }
+        try {
+          window.focus();
+          window.print();
+        } catch (err) {
+          console.error('Receipt printing failed:', err);
+        }
       }
     }, 250);
   }
+
   const printBtn = $('#printBtn');
   if (printBtn) printBtn.addEventListener('click', doPrint);
   if (AUTO_PRINT && HAS_RECEIPT) window.addEventListener('load', () => setTimeout(doPrint, 400));
@@ -1035,23 +1231,50 @@ button:disabled{cursor:not-allowed}
   document.addEventListener('keydown', e => {
     const key = e.key.toLowerCase();
     const typing = /INPUT|TEXTAREA|SELECT/.test((document.activeElement || {}).tagName || '');
-    const focusSearch = () => { if (search) { search.focus(); search.select(); } };
+
+    const focusSearch = () => {
+      if (search) {
+        search.focus();
+        search.select();
+      }
+    };
+
     const submitAction = action => {
       const field = document.querySelector('form input[name="action"][value="' + action + '"]');
       if (field && field.form) field.form.requestSubmit();
     };
+
     const selectPayment = value => {
       if (!pay || pay.hidden) return;
       const radio = $('#payForm input[name="method"][value="' + value + '"]');
-      if (radio) { radio.checked = true; radio.dispatchEvent(new Event('change', { bubbles: true })); }
+      if (radio && !radio.disabled) {
+        radio.checked = true;
+        radio.dispatchEvent(new Event('change', { bubbles: true }));
+      }
     };
-    const submitPay = () => { const pf = $('#payForm'); if (pf) pf.requestSubmit(); };
+
+    const submitPay = () => {
+      const pf = $('#payForm');
+      if (pf) pf.requestSubmit();
+    };
 
     if (e.key === 'Escape') {
-      if (pay && !pay.hidden) { e.preventDefault(); hidePay(); return; }
-      if (sales && !sales.hidden) { e.preventDefault(); hideSales(); return; }
+      if (pay && !pay.hidden) {
+        e.preventDefault();
+        hidePay();
+        return;
+      }
+      if (sales && !sales.hidden) {
+        e.preventDefault();
+        hideSales();
+        return;
+      }
       const rc = $('#rcStage');
-      if (rc) { e.preventDefault(); location.href = rc.dataset.close; return; }
+      if (rc) {
+        e.preventDefault();
+        location.href = rc.dataset.close;
+        return;
+      }
       document.body.classList.remove('sheet');
       return;
     }
@@ -1070,6 +1293,7 @@ button:disabled{cursor:not-allowed}
         'Ctrl + P - Print receipt\n' +
         'Ctrl + Shift + C - Select Cash\n' +
         'Ctrl + Shift + M - Select M-Pesa\n' +
+        'Ctrl + Shift + R - Select Credit\n' +
         'Ctrl + / - Show shortcuts\n' +
         'Esc - Close active modal'
       );
@@ -1077,22 +1301,59 @@ button:disabled{cursor:not-allowed}
     }
 
     if (e.ctrlKey && e.shiftKey && !e.altKey) {
-      if (key === 'c') { e.preventDefault(); selectPayment('cash'); }
-      else if (key === 'm') { e.preventDefault(); selectPayment('mpesa'); }
+      if (key === 'c') {
+        e.preventDefault();
+        selectPayment('cash');
+      } else if (key === 'm') {
+        e.preventDefault();
+        selectPayment('mpesa');
+      } else if (key === 'r') {
+        e.preventDefault();
+        selectPayment('credit');
+      }
       return;
     }
 
-    if (e.ctrlKey && !e.shiftKey && !e.altKey && key === 'n') { e.preventDefault(); submitAction('new'); return; }
-    if (e.ctrlKey && !e.shiftKey && !e.altKey && key === 'p') { if (HAS_RECEIPT) { e.preventDefault(); doPrint(); } return; }
-    if (e.ctrlKey && !e.shiftKey && !e.altKey && key === 'enter') { if (pay && !pay.hidden) { e.preventDefault(); submitPay(); } return; }
+    if (e.ctrlKey && !e.shiftKey && !e.altKey && key === 'n') {
+      e.preventDefault();
+      submitAction('new');
+      return;
+    }
+
+    if (e.ctrlKey && !e.shiftKey && !e.altKey && key === 'p') {
+      if (HAS_RECEIPT) {
+        e.preventDefault();
+        doPrint();
+      }
+      return;
+    }
+
+    if (e.ctrlKey && !e.shiftKey && !e.altKey && key === 'enter') {
+      if (pay && !pay.hidden) {
+        e.preventDefault();
+        submitPay();
+      }
+      return;
+    }
 
     if (typing || e.ctrlKey || e.metaKey || e.altKey) return;
 
-    if (e.key === 'F2' || e.key === 'F3') { e.preventDefault(); focusSearch(); }
-    else if (e.key === 'F4') { e.preventDefault(); submitAction('hold'); }
-    else if (e.key === 'F5') { e.preventDefault(); showSales(); }
-    else if (e.key === 'F8') { e.preventDefault(); if (openPay && !openPay.disabled) showPay(); }
-    else if (e.key === 'F9') { e.preventDefault(); if (pay && !pay.hidden) submitPay(); }
+    if (e.key === 'F2' || e.key === 'F3') {
+      e.preventDefault();
+      focusSearch();
+    } else if (e.key === 'F4') {
+      e.preventDefault();
+      submitAction('hold');
+    } else if (e.key === 'F5') {
+      e.preventDefault();
+      showSales();
+    } else if (e.key === 'F8') {
+      e.preventDefault();
+      if (openPay && !openPay.disabled) showPay();
+    } else if (e.key === 'F9') {
+      e.preventDefault();
+      if (pay && !pay.hidden) submitPay();
+    }
   });
 })();
 </script>
@@ -1103,17 +1364,22 @@ button:disabled{cursor:not-allowed}
   const orderId  = {{ (int) $selectedId }};
   const maxTries = 100;
   let tries = 0;
+
   const timer = setInterval(async () => {
     tries++;
+
     try {
       const r = await fetch('{{ route('cashier.payment-status') }}?order=' + orderId + '&_=' + Date.now(), {
         credentials: 'same-origin',
         cache: 'no-store',
         headers: { Accept: 'application/json', 'ngrok-skip-browser-warning': '1' }
       });
+
       const type = r.headers.get('content-type') || '';
+
       if (r.ok && type.includes('application/json')) {
         const s = await r.json();
+
         if (s.done) {
           clearInterval(timer);
           location.replace('{{ route('cashier.index') }}?order=' + orderId + (s.order_status === 'paid' ? '&receipt=' + orderId : ''));
@@ -1121,6 +1387,7 @@ button:disabled{cursor:not-allowed}
         }
       }
     } catch (e) {}
+
     if (tries >= maxTries) {
       clearInterval(timer);
       const box = document.getElementById('payWait');
@@ -1130,5 +1397,6 @@ button:disabled{cursor:not-allowed}
 })();
 </script>
 @endif
+
 </body>
 </html>
