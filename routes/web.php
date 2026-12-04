@@ -11,12 +11,8 @@ use App\Http\Controllers\SuperAdmin\CompanySettingsController;
 use App\Http\Controllers\SuperAdmin\DashboardController;
 use App\Http\Controllers\SuperAdmin\LoginController;
 use App\Http\Controllers\SuperAdmin\ProfileController;
-
 use App\Http\Controllers\SuperAdmin\SettingsController;
 use App\Http\Controllers\SuperAdmin\IntegrationController;
-use App\Http\Controllers\SuperAdmin\WebhookController;
-use App\Http\Controllers\SuperAdmin\HealthController;
-use App\Http\Controllers\SuperAdmin\BackupController;
 
 // New Super Admin modules
 use App\Http\Controllers\SuperAdmin\SubscriptionController;
@@ -66,39 +62,16 @@ Route::prefix('super')
         });
 
 
-            // =================================================
-            // SUBSCRIPTIONS
-            // =================================================
-
-            Route::prefix('subscriptions')
-                ->name('subscriptions.')
-                ->controller(SubscriptionController::class)
-                ->group(function () {
-
-                    Route::get('/', 'index')->name('index');
-
-                    Route::get('/create', 'create')->name('create');
-
-                    Route::post('/', 'store')->name('store');
-
-                    Route::get('/{subscription}', 'show')
-                        ->whereNumber('subscription')
-                        ->name('show');
-
-                    Route::post('/{subscription}/cancel', 'cancel')
-                        ->whereNumber('subscription')
-                        ->name('cancel');
-                });
-
-
-
         // -------------------------------------------------
         // AUTHENTICATED SUPER ADMIN ROUTES
         // -------------------------------------------------
 
         Route::middleware(SuperAuthenticate::class)->group(function () {
 
-            // Dashboard
+            // =================================================
+            // DASHBOARD
+            // =================================================
+
             Route::get('/', [DashboardController::class, 'index'])
                 ->name('dashboard');
 
@@ -113,9 +86,9 @@ Route::prefix('super')
                 ->name('migrate-all');
 
 
-            // -------------------------------------------------
+            // =================================================
             // PROFILE
-            // -------------------------------------------------
+            // =================================================
 
             Route::get('profile', [ProfileController::class, 'edit'])
                 ->name('profile.edit');
@@ -124,17 +97,17 @@ Route::prefix('super')
                 ->name('profile.update');
 
 
-            // -------------------------------------------------
+            // =================================================
             // ACTIVITY LOGS
-            // -------------------------------------------------
+            // =================================================
 
             Route::get('activity', [ActivityController::class, 'index'])
                 ->name('activity');
 
 
-            // -------------------------------------------------
+            // =================================================
             // ADMIN MANAGEMENT
-            // -------------------------------------------------
+            // =================================================
 
             Route::get('admins', [AdminController::class, 'index'])
                 ->name('admins.index');
@@ -147,9 +120,9 @@ Route::prefix('super')
                 ->name('admins.destroy');
 
 
-            // -------------------------------------------------
+            // =================================================
             // COMPANY MANAGEMENT
-            // -------------------------------------------------
+            // =================================================
 
             Route::get('companies', [CompanyController::class, 'index'])
                 ->name('companies.index');
@@ -161,6 +134,7 @@ Route::prefix('super')
                 ->name('companies.store');
 
 
+            // Company details and management
             Route::prefix('companies/{id}')
                 ->where(['id' => '[a-z0-9]+'])
                 ->group(function () {
@@ -209,152 +183,175 @@ Route::prefix('super')
 
 
             // =================================================
+            // COMPANY SETTINGS
+            // =================================================
+
+            Route::get('companies/{company}/settings', [
+                CompanySettingsController::class,
+                'edit',
+            ])->name('company-settings.edit');
+
+            Route::put('companies/{company}/settings', [
+                CompanySettingsController::class,
+                'update',
+            ])->name('company-settings.update');
+
+
+            // =================================================
             // PLANS & PRICING
             // =================================================
 
-            Route::prefix('plans')->name('plans.')->group(function () {
+            Route::prefix('plans')
+                ->name('plans.')
+                ->group(function () {
 
-                Route::get('/', [PlanController::class, 'index'])
-                    ->name('index');
+                    Route::get('/', [PlanController::class, 'index'])
+                        ->name('index');
 
-                Route::get('create', [PlanController::class, 'create'])
-                    ->name('create');
+                    Route::get('create', [PlanController::class, 'create'])
+                        ->name('create');
 
-                Route::post('/', [PlanController::class, 'store'])
-                    ->name('store');
+                    Route::post('/', [PlanController::class, 'store'])
+                        ->name('store');
 
-                Route::get('{plan}/edit', [PlanController::class, 'edit'])
-                    ->name('edit');
+                    Route::get('{plan}/edit', [PlanController::class, 'edit'])
+                        ->name('edit');
 
-                Route::put('{plan}', [PlanController::class, 'update'])
-                    ->name('update');
+                    Route::put('{plan}', [PlanController::class, 'update'])
+                        ->name('update');
 
-                Route::patch('{plan}/toggle', [PlanController::class, 'toggle'])
-                    ->name('toggle');
+                    Route::patch('{plan}/toggle', [PlanController::class, 'toggle'])
+                        ->name('toggle');
 
-                Route::delete('{plan}', [PlanController::class, 'destroy'])
-                    ->name('destroy');
+                    Route::delete('{plan}', [PlanController::class, 'destroy'])
+                        ->name('destroy');
 
-            });
+                });
 
 
             // =================================================
             // SUBSCRIPTIONS
             // =================================================
 
-            Route::prefix('subscriptions')->name('subscriptions.')->group(function () {
+            Route::prefix('subscriptions')
+                ->name('subscriptions.')
+                ->group(function () {
 
-                Route::get('/', [SubscriptionController::class, 'index'])
-                    ->name('index');
+                    Route::get('/', [SubscriptionController::class, 'index'])
+                        ->name('index');
 
-                Route::get('create', [SubscriptionController::class, 'create'])
-                    ->name('create');
+                    Route::get('create', [SubscriptionController::class, 'create'])
+                        ->name('create');
 
-                Route::post('/', [SubscriptionController::class, 'store'])
-                    ->name('store');
+                    Route::post('/', [SubscriptionController::class, 'store'])
+                        ->name('store');
 
-                Route::get('{subscription}', [SubscriptionController::class, 'show'])
-                    ->name('show');
+                    Route::get('{subscription}', [SubscriptionController::class, 'show'])
+                        ->name('show');
 
-                Route::get('{subscription}/edit', [SubscriptionController::class, 'edit'])
-                    ->name('edit');
+                    Route::get('{subscription}/edit', [SubscriptionController::class, 'edit'])
+                        ->name('edit');
 
-                Route::put('{subscription}', [SubscriptionController::class, 'update'])
-                    ->name('update');
+                    Route::put('{subscription}', [SubscriptionController::class, 'update'])
+                        ->name('update');
 
-                Route::post('{subscription}/renew', [SubscriptionController::class, 'renew'])
-                    ->name('renew');
+                    Route::post('{subscription}/renew', [SubscriptionController::class, 'renew'])
+                        ->name('renew');
 
-                Route::post('{subscription}/cancel', [SubscriptionController::class, 'cancel'])
-                    ->name('cancel');
+                    Route::post('{subscription}/cancel', [SubscriptionController::class, 'cancel'])
+                        ->name('cancel');
 
-                Route::post('{subscription}/activate', [SubscriptionController::class, 'activate'])
-                    ->name('activate');
+                    Route::post('{subscription}/activate', [SubscriptionController::class, 'activate'])
+                        ->name('activate');
 
-            });
+                });
 
 
             // =================================================
             // TRANSACTIONS
             // =================================================
 
-            Route::prefix('transactions')->name('transactions.')->group(function () {
+            Route::prefix('transactions')
+                ->name('transactions.')
+                ->group(function () {
 
-                Route::get('/', [TransactionController::class, 'index'])
-                    ->name('index');
+                    Route::get('/', [TransactionController::class, 'index'])
+                        ->name('index');
 
-                // Keep export before the dynamic transaction route
-                Route::get('export', [TransactionController::class, 'export'])
-                    ->name('export');
+                    Route::get('export', [TransactionController::class, 'export'])
+                        ->name('export');
 
-                Route::get('{transaction}', [TransactionController::class, 'show'])
-                    ->name('show');
+                    Route::get('{transaction}', [TransactionController::class, 'show'])
+                        ->name('show');
 
-                Route::get('{transaction}/receipt', [TransactionController::class, 'receipt'])
-                    ->name('receipt');
+                    Route::get('{transaction}/receipt', [TransactionController::class, 'receipt'])
+                        ->name('receipt');
 
-            });
+                });
 
 
             // =================================================
             // INVOICES & BILLING
             // =================================================
 
-            Route::prefix('invoices')->name('invoices.')->group(function () {
+            Route::prefix('invoices')
+                ->name('invoices.')
+                ->group(function () {
 
-                Route::get('/', [InvoiceController::class, 'index'])
-                    ->name('index');
+                    Route::get('/', [InvoiceController::class, 'index'])
+                        ->name('index');
 
-                // Keep create before the dynamic invoice route
-                Route::get('create', [InvoiceController::class, 'create'])
-                    ->name('create');
+                    Route::get('create', [InvoiceController::class, 'create'])
+                        ->name('create');
 
-                Route::post('/', [InvoiceController::class, 'store'])
-                    ->name('store');
+                    Route::post('/', [InvoiceController::class, 'store'])
+                        ->name('store');
 
-                Route::get('{invoice}', [InvoiceController::class, 'show'])
-                    ->name('show');
+                    Route::get('{invoice}', [InvoiceController::class, 'show'])
+                        ->name('show');
 
-                Route::get('{invoice}/download', [InvoiceController::class, 'download'])
-                    ->name('download');
+                    Route::get('{invoice}/download', [InvoiceController::class, 'download'])
+                        ->name('download');
 
-                Route::get('{invoice}/print', [InvoiceController::class, 'print'])
-                    ->name('print');
+                    Route::get('{invoice}/print', [InvoiceController::class, 'print'])
+                        ->name('print');
 
-                Route::post('{invoice}/mark-paid', [InvoiceController::class, 'markPaid'])
-                    ->name('mark-paid');
+                    Route::post('{invoice}/mark-paid', [InvoiceController::class, 'markPaid'])
+                        ->name('mark-paid');
 
-                Route::post('{invoice}/cancel', [InvoiceController::class, 'cancel'])
-                    ->name('cancel');
+                    Route::post('{invoice}/cancel', [InvoiceController::class, 'cancel'])
+                        ->name('cancel');
 
-            });
+                });
 
 
             // =================================================
             // REPORTS
             // =================================================
 
-            Route::prefix('reports')->name('reports.')->group(function () {
+            Route::prefix('reports')
+                ->name('reports.')
+                ->group(function () {
 
-                Route::get('/', [ReportController::class, 'index'])
-                    ->name('index');
+                    Route::get('/', [ReportController::class, 'index'])
+                        ->name('index');
 
-                Route::get('revenue', [ReportController::class, 'revenue'])
-                    ->name('revenue');
+                    Route::get('revenue', [ReportController::class, 'revenue'])
+                        ->name('revenue');
 
-                Route::get('subscriptions', [ReportController::class, 'subscriptions'])
-                    ->name('subscriptions');
+                    Route::get('subscriptions', [ReportController::class, 'subscriptions'])
+                        ->name('subscriptions');
 
-                Route::get('companies', [ReportController::class, 'companies'])
-                    ->name('companies');
+                    Route::get('companies', [ReportController::class, 'companies'])
+                        ->name('companies');
 
-                Route::get('transactions', [ReportController::class, 'transactions'])
-                    ->name('transactions');
+                    Route::get('transactions', [ReportController::class, 'transactions'])
+                        ->name('transactions');
 
-                Route::get('export', [ReportController::class, 'export'])
-                    ->name('export');
+                    Route::get('export', [ReportController::class, 'export'])
+                        ->name('export');
 
-            });
+                });
 
 
             // =================================================
@@ -369,12 +366,18 @@ Route::prefix('super')
 
 
             // =================================================
-            // EXISTING COMPANY SETTINGS, INTEGRATIONS,
-            // WEBHOOKS, HEALTH AND BACKUPS
+            // INTEGRATIONS
             // =================================================
 
-            // Keep your existing routes for these modules here.
-            // They were not included in the supplied web.php snippet.
+            Route::get('integrations', [
+                IntegrationController::class,
+                'index',
+            ])->name('integrations');
+
+            Route::put('integrations/{provider}', [
+                IntegrationController::class,
+                'update',
+            ])->name('integrations.update');
 
         });
 
