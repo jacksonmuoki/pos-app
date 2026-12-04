@@ -3,34 +3,37 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <meta name="theme-color" content="#0f172a">
+    <meta name="theme-color" content="#f4f4f5">
     <title>{{ ucfirst(tenant('id')) }} POS — Staff Login</title>
 
     <style>
         :root {
-            --ink-900: #0f172a;
-            --ink-800: #1e293b;
-            --ink-700: #334155;
-            --ink-600: #475569;
-            --ink-500: #64748b;
-            --ink-400: #94a3b8;
-            --ink-300: #cbd5e1;
-            --ink-200: #e2e8f0;
-            --ink-100: #f1f5f9;
-            --ink-50:  #f8fafc;
+            /* Neutral scale */
+            --n-900: #18181b;
+            --n-700: #3f3f46;
+            --n-600: #52525b;
+            --n-500: #71717a;
+            --n-400: #a1a1aa;
+            --n-300: #d4d4d8;
+            --n-200: #e4e4e7;
+            --n-100: #f4f4f5;
+            --n-50:  #fafafa;
 
-            --accent-700: #047857;
-            --accent-600: #059669;
-            --accent-500: #10b981;
-            --accent-50:  #ecfdf5;
-
-            --danger-700: #b91c1c;
-            --danger-600: #dc2626;
-            --danger-50:  #fef2f2;
-            --danger-200: #fecaca;
+            /* Error (functional only) */
+            --red-700: #b91c1c;
+            --red-600: #dc2626;
+            --red-200: #fecaca;
+            --red-50:  #fef2f2;
 
             --radius: 10px;
-            --shadow-btn: 0 1px 2px rgba(15,23,42,.05), 0 2px 6px -2px rgba(4,120,87,.35);
+            --ring: rgba(24, 24, 27, .12);
+
+            /* Sizing (overridden per breakpoint) */
+            --pin-h:   58px;
+            --key-h:   60px;
+            --btn-h:   52px;
+            --dot:     12px;
+            --dot-gap: 14px;
 
             --safe-top:    env(safe-area-inset-top, 0px);
             --safe-bottom: env(safe-area-inset-bottom, 0px);
@@ -41,314 +44,378 @@
         *, *::before, *::after { box-sizing: border-box; }
 
         html {
+            height: 100%;
             -webkit-text-size-adjust: 100%;
             text-size-adjust: 100%;
-            height: 100%;
         }
 
         body {
             margin: 0;
+            min-height: 100%;
             font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-            color: var(--ink-900);
-            background: var(--ink-50);
+            color: var(--n-900);
+            background: var(--n-100);
             -webkit-font-smoothing: antialiased;
             -moz-osx-font-smoothing: grayscale;
             -webkit-tap-highlight-color: transparent;
         }
 
-        /* ============================================================
-           FULL-PAGE SHELL
-           ============================================================ */
-        .pos-shell {
-            min-height: 100dvh;
-            display: grid;
-            grid-template-columns: 1fr;
-            grid-template-rows: auto 1fr;
-            padding-top: var(--safe-top);
-            padding-bottom: var(--safe-bottom);
-            padding-left: var(--safe-left);
-            padding-right: var(--safe-right);
-        }
-
-        /* ---------- Left brand panel (desktop/tablet only) ---------- */
-        .brand-panel {
-            display: none;
-            position: relative;
-            overflow: hidden;
-            background: var(--ink-900);
-            color: #f1f5f9;
-            padding: clamp(32px, 4vw, 64px);
-            flex-direction: column;
-            justify-content: space-between;
-            gap: 32px;
-        }
-
-        .brand-panel::after {
-            content: "";
+        .sr-only {
             position: absolute;
-            inset: 0;
-            background:
-                radial-gradient(900px 500px at 100% 0%, rgba(5,150,105,.18), transparent 60%),
-                radial-gradient(700px 400px at 0% 100%, rgba(16,185,129,.10), transparent 60%);
-            pointer-events: none;
+            width: 1px;
+            height: 1px;
+            margin: -1px;
+            padding: 0;
+            overflow: hidden;
+            clip: rect(0, 0, 0, 0);
+            white-space: nowrap;
+            border: 0;
         }
 
-        .brand-top,
-        .brand-mid,
-        .brand-bottom {
-            position: relative;
-            z-index: 1;
+        /* ============================================================
+           SHELL
+           ============================================================ */
+        .shell {
+            min-height: 100dvh;
+            display: block;
         }
 
-        .brand-logo {
+        /* ============================================================
+           IMAGE PANEL (large screens only)
+           Put your photo at: public/images/login-bg.jpg
+           If the file is missing, the dark neutral fallback shows.
+           ============================================================ */
+        .visual {
+    display: none;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 32px;
+    color: #ffffff;
+    background:
+        linear-gradient(
+            180deg,
+            rgba(9, 9, 11, .50) 0%,
+            rgba(9, 9, 11, .30) 40%,
+            rgba(9, 9, 11, .80) 100%
+        ),
+        url('https://images.unsplash.com/photo-1514933651103-005eec06c04b?auto=format&fit=crop&w=1600&q=85')
+        center / cover no-repeat,
+        #18181b;
+}
+
+        .visual-brand {
             display: inline-flex;
             align-items: center;
             gap: 12px;
-            font-size: 16px;
+            font-size: 17px;
             font-weight: 600;
             letter-spacing: -.01em;
-            color: #ffffff;
         }
 
-        .brand-logo-mark {
+        .visual-mark {
             width: 40px;
             height: 40px;
             display: grid;
             place-items: center;
-            border-radius: 9px;
-            background: var(--accent-600);
-            font-size: 17px;
-            font-weight: 800;
-            color: #ffffff;
             flex-shrink: 0;
-        }
-
-        .brand-mid {
-            max-width: 460px;
-        }
-
-        .brand-mid h2 {
-            margin: 0 0 16px;
-            font-size: clamp(26px, 2.8vw, 40px);
-            line-height: 1.15;
+            border-radius: 10px;
+            background: #ffffff;
+            color: var(--n-900);
+            font-size: 18px;
             font-weight: 700;
-            letter-spacing: -.03em;
-            color: #ffffff;
         }
 
-        .brand-mid p {
-            margin: 0;
-            font-size: clamp(14px, 1.1vw, 15px);
-            line-height: 1.6;
-            color: rgba(226,232,240,.65);
-        }
-
-        .brand-features {
-            display: flex;
-            flex-direction: column;
-            gap: 14px;
-            margin-top: clamp(24px, 3vw, 36px);
-        }
-
-        .brand-feature {
-            display: flex;
-            align-items: flex-start;
-            gap: 12px;
-            font-size: clamp(13px, 1vw, 14px);
-            line-height: 1.5;
-            color: rgba(226,232,240,.75);
-        }
-
-        .brand-feature svg {
-            flex-shrink: 0;
-            width: 18px;
-            height: 18px;
-            margin-top: 1px;
-            color: var(--accent-500);
-        }
-
-        .brand-bottom {
+        .visual-footer {
             font-size: 12px;
-            color: rgba(226,232,240,.40);
+            color: rgba(255, 255, 255, .70);
         }
 
         /* ============================================================
-           RIGHT LOGIN PANEL — full height, centered content
+           FORM SIDE
            ============================================================ */
-        .login-panel {
+        .page {
+            min-height: 100dvh;
             display: flex;
+            flex-direction: column;
             align-items: center;
             justify-content: center;
-            padding: clamp(24px, 4vw, 48px) clamp(20px, 4vw, 48px);
-            background: #ffffff;
-            min-height: 100%;
+            gap: 24px;
+            padding:
+                calc(24px + var(--safe-top))
+                calc(16px + var(--safe-right))
+                calc(24px + var(--safe-bottom))
+                calc(16px + var(--safe-left));
         }
 
-        .login-form-wrap {
+        .card {
             width: 100%;
             max-width: 400px;
+            padding: clamp(28px, 5vw, 40px);
+            background: #ffffff;
+            border: 1px solid var(--n-200);
+            border-radius: 14px;
+            box-shadow: 0 1px 2px rgba(9, 9, 11, .04), 0 12px 32px -16px rgba(9, 9, 11, .14);
             text-align: center;
         }
 
-        /* ---------- Mobile brand bar (top of login panel) ---------- */
-        .mobile-brand {
+        /* ---------- Brand (small screens) ---------- */
+        .brand {
             display: flex;
+            flex-direction: column;
             align-items: center;
-            justify-content: center;
-            gap: 10px;
-            margin-bottom: clamp(28px, 5vw, 40px);
+            gap: 12px;
+            margin-bottom: 24px;
         }
 
-        .mobile-brand .brand-logo-mark {
-            width: 44px;
-            height: 44px;
-            border-radius: 10px;
-            font-size: 18px;
-        }
-
-        .mobile-brand-text {
-            font-size: 16px;
-            font-weight: 600;
-            color: var(--ink-800);
-            letter-spacing: -.01em;
-        }
-
-        /* ---------- Headings (centered) ---------- */
-        .login-heading {
-            margin: 0 0 8px;
-            font-size: clamp(22px, 3vw, 28px);
+        .brand-mark {
+            width: 48px;
+            height: 48px;
+            display: grid;
+            place-items: center;
+            border-radius: 12px;
+            background: var(--n-900);
+            color: #ffffff;
+            font-size: 20px;
             font-weight: 700;
-            letter-spacing: -.025em;
-            color: var(--ink-900);
-            text-align: center;
         }
 
-        .login-subheading {
-            margin: 0 auto clamp(28px, 4vw, 36px);
-            max-width: 320px;
-            font-size: clamp(13px, 1.4vw, 15px);
-            line-height: 1.55;
-            color: var(--ink-500);
-            text-align: center;
+        .brand-name {
+            max-width: 100%;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            font-size: 15px;
+            font-weight: 600;
+            letter-spacing: -.005em;
+            color: var(--n-600);
         }
 
-        /* ---------- Error (centered) ---------- */
+        /* ---------- Heading ---------- */
+        .heading {
+            margin: 0 0 6px;
+            font-size: 24px;
+            line-height: 1.25;
+            font-weight: 700;
+            letter-spacing: -.02em;
+            color: var(--n-900);
+        }
+
+        .subheading {
+            margin: 0 0 28px;
+            font-size: 14px;
+            line-height: 1.5;
+            color: var(--n-500);
+        }
+
+        /* ---------- Error ---------- */
         .error {
             display: flex;
             align-items: center;
             justify-content: center;
             gap: 8px;
-            margin-bottom: 20px;
-            padding: 12px 14px;
-            border: 1px solid var(--danger-200);
+            margin-bottom: 18px;
+            padding: 11px 14px;
+            border: 1px solid var(--red-200);
             border-radius: var(--radius);
-            background: var(--danger-50);
-            color: var(--danger-700);
-            font-size: 13px;
+            background: var(--red-50);
+            color: var(--red-700);
+            font-size: 14px;
             line-height: 1.45;
             text-align: center;
         }
 
         .error svg {
+            width: 16px;
+            height: 16px;
             flex-shrink: 0;
-            width: 15px;
-            height: 15px;
-            color: var(--danger-600);
+            color: var(--red-600);
         }
 
-        /* ---------- Form ---------- */
-        .field {
-            margin-bottom: 20px;
-        }
+        /* ---------- Form layout ---------- */
+        .form-main   { margin-bottom: 18px; }
+        .form-submit { margin: 0; }
 
         .field-label {
             display: block;
             margin-bottom: 10px;
             font-size: 13px;
             font-weight: 600;
-            color: var(--ink-700);
+            color: var(--n-700);
             text-align: center;
         }
 
-        .pin-input {
-            width: 100%;
-            height: clamp(58px, 7vw, 64px);
+        /* ---------- PIN display (dots) ---------- */
+        .pin-display {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: var(--pin-h);
             padding: 0 16px;
-            border: 1.5px solid var(--ink-300);
+            border: 1px solid var(--n-300);
             border-radius: var(--radius);
-            outline: none;
-            background: var(--ink-50);
-            color: var(--ink-900);
-            font-size: clamp(22px, 3vw, 26px);
-            font-weight: 600;
-            letter-spacing: 0.5em;
-            text-align: center;
-            text-indent: 0.5em;
-            font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-            transition: border-color .15s ease, box-shadow .15s ease, background .15s ease;
-            -webkit-appearance: none;
-            appearance: none;
+            background: var(--n-50);
+            transition: border-color .15s ease, background .15s ease, box-shadow .15s ease;
         }
 
-        .pin-input::placeholder {
-            color: var(--ink-300);
-            letter-spacing: 0.5em;
-            text-indent: 0.5em;
-            font-weight: 400;
-        }
-
-        .pin-input:hover {
-            border-color: var(--ink-400);
-        }
-
-        .pin-input:focus {
+        .pin-display.is-active {
+            border-color: var(--n-900);
             background: #ffffff;
-            border-color: var(--accent-600);
-            box-shadow: 0 0 0 4px rgba(5,150,105,.13);
+            box-shadow: 0 0 0 4px var(--ring);
         }
 
-        .pin-input.is-invalid {
-            border-color: var(--danger-600);
-            background: var(--danger-50);
+        .pin-display.is-invalid {
+            border-color: var(--red-600);
+            background: var(--red-50);
+            box-shadow: none;
         }
 
-        .pin-input.is-invalid:focus {
-            box-shadow: 0 0 0 4px rgba(220,38,38,.12);
+        .pin-display.shake { animation: shake .35s ease; }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%      { transform: translateX(-6px); }
+            40%      { transform: translateX(5px); }
+            60%      { transform: translateX(-3px); }
+            80%      { transform: translateX(2px); }
         }
 
-        /* ---------- Button ---------- */
+        .dots {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: var(--dot-gap);
+        }
+
+        .dot {
+            width: var(--dot);
+            height: var(--dot);
+            border: 1.5px solid var(--n-300);
+            border-radius: 50%;
+            background: transparent;
+            transition: background .12s ease, border-color .12s ease;
+        }
+
+        .dot.is-filled {
+            border-color: var(--n-900);
+            background: var(--n-900);
+        }
+
+        .pin-display.is-invalid .dot { border-color: var(--red-600); }
+        .pin-display.is-invalid .dot.is-filled { background: var(--red-600); }
+
+        .hint {
+            margin: 10px 0 0;
+            font-size: 13px;
+            line-height: 1.45;
+            color: var(--n-500);
+            text-align: center;
+        }
+
+        .hint.is-error { color: var(--red-700); }
+
+        /* Hidden field that carries the PIN to the server */
+        .pin-hidden {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            opacity: 0;
+            pointer-events: none;
+            border: 0;
+            padding: 0;
+        }
+
+        /* ---------- Keypad ---------- */
+        .keypad {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .key {
+            height: var(--key-h);
+            display: grid;
+            place-items: center;
+            padding: 0;
+            border: 1px solid var(--n-200);
+            border-radius: 12px;
+            background: #ffffff;
+            color: var(--n-900);
+            font-family: inherit;
+            font-size: 22px;
+            font-weight: 600;
+            font-variant-numeric: tabular-nums;
+            box-shadow: 0 1px 1px rgba(9, 9, 11, .04);
+            cursor: pointer;
+            transition: background .1s ease, border-color .1s ease, box-shadow .1s ease, transform .06s ease;
+            touch-action: manipulation;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+
+        .key:active {
+            background: var(--n-100);
+            border-color: var(--n-300);
+            transform: scale(.98);
+        }
+
+        .key:focus-visible {
+            outline: none;
+            border-color: var(--n-900);
+            box-shadow: 0 0 0 4px var(--ring);
+        }
+
+        .key-fn {
+            background: var(--n-50);
+            color: var(--n-600);
+            font-size: 14px;
+        }
+
+        .key svg {
+            width: 24px;
+            height: 24px;
+        }
+
+        @media (hover: hover) {
+            .key:hover {
+                background: var(--n-50);
+                border-color: var(--n-300);
+            }
+
+            .key-fn:hover {
+                background: var(--n-100);
+            }
+        }
+
+        .form.is-loading .keypad {
+            opacity: .6;
+            pointer-events: none;
+        }
+
+        /* ---------- Submit button ---------- */
         .login-button {
             width: 100%;
-            height: clamp(52px, 6vw, 56px);
+            height: var(--btn-h);
             border: 0;
             border-radius: var(--radius);
-            background: var(--accent-700);
+            background: var(--n-900);
             color: #ffffff;
             font-size: 15px;
             font-weight: 600;
-            letter-spacing: -.005em;
             cursor: pointer;
-            box-shadow: var(--shadow-btn);
-            transition: background .15s ease, box-shadow .15s ease, transform .1s ease;
+            transition: background .15s ease, box-shadow .15s ease;
             touch-action: manipulation;
         }
 
-        .login-button:hover {
-            background: #065f46;
-        }
-
-        .login-button:active {
-            transform: translateY(1px);
-            box-shadow: 0 1px 2px rgba(15,23,42,.1);
-        }
+        .login-button:hover { background: var(--n-700); }
 
         .login-button:focus-visible {
             outline: none;
-            box-shadow: 0 0 0 4px rgba(5,150,105,.28), var(--shadow-btn);
+            box-shadow: 0 0 0 4px var(--ring);
         }
 
         .login-button:disabled {
-            opacity: .8;
+            opacity: .7;
             cursor: not-allowed;
         }
 
@@ -356,169 +423,201 @@
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            gap: 8px;
+            gap: 10px;
         }
 
         .spinner {
-            width: 15px;
-            height: 15px;
-            border: 2px solid rgba(255,255,255,.35);
+            display: none;
+            width: 16px;
+            height: 16px;
+            border: 2px solid rgba(255, 255, 255, .35);
             border-top-color: #ffffff;
             border-radius: 50%;
             animation: spin .7s linear infinite;
-            display: none;
         }
 
         .login-button.is-loading .spinner { display: inline-block; }
 
-        @keyframes spin {
-            to { transform: rotate(360deg); }
-        }
+        @keyframes spin { to { transform: rotate(360deg); } }
 
-        /* ---------- Hint (centered) ---------- */
-        .hint {
-            margin: 14px auto 0;
-            max-width: 320px;
+        /* ---------- Footer (small screens) ---------- */
+        .page-footer {
             font-size: 12px;
             line-height: 1.5;
-            color: var(--ink-400);
             text-align: center;
-        }
-
-        /* ---------- Footer ---------- */
-        .login-footer {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 6px;
-            margin-top: clamp(28px, 4vw, 40px);
-            font-size: 12px;
-            color: var(--ink-400);
-            text-align: center;
-        }
-
-        .login-footer svg {
-            width: 12px;
-            height: 12px;
-            color: var(--accent-600);
-            flex-shrink: 0;
+            color: var(--n-500);
         }
 
         /* ============================================================
            RESPONSIVE
            ============================================================ */
 
-        /* ---- MOBILE (< 960px): single full-page column ---- */
-        @media (max-width: 959px) {
-            .pos-shell {
-                grid-template-rows: 1fr;
-                background: #ffffff;
+        /* Phones: full-bleed white surface, compact brand row */
+        @media (max-width: 479px) {
+            body { background: #ffffff; }
+
+            .page {
+                justify-content: space-between;
+                gap: 16px;
+                padding-left: calc(20px + var(--safe-left));
+                padding-right: calc(20px + var(--safe-right));
             }
 
-            .login-panel {
-                background: #ffffff;
-                padding: calc(28px + var(--safe-top)) clamp(20px, 5vw, 40px)
-                         calc(28px + var(--safe-bottom));
-                min-height: 100dvh;
+            .card {
+                margin: auto 0;
+                padding: 0;
+                max-width: 440px;
+                border: 0;
+                border-radius: 0;
+                box-shadow: none;
             }
 
-            .brand-panel { display: none; }
+            .page-footer { margin-top: auto; }
+
+            .brand { flex-direction: row; justify-content: center; gap: 10px; margin-bottom: 16px; }
+            .brand-mark { width: 36px; height: 36px; border-radius: 9px; font-size: 16px; }
+            .brand-name { font-size: 16px; color: var(--n-900); }
+            .subheading { margin-bottom: 20px; }
         }
 
-        /* ---- DESKTOP/TABLET LANDSCAPE (>= 960px): split full-page ---- */
-        @media (min-width: 960px) {
-            .pos-shell {
-                grid-template-columns: 1fr 1fr;
-                grid-template-rows: 1fr;
-            }
-
-            .brand-panel { display: flex; }
-
-            .mobile-brand { display: none; }
-
-            .login-panel {
-                background: #ffffff;
-            }
+        /* Very small phones / foldable cover screens */
+        @media (max-width: 359px) {
+            :root { --key-h: 50px; --pin-h: 50px; --btn-h: 46px; --dot: 11px; --dot-gap: 11px; }
+            .heading { font-size: 21px; }
+            .keypad { gap: 8px; }
         }
 
-        /* ---- Large desktop ---- */
-        @media (min-width: 1280px) {
-            .pos-shell {
-                grid-template-columns: 1.05fr 1fr;
-            }
-            .login-form-wrap { max-width: 420px; }
+        /* Medium-height screens (most laptops, many phones) */
+        @media (max-height: 780px) {
+            :root { --key-h: 52px; --pin-h: 52px; --btn-h: 48px; }
+            .subheading { margin-bottom: 20px; }
+            .form-main { margin-bottom: 14px; }
+            .keypad { gap: 8px; margin-bottom: 16px; }
         }
 
-        /* ---- Ultrawide POS terminals ---- */
-        @media (min-width: 1920px) {
-            .brand-panel { padding: 96px 120px; }
-            .brand-mid { max-width: 560px; }
-            .brand-mid h2 { font-size: 44px; }
-            .login-form-wrap { max-width: 440px; }
-        }
+        /* Short screens */
+        @media (max-height: 640px) {
+            :root { --key-h: 46px; --pin-h: 46px; --btn-h: 44px; }
 
-        /* ---- Small phones (< 380px) ---- */
-        @media (max-width: 379px) {
-            .login-panel {
-                padding-left: 18px;
-                padding-right: 18px;
-            }
-            .pin-input {
-                height: 56px;
-                font-size: 20px;
-                letter-spacing: 0.4em;
-                text-indent: 0.4em;
-            }
-            .login-button { height: 50px; font-size: 14px; }
-            .mobile-brand { margin-bottom: 24px; }
-            .mobile-brand .brand-logo-mark { width: 40px; height: 40px; font-size: 16px; }
-            .mobile-brand-text { font-size: 15px; }
-        }
-
-        /* ---- Landscape phones (short viewport) ---- */
-        @media (max-height: 540px) and (orientation: landscape) {
-            .pos-shell {
-                grid-template-columns: 1fr;
-                grid-template-rows: 1fr;
-            }
-
-            .brand-panel { display: none; }
-
-            .login-panel {
-                align-items: flex-start;
+            .page {
+                justify-content: flex-start;
+                gap: 16px;
                 padding-top: calc(16px + var(--safe-top));
                 padding-bottom: calc(16px + var(--safe-bottom));
             }
 
-            .login-form-wrap { max-width: 480px; margin: 0 auto; }
-
-            .mobile-brand {
-                margin-bottom: 14px;
-                gap: 8px;
-            }
-            .mobile-brand .brand-logo-mark { width: 32px; height: 32px; font-size: 14px; border-radius: 7px; }
-            .mobile-brand-text { font-size: 14px; }
-
-            .login-heading { font-size: 18px; margin-bottom: 4px; }
-            .login-subheading { margin-bottom: 14px; font-size: 12px; }
-            .field { margin-bottom: 12px; }
-            .field-label { margin-bottom: 6px; font-size: 12px; }
-            .pin-input { height: 46px; font-size: 18px; letter-spacing: 0.35em; text-indent: 0.35em; }
-            .login-button { height: 44px; }
-            .hint { margin-top: 8px; font-size: 11px; }
-            .login-footer { margin-top: 14px; font-size: 11px; }
+            .card { padding-top: 20px; padding-bottom: 20px; }
+            .brand { flex-direction: row; justify-content: center; margin-bottom: 12px; gap: 10px; }
+            .brand-mark { width: 32px; height: 32px; font-size: 15px; border-radius: 8px; }
+            .heading { font-size: 20px; }
+            .subheading { margin-bottom: 14px; }
+            .field-label { margin-bottom: 8px; }
+            .hint { margin-top: 6px; }
+            .keypad { gap: 6px; margin-bottom: 12px; }
+            .key { font-size: 19px; }
         }
 
-        /* ---- Foldable / very narrow tall ---- */
-        @media (max-width: 340px) and (min-height: 600px) {
-            .pin-input {
-                font-size: 19px;
-                letter-spacing: 0.35em;
-                text-indent: 0.35em;
+        /* Landscape phones: keypad beside the PIN display */
+        @media (max-height: 520px) and (orientation: landscape) {
+            :root { --key-h: 42px; --pin-h: 44px; --btn-h: 44px; }
+
+            .card { max-width: 600px; padding-top: 14px; padding-bottom: 14px; }
+
+            .brand,
+            .subheading,
+            .page-footer { display: none; }
+
+            .heading { font-size: 18px; margin-bottom: 12px; }
+
+            .form {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                grid-template-areas:
+                    "main   keypad"
+                    "submit keypad";
+                grid-template-rows: auto 1fr;
+                column-gap: 20px;
+                align-items: start;
             }
+
+            .form-main   { grid-area: main; margin-bottom: 12px; }
+            .keypad      { grid-area: keypad; margin-bottom: 0; }
+            .form-submit { grid-area: submit; }
         }
 
-        /* ---- Reduced motion ---- */
+        /* ------------------------------------------------------------
+           LARGE SCREENS: split layout (image left, sign in right)
+           Laptops, desktops, POS terminals, tablets in landscape
+           ------------------------------------------------------------ */
+        @media (min-width: 1024px) {
+            body { background: #ffffff; }
+
+            .shell {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+            }
+
+            .visual {
+                display: flex;
+                position: sticky;
+                top: 0;
+                height: 100dvh;
+                padding:
+                    calc(clamp(32px, 4vw, 56px) + var(--safe-top))
+                    clamp(32px, 4vw, 56px)
+                    calc(clamp(32px, 4vw, 56px) + var(--safe-bottom))
+                    calc(clamp(32px, 4vw, 56px) + var(--safe-left));
+            }
+
+            .page {
+                justify-content: center;
+                background: #ffffff;
+                padding:
+                    calc(32px + var(--safe-top))
+                    calc(clamp(32px, 5vw, 96px) + var(--safe-right))
+                    calc(32px + var(--safe-bottom))
+                    clamp(32px, 5vw, 96px);
+            }
+
+            .card {
+                max-width: 400px;
+                padding: 0;
+                background: transparent;
+                border: 0;
+                border-radius: 0;
+                box-shadow: none;
+            }
+
+            /* Brand and copyright move to the image panel */
+            .brand,
+            .page-footer { display: none; }
+
+            .heading { font-size: 28px; margin-bottom: 8px; }
+            .subheading { font-size: 15px; margin-bottom: 28px; }
+        }
+
+        @media (min-width: 1440px) {
+            .shell { grid-template-columns: 1.25fr 1fr; }
+            .card { max-width: 420px; }
+        }
+
+        /* Wide, tall POS terminals / large monitors */
+        @media (min-width: 1920px) and (min-height: 900px) {
+            :root { --pin-h: 66px; --key-h: 72px; --btn-h: 58px; --dot: 14px; --dot-gap: 18px; }
+
+            .shell { grid-template-columns: 1.3fr 1fr; }
+            .card { max-width: 480px; }
+            .visual-brand { font-size: 19px; }
+            .visual-mark { width: 44px; height: 44px; font-size: 20px; }
+            .visual-footer { font-size: 13px; }
+            .heading { font-size: 32px; }
+            .subheading, .hint { font-size: 16px; }
+            .keypad { gap: 12px; }
+            .key { font-size: 26px; }
+            .key-fn { font-size: 15px; }
+            .login-button { font-size: 16px; }
+        }
+
         @media (prefers-reduced-motion: reduce) {
             *, *::before, *::after {
                 animation-duration: .01ms !important;
@@ -530,160 +629,272 @@
 
 <body>
 
-<div class="pos-shell">
+<div class="shell">
 
-    <!-- Left brand panel (desktop only) -->
-    <aside class="brand-panel" aria-hidden="true">
-        <div class="brand-top">
-            <div class="brand-logo">
-                <span class="brand-logo-mark">P</span>
-                <span>{{ ucfirst(tenant('id')) }} POS</span>
-            </div>
+    <!-- Image panel (large screens only) -->
+    <aside class="visual" aria-hidden="true">
+        <div class="visual-brand">
+            <span class="visual-mark">P</span>
+            <span>{{ ucfirst(tenant('id')) }} POS</span>
         </div>
 
-        <div class="brand-mid">
-            <h2>Staff sign in to your point of sale.</h2>
-            <p>Enter your PIN to start a shift, open the register, and process orders instantly.</p>
-
-            <div class="brand-features">
-                <div class="brand-feature">
-                    <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.857-9.809a.75.75 0 00-1.214-.882l-3.483 4.79-1.88-1.88a.75.75 0 10-1.06 1.061l2.5 2.5a.75.75 0 001.137-.089l4-5.5z" clip-rule="evenodd"/></svg>
-                    <span>PIN-based sign in for speed at the counter</span>
-                </div>
-                <div class="brand-feature">
-                    <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.857-9.809a.75.75 0 00-1.214-.882l-3.483 4.79-1.88-1.88a.75.75 0 10-1.06 1.061l2.5 2.5a.75.75 0 001.137-.089l4-5.5z" clip-rule="evenodd"/></svg>
-                    <span>Role-aware access tied to your staff account</span>
-                </div>
-                <div class="brand-feature">
-                    <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.857-9.809a.75.75 0 00-1.214-.882l-3.483 4.79-1.88-1.88a.75.75 0 10-1.06 1.061l2.5 2.5a.75.75 0 001.137-.089l4-5.5z" clip-rule="evenodd"/></svg>
-                    <span>Audit-logged sessions for every transaction</span>
-                </div>
-            </div>
-        </div>
-
-        <div class="brand-bottom">
-            &copy; {{ date('Y') }} {{ ucfirst(tenant('id')) }} POS. All rights reserved.
+        <div class="visual-footer">
+            &copy; {{ date('Y') }} {{ ucfirst(tenant('id')) }} POS
         </div>
     </aside>
 
-    <!-- Full-height login panel -->
-    <main class="login-panel">
-        <div class="login-form-wrap">
+    <!-- Sign in -->
+    <div class="page">
 
-            <!-- Mobile brand (hidden on desktop) -->
-            <div class="mobile-brand">
-                <span class="brand-logo-mark">P</span>
-                <span class="mobile-brand-text">{{ ucfirst(tenant('id')) }} POS</span>
+        <main class="card">
+
+            <div class="brand">
+                <span class="brand-mark" aria-hidden="true">P</span>
+                <span class="brand-name">{{ ucfirst(tenant('id')) }} POS</span>
             </div>
 
-            <h1 class="login-heading">Staff sign in</h1>
-            <p class="login-subheading">Enter your staff PIN to access the register.</p>
+            <h1 class="heading">Staff sign in</h1>
+            <p class="subheading">Enter your PIN to continue.</p>
 
-            <form method="POST" action="{{ route('login') }}" id="loginForm" novalidate>
+            <form method="POST" action="{{ route('login') }}" id="loginForm" class="form" novalidate>
                 @csrf
 
-                @if ($errors->any())
-                    <div class="error" role="alert">
-                        <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-8-5a.75.75 0 01.75.75v4.5a.75.75 0 01-1.5 0v-4.5A.75.75 0 0110 5zm0 10a1 1 0 100-2 1 1 0 000 2z" clip-rule="evenodd"/></svg>
-                        <span>{{ $errors->first() }}</span>
-                    </div>
-                @endif
+                <div class="form-main">
+                    @if ($errors->any())
+                        <div class="error" role="alert">
+                            <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-8-5a.75.75 0 01.75.75v4.5a.75.75 0 01-1.5 0v-4.5A.75.75 0 0110 5zm0 10a1 1 0 100-2 1 1 0 000 2z" clip-rule="evenodd"/></svg>
+                            <span>{{ $errors->first() }}</span>
+                        </div>
+                    @endif
 
-                <div class="field">
-                    <label for="password" class="field-label">Staff PIN / Password</label>
+                    <span class="field-label" id="pinLabel">Staff PIN</span>
+
+                    <div class="pin-display {{ $errors->any() ? 'is-invalid' : '' }}" id="pinDisplay" role="group" aria-labelledby="pinLabel" aria-describedby="pinHint">
+                        <span class="dots" id="pinDots" aria-hidden="true">
+                            <span class="dot"></span><span class="dot"></span><span class="dot"></span>
+                            <span class="dot"></span><span class="dot"></span><span class="dot"></span>
+                        </span>
+                        <span class="sr-only" id="pinStatus" aria-live="polite">No digits entered</span>
+                    </div>
+
+                    <p class="hint" id="pinHint">4 to 8 digits</p>
+
+                    <!-- Carries the PIN to the server; entry happens through the keypad or a physical keyboard -->
                     <input
                         type="password"
                         id="password"
                         name="password"
-                        class="pin-input {{ $errors->any() ? 'is-invalid' : '' }}"
-                        placeholder="••••••"
-                        inputmode="numeric"
-                        pattern="[0-9]{4,8}"
-                        minlength="4"
+                        class="pin-hidden"
+                        inputmode="none"
+                        autocomplete="off"
                         maxlength="8"
-                        autocomplete="current-password"
-                        aria-describedby="pin-hint"
-                        title="Enter 4 to 8 digits"
-                        required
-                        autofocus
+                        tabindex="-1"
+                        aria-hidden="true"
+                        readonly
                     >
                 </div>
 
-                <button type="submit" class="login-button" id="loginButton">
-                    <span class="login-button-inner">
-                        <span class="spinner" aria-hidden="true"></span>
-                        <span class="btn-label">Sign In</span>
-                    </span>
-                </button>
+                <div class="keypad" role="group" aria-label="PIN keypad">
+                    <button type="button" class="key" data-key="1">1</button>
+                    <button type="button" class="key" data-key="2">2</button>
+                    <button type="button" class="key" data-key="3">3</button>
+                    <button type="button" class="key" data-key="4">4</button>
+                    <button type="button" class="key" data-key="5">5</button>
+                    <button type="button" class="key" data-key="6">6</button>
+                    <button type="button" class="key" data-key="7">7</button>
+                    <button type="button" class="key" data-key="8">8</button>
+                    <button type="button" class="key" data-key="9">9</button>
+                    <button type="button" class="key key-fn" data-action="clear" aria-label="Clear PIN">Clear</button>
+                    <button type="button" class="key" data-key="0">0</button>
+                    <button type="button" class="key key-fn" data-action="back" aria-label="Delete last digit">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 9.75L14.25 12m0 0l2.25 2.25M14.25 12l2.25-2.25M14.25 12L12 14.25m-2.58 4.92l-6.375-6.375a1.125 1.125 0 010-1.59L9.42 4.83c.211-.211.498-.33.796-.33H19.5a2.25 2.25 0 012.25 2.25v10.5a2.25 2.25 0 01-2.25 2.25h-9.284c-.298 0-.585-.119-.796-.33z"/></svg>
+                    </button>
+                </div>
 
-                <p class="hint" id="pin-hint">
-                    Login submits automatically at 6 or 8 digits.
-                </p>
+                <div class="form-submit">
+                    <button type="submit" class="login-button" id="loginButton">
+                        <span class="login-button-inner">
+                            <span class="spinner" aria-hidden="true"></span>
+                            <span class="btn-label">Sign in</span>
+                        </span>
+                    </button>
+                </div>
             </form>
 
-            <div class="login-footer">
-                <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M10 1a4.5 4.5 0 00-4.5 4.5V9H5a2 2 0 00-2 2v6a2 2 0 002 2h10a2 2 0 002-2v-6a2 2 0 00-2-2h-.5V5.5A4.5 4.5 0 0010 1zm3 8V5.5a3 3 0 10-6 0V9h6z" clip-rule="evenodd"/></svg>
-                <span>Secure staff access</span>
-            </div>
+        </main>
 
-        </div>
-    </main>
+        <footer class="page-footer">
+            &copy; {{ date('Y') }} {{ ucfirst(tenant('id')) }} POS
+        </footer>
+
+    </div>
 
 </div>
 
 <script>
     (function () {
-        const input  = document.getElementById('password');
-        const form   = document.getElementById('loginForm');
-        const button = document.getElementById('loginButton');
+        const MIN = 4, MAX = 8, MIN_SLOTS = 6;
+        const HINT = '4 to 8 digits';
 
+        const form    = document.getElementById('loginForm');
+        const hidden  = document.getElementById('password');
+        const display = document.getElementById('pinDisplay');
+        const dots    = document.getElementById('pinDots');
+        const status  = document.getElementById('pinStatus');
+        const hint    = document.getElementById('pinHint');
+        const keypad  = form.querySelector('.keypad');
+        const button  = document.getElementById('loginButton');
+
+        let pin = '';
         let submitted = false;
+
+        function render() {
+            const count = Math.min(MAX, Math.max(MIN_SLOTS, pin.length));
+
+            if (dots.children.length !== count) {
+                dots.innerHTML = '';
+                for (let i = 0; i < count; i++) {
+                    const d = document.createElement('span');
+                    d.className = 'dot';
+                    dots.appendChild(d);
+                }
+            }
+
+            Array.prototype.forEach.call(dots.children, function (d, i) {
+                d.classList.toggle('is-filled', i < pin.length);
+            });
+
+            display.classList.toggle('is-active', pin.length > 0);
+            hidden.value = pin;
+            status.textContent = pin.length
+                ? pin.length + (pin.length === 1 ? ' digit entered' : ' digits entered')
+                : 'No digits entered';
+        }
+
+        function clearError() {
+            display.classList.remove('is-invalid', 'shake');
+            hint.classList.remove('is-error');
+            hint.textContent = HINT;
+        }
+
+        function showError() {
+            display.classList.add('is-invalid');
+            display.classList.remove('shake');
+            void display.offsetWidth;            // restart animation
+            display.classList.add('shake');
+            hint.classList.add('is-error');
+            hint.textContent = 'PIN must be 4 to 8 digits';
+        }
 
         function setLoading(isLoading) {
             submitted = isLoading;
             button.disabled = isLoading;
             button.classList.toggle('is-loading', isLoading);
-            button.querySelector('.btn-label').textContent = isLoading ? 'Signing in…' : 'Sign In';
+            form.classList.toggle('is-loading', isLoading);
+            button.querySelector('.btn-label').textContent = isLoading ? 'Signing in…' : 'Sign in';
         }
 
-        input.addEventListener('input', function () {
-            const cleaned = this.value.replace(/\D/g, '').slice(0, 8);
-            if (cleaned !== this.value) this.value = cleaned;
+        function submitForm() {
+            if (form.requestSubmit) form.requestSubmit();
+            else form.submit();
+        }
 
-            input.classList.remove('is-invalid');
-
-            if (!submitted && (cleaned.length === 8 || cleaned.length === 8)) {
+        function autoSubmitIfFull() {
+            if (pin.length === MAX) {
                 setLoading(true);
-                form.requestSubmit();
+                setTimeout(submitForm, 150);     // let the last dot fill first
             }
+        }
+
+        function addDigit(d) {
+            if (submitted || pin.length >= MAX) return;
+            pin += d;
+            clearError();
+            render();
+            autoSubmitIfFull();
+        }
+
+        function backspace() {
+            if (submitted) return;
+            pin = pin.slice(0, -1);
+            clearError();
+            render();
+        }
+
+        function clearAll() {
+            if (submitted) return;
+            pin = '';
+            clearError();
+            render();
+        }
+
+        // On-screen keypad
+        keypad.addEventListener('click', function (e) {
+            const key = e.target.closest('.key');
+            if (!key) return;
+
+            if (key.dataset.key) addDigit(key.dataset.key);
+            else if (key.dataset.action === 'back') backspace();
+            else if (key.dataset.action === 'clear') clearAll();
+
+            // After a mouse/touch press, drop focus so Enter doesn't re-press the key
+            if (e.detail > 0) key.blur();
+        });
+
+        // Physical keyboard / numpad
+        document.addEventListener('keydown', function (e) {
+            if (e.ctrlKey || e.metaKey || e.altKey) return;
+
+            if (/^\d$/.test(e.key)) {
+                e.preventDefault();
+                addDigit(e.key);
+            } else if (e.key === 'Backspace') {
+                e.preventDefault();
+                backspace();
+            } else if (e.key === 'Escape') {
+                clearAll();
+            } else if (e.key === 'Enter') {
+                if (e.target.closest && e.target.closest('button')) return;   // let focused buttons act normally
+                e.preventDefault();
+                if (!submitted) submitForm();
+            }
+        });
+
+        // Paste a PIN
+        document.addEventListener('paste', function (e) {
+            const text = (e.clipboardData || window.clipboardData).getData('text');
+            const digits = text.replace(/\D/g, '').slice(0, MAX);
+            if (!digits) return;
+            e.preventDefault();
+            if (submitted) return;
+            pin = digits;
+            clearError();
+            render();
+            autoSubmitIfFull();
         });
 
         form.addEventListener('submit', function (e) {
-            const len = input.value.length;
-            if (len < 4 || len > 8) {
+            if (pin.length < MIN || pin.length > MAX) {
                 e.preventDefault();
-                input.classList.add('is-invalid');
-                input.focus();
+                setLoading(false);
+                showError();
                 return;
             }
+            hidden.value = pin;
             setLoading(true);
         });
 
-        input.addEventListener('paste', function (e) {
-            e.preventDefault();
-            const text = (e.clipboardData || window.clipboardData).getData('text');
-            const digits = text.replace(/\D/g, '').slice(0, 8);
-            this.value = digits;
-            this.dispatchEvent(new Event('input'));
+        // Back/forward cache: reset the form when the page is restored
+        window.addEventListener('pageshow', function (e) {
+            if (e.persisted) {
+                pin = '';
+                setLoading(false);
+                clearError();
+                render();
+            }
         });
 
-        if (window.visualViewport) {
-            window.visualViewport.addEventListener('resize', () => {
-                if (document.activeElement === input) {
-                    input.scrollIntoView({ block: 'center', behavior: 'smooth' });
-                }
-            });
-        }
+        render();
     })();
 </script>
 
