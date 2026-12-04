@@ -1,3 +1,4 @@
+
 @extends('layouts.app')
 
 @section('title', 'Sales')
@@ -43,9 +44,13 @@
 @endphp
 
 <style>
+/* =========================================================
+   SALES MANAGEMENT
+========================================================= */
+
 .sales-page {
     --s-bg: #f5f8f6;
-    --s-card: #fff;
+    --s-card: #ffffff;
     --s-text: #17251d;
     --s-muted: #718078;
     --s-border: #e4ebe6;
@@ -70,6 +75,10 @@ body.dark .sales-page,
     --s-green: #4ade80;
     --s-green-dark: #22c55e;
 }
+
+/* =========================================================
+   PAGE HEADING
+========================================================= */
 
 .sales-heading {
     display: flex;
@@ -97,6 +106,10 @@ body.dark .sales-page,
     margin: 0;
 }
 
+/* =========================================================
+   BUTTONS
+========================================================= */
+
 .sales-btn {
     display: inline-flex;
     align-items: center;
@@ -114,6 +127,7 @@ body.dark .sales-page,
     cursor: pointer;
     transition: .2s ease;
     white-space: nowrap;
+    font-family: inherit;
 }
 
 .sales-btn:hover {
@@ -124,14 +138,18 @@ body.dark .sales-page,
 
 .sales-btn-primary {
     background: var(--s-green);
-    color: #fff;
+    color: #ffffff;
     border-color: var(--s-green);
 }
 
 .sales-btn-primary:hover {
     background: var(--s-green-dark);
-    color: #fff;
+    color: #ffffff;
 }
+
+/* =========================================================
+   SUMMARY CARDS
+========================================================= */
 
 .sales-stats {
     display: grid;
@@ -176,12 +194,17 @@ body.dark .sales-page,
     margin-top: 4px;
 }
 
+/* =========================================================
+   PANELS
+========================================================= */
+
 .sales-panel {
     background: var(--s-card);
     border: 1px solid var(--s-border);
     border-radius: 16px;
     overflow: hidden;
     margin-bottom: 18px;
+    position: relative;
 }
 
 .sales-panel-header {
@@ -206,6 +229,20 @@ body.dark .sales-page,
     margin-top: 4px;
 }
 
+/*
+ * Important:
+ * The filter panel must allow dropdowns to extend outside
+ * the panel instead of clipping their menus.
+ */
+.sales-filter-panel {
+    overflow: visible;
+    z-index: 20;
+}
+
+/* =========================================================
+   FILTER FORM
+========================================================= */
+
 .sales-filter-form {
     padding: 17px;
 }
@@ -218,6 +255,7 @@ body.dark .sales-page,
 
 .sales-field {
     min-width: 0;
+    position: relative;
 }
 
 .sales-field label {
@@ -233,17 +271,22 @@ body.dark .sales-page,
     height: 41px;
     min-width: 0;
     border: 1px solid var(--s-border);
-    border-radius: 9px;
+    border-radius: 10px;
     background: var(--s-card);
     color: var(--s-text);
     padding: 0 11px;
     outline: none;
     font-size: 12px;
+    font-family: inherit;
 }
 
 .sales-control:focus {
     border-color: var(--s-green);
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--s-green) 13%, transparent);
+    box-shadow: 0 0 0 3px color-mix(
+        in srgb,
+        var(--s-green) 13%,
+        transparent
+    );
 }
 
 .sales-filter-bottom {
@@ -265,23 +308,30 @@ body.dark .sales-page,
     flex-wrap: wrap;
 }
 
-/* Custom dropdowns */
+/* =========================================================
+   CUSTOM DROPDOWNS
+========================================================= */
+
 .sales-custom-select {
     position: relative;
     width: 100%;
+    min-width: 0;
 }
 
+/* Keep original select as the actual form control. */
 .sales-custom-select > select {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    padding: 0;
-    margin: -1px;
-    overflow: hidden;
-    clip: rect(0,0,0,0);
-    white-space: nowrap;
-    border: 0;
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    padding: 0 !important;
+    margin: -1px !important;
+    overflow: hidden !important;
+    clip: rect(0, 0, 0, 0) !important;
+    white-space: nowrap !important;
+    border: 0 !important;
 }
+
+/* Dropdown trigger */
 
 .sales-custom-trigger {
     width: 100%;
@@ -290,14 +340,39 @@ body.dark .sales-page,
     align-items: center;
     justify-content: space-between;
     gap: 10px;
-    padding: 0 11px;
+    padding: 0 13px;
+
     border: 1px solid var(--s-border);
-    border-radius: 9px;
+    border-radius: 10px;
+
     background: var(--s-card);
     color: var(--s-text);
+
+    font-family: inherit;
     font-size: 12px;
+    font-weight: 650;
     text-align: left;
+
     cursor: pointer;
+
+    transition:
+        border-color .2s ease,
+        box-shadow .2s ease,
+        background .2s ease;
+}
+
+.sales-custom-trigger:hover {
+    border-color: var(--s-green);
+}
+
+.sales-custom-select.is-open .sales-custom-trigger {
+    border-color: var(--s-green);
+
+    box-shadow: 0 0 0 3px color-mix(
+        in srgb,
+        var(--s-green) 12%,
+        transparent
+    );
 }
 
 .sales-custom-trigger:focus-visible {
@@ -305,53 +380,161 @@ body.dark .sales-page,
     outline-offset: 2px;
 }
 
+.sales-custom-trigger > span:first-child {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
 .sales-custom-chevron {
+    flex-shrink: 0;
     color: var(--s-muted);
-    transition: transform .15s ease;
+    font-size: 13px;
+    transition: transform .2s ease;
 }
 
 .sales-custom-select.is-open .sales-custom-chevron {
     transform: rotate(180deg);
 }
 
+/* Dropdown menu */
+
 .sales-custom-menu {
     display: none;
+
     position: absolute;
-    z-index: 30;
-    top: calc(100% + 6px);
+    z-index: 9999;
+
+    top: calc(100% + 7px);
     left: 0;
     right: 0;
-    max-height: 240px;
+
+    /*
+     * Every option remains available.
+     * Longer lists can be accessed by scrolling.
+     */
+    max-height: min(320px, 55vh);
     overflow-y: auto;
+    overflow-x: hidden;
+
     padding: 5px;
+
     border: 1px solid var(--s-border);
-    border-radius: 10px;
+    border-radius: 12px;
+
     background: var(--s-card);
-    box-shadow: 0 12px 30px rgba(0,0,0,.14);
+
+    box-shadow: 0 14px 35px rgba(0, 0, 0, .13);
+
+    overscroll-behavior: contain;
+
+    scrollbar-width: thin;
+    scrollbar-color: var(--s-muted) transparent;
 }
 
 .sales-custom-select.is-open .sales-custom-menu {
     display: block;
 }
 
-.sales-custom-option {
-    display: block;
-    width: 100%;
-    padding: 9px 10px;
-    border: 0;
-    border-radius: 7px;
-    background: transparent;
-    color: var(--s-text);
-    text-align: left;
-    font-size: 12px;
-    cursor: pointer;
+@keyframes salesDropdownIn {
+    from {
+        opacity: 0;
+        transform: translateY(-5px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
 }
 
-.sales-custom-option:hover,
-.sales-custom-option[aria-selected="true"] {
+.sales-custom-select.is-open .sales-custom-menu {
+    animation: salesDropdownIn .16s ease;
+}
+
+/* Individual options */
+
+.sales-custom-option {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+
+    width: 100%;
+    min-height: 38px;
+
+    padding: 9px 11px;
+
+    border: 0;
+    border-radius: 8px;
+
+    background: transparent;
+    color: var(--s-text);
+
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 550;
+    text-align: left;
+
+    cursor: pointer;
+
+    transition:
+        background .15s ease,
+        color .15s ease;
+}
+
+.sales-custom-option:hover {
     background: var(--s-soft);
     color: var(--s-green);
 }
+
+.sales-custom-option[aria-selected="true"] {
+    background: var(--s-soft);
+    color: var(--s-green);
+    font-weight: 750;
+}
+
+.sales-custom-option[aria-selected="true"]::after {
+    content: "✓";
+    font-size: 13px;
+    font-weight: 900;
+}
+
+.sales-custom-option:focus-visible {
+    outline: 2px solid var(--s-green);
+    outline-offset: -2px;
+}
+
+/* Scrollbar */
+
+.sales-custom-menu::-webkit-scrollbar {
+    width: 6px;
+}
+
+.sales-custom-menu::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.sales-custom-menu::-webkit-scrollbar-thumb {
+    background: var(--s-border);
+    border-radius: 10px;
+}
+
+.sales-custom-menu::-webkit-scrollbar-thumb:hover {
+    background: var(--s-muted);
+}
+
+/* Dark mode dropdown */
+
+html.dark .sales-custom-menu,
+body.dark .sales-custom-menu,
+[data-theme="dark"] .sales-custom-menu {
+    box-shadow: 0 14px 35px rgba(0, 0, 0, .35);
+}
+
+/* =========================================================
+   SALES TABLE
+========================================================= */
 
 .sales-table-wrap {
     width: 100%;
@@ -413,6 +596,10 @@ body.dark .sales-page,
     margin-top: 4px;
 }
 
+/* =========================================================
+   STATUS BADGES
+========================================================= */
+
 .sales-status {
     display: inline-flex;
     align-items: center;
@@ -452,6 +639,10 @@ body.dark .sales-page,
     background: #ede9fe;
 }
 
+/* =========================================================
+   TABLE ACTIONS
+========================================================= */
+
 .sales-actions {
     display: flex;
     align-items: center;
@@ -481,6 +672,10 @@ body.dark .sales-page,
     border-color: var(--s-green);
 }
 
+/* =========================================================
+   EMPTY STATE
+========================================================= */
+
 .sales-empty {
     text-align: center;
     padding: 55px 20px;
@@ -509,6 +704,10 @@ body.dark .sales-page,
     margin: 6px 0 15px;
 }
 
+/* =========================================================
+   PAGINATION
+========================================================= */
+
 .sales-pagination {
     padding: 15px 17px;
     border-top: 1px solid var(--s-border);
@@ -528,6 +727,10 @@ body.dark .sales-page,
     color: var(--s-muted);
     font-size: 12px;
 }
+
+/* =========================================================
+   MOBILE
+========================================================= */
 
 .sales-mobile-hint {
     display: none;
@@ -587,6 +790,10 @@ body.dark .sales-page,
     .sales-mobile-hint {
         display: block;
     }
+
+    .sales-custom-menu {
+        max-height: min(300px, 50vh);
+    }
 }
 </style>
 
@@ -595,9 +802,7 @@ body.dark .sales-page,
     {{-- PAGE HEADING --}}
     <div class="sales-heading">
 
-        <div>
-
-        </div>
+        <div></div>
 
         <div style="display:flex;gap:8px;flex-wrap:wrap">
 
@@ -624,7 +829,7 @@ body.dark .sales-page,
             </div>
 
             <div class="sales-stat-value">
-                {{ number_format($summary->orders) }}
+                {{ number_format($summary->orders ?? 0) }}
             </div>
 
             <div class="sales-stat-note">
@@ -638,7 +843,7 @@ body.dark .sales-page,
             </div>
 
             <div class="sales-stat-value">
-                {{ number_format((float) $summary->revenue, 2) }}
+                {{ number_format((float) ($summary->revenue ?? 0), 2) }}
             </div>
 
             <div class="sales-stat-note">
@@ -652,7 +857,7 @@ body.dark .sales-page,
             </div>
 
             <div class="sales-stat-value">
-                {{ number_format((float) $summary->discounts, 2) }}
+                {{ number_format((float) ($summary->discounts ?? 0), 2) }}
             </div>
 
             <div class="sales-stat-note">
@@ -666,7 +871,7 @@ body.dark .sales-page,
             </div>
 
             <div class="sales-stat-value">
-                {{ number_format((float) $summary->tax, 2) }}
+                {{ number_format((float) ($summary->tax ?? 0), 2) }}
             </div>
 
             <div class="sales-stat-note">
@@ -677,7 +882,7 @@ body.dark .sales-page,
     </div>
 
     {{-- FILTERS --}}
-    <div class="sales-panel">
+    <div class="sales-panel sales-filter-panel">
 
         <div class="sales-panel-header">
 
@@ -701,6 +906,7 @@ body.dark .sales-page,
 
             <div class="sales-filter-grid">
 
+                {{-- REPORTING PERIOD --}}
                 <div class="sales-field">
 
                     <label for="sales-date-preset">
@@ -739,6 +945,7 @@ body.dark .sales-page,
 
                 </div>
 
+                {{-- FROM DATE --}}
                 <div class="sales-field">
 
                     <label for="sales-from">
@@ -753,6 +960,7 @@ body.dark .sales-page,
 
                 </div>
 
+                {{-- TO DATE --}}
                 <div class="sales-field">
 
                     <label for="sales-to">
@@ -767,6 +975,7 @@ body.dark .sales-page,
 
                 </div>
 
+                {{-- PAYMENT STATUS --}}
                 <div class="sales-field">
 
                     <label for="sales-status">
@@ -794,6 +1003,7 @@ body.dark .sales-page,
 
                 </div>
 
+                {{-- CASHIER --}}
                 <div class="sales-field">
 
                     <label for="sales-cashier">
@@ -811,7 +1021,10 @@ body.dark .sales-page,
                         @foreach($cashiers as $cashier)
 
                             <option value="{{ $cashier->id }}"
-                                @selected((string) request('user_id') === (string) $cashier->id)>
+                                @selected(
+                                    (string) request('user_id') ===
+                                    (string) $cashier->id
+                                )>
                                 {{ $cashier->name }}
                             </option>
 
@@ -821,6 +1034,7 @@ body.dark .sales-page,
 
                 </div>
 
+                {{-- PAYMENT METHOD --}}
                 <div class="sales-field">
 
                     <label for="sales-method">
@@ -851,6 +1065,7 @@ body.dark .sales-page,
 
             </div>
 
+            {{-- SEARCH AND FILTER BUTTONS --}}
             <div class="sales-filter-bottom">
 
                 <div class="sales-field sales-search-field">
@@ -904,7 +1119,8 @@ body.dark .sales-page,
             </div>
 
             <span class="sales-panel-subtitle">
-                {{ number_format($orders->total()) }} records
+                {{ method_exists($orders, 'total') ? number_format($orders->total()) : number_format($orders->count()) }}
+                records
             </span>
 
         </div>
@@ -946,6 +1162,7 @@ body.dark .sales-page,
                                    class="sales-receipt">
                                     {{ $order->receipt_no }}
                                 </a>
+
                             </td>
 
                             <td>
@@ -1054,7 +1271,8 @@ body.dark .sales-page,
 
         </div>
 
-        @if($orders->hasPages())
+        {{-- PAGINATION --}}
+        @if(method_exists($orders, 'hasPages') && $orders->hasPages())
 
             <div class="sales-pagination">
                 {{ $orders->withQueryString()->links() }}
@@ -1068,115 +1286,204 @@ body.dark .sales-page,
 
 <script>
 (function () {
+
+    'use strict';
+
     const form = document.querySelector('.sales-filter-form');
 
     if (!form) return;
 
     /*
-     * Convert native select elements into custom dropdowns.
-     * The original select remains the submitted form control.
-     */
+    |--------------------------------------------------------------------------
+    | CUSTOM DROPDOWN INITIALIZATION
+    |--------------------------------------------------------------------------
+    */
+
+    const dropdowns = [];
+
+    function closeDropdown(wrapper) {
+
+        wrapper.classList.remove('is-open');
+
+        const trigger = wrapper.querySelector(
+            '.sales-custom-trigger'
+        );
+
+        if (trigger) {
+            trigger.setAttribute('aria-expanded', 'false');
+        }
+    }
+
+    function closeAllDropdowns(except = null) {
+
+        dropdowns.forEach(function (dropdown) {
+
+            if (dropdown.wrapper !== except) {
+                closeDropdown(dropdown.wrapper);
+            }
+
+        });
+
+    }
+
+    function refreshDropdown(dropdown) {
+
+        const select = dropdown.select;
+
+        const selectedIndex = select.selectedIndex;
+
+        const selectedOption = select.options[selectedIndex];
+
+        dropdown.label.textContent = selectedOption
+            ? selectedOption.textContent.trim()
+            : 'Select';
+
+        dropdown.options.forEach(function (item, index) {
+
+            item.setAttribute(
+                'aria-selected',
+                index === selectedIndex ? 'true' : 'false'
+            );
+
+        });
+    }
+
     form.querySelectorAll('select.sales-control').forEach(function (select) {
 
-        if (select.dataset.customized === '1') return;
+        if (select.dataset.customized === '1') {
+            return;
+        }
 
         select.dataset.customized = '1';
 
+        /*
+         * Wrapper
+         */
+
         const wrapper = document.createElement('div');
+
         wrapper.className = 'sales-custom-select';
 
         select.parentNode.insertBefore(wrapper, select);
+
         wrapper.appendChild(select);
+
+        /*
+         * Trigger
+         */
 
         const trigger = document.createElement('button');
 
         trigger.type = 'button';
+
         trigger.className = 'sales-custom-trigger';
+
         trigger.setAttribute('aria-haspopup', 'listbox');
+
         trigger.setAttribute('aria-expanded', 'false');
 
         const label = document.createElement('span');
 
         const chevron = document.createElement('span');
+
         chevron.className = 'sales-custom-chevron';
+
         chevron.textContent = '▾';
 
         trigger.append(label, chevron);
 
+        /*
+         * Menu
+         */
+
         const menu = document.createElement('div');
+
         menu.className = 'sales-custom-menu';
+
         menu.setAttribute('role', 'listbox');
+
+        const options = [];
+
+        /*
+         * Create an option for EVERY native select option.
+         * No options are removed or limited.
+         */
 
         Array.from(select.options).forEach(function (option, index) {
 
             const item = document.createElement('button');
 
             item.type = 'button';
+
             item.className = 'sales-custom-option';
+
             item.textContent = option.textContent.trim();
+
             item.setAttribute('role', 'option');
 
-            item.setAttribute(
-                'aria-selected',
-                option.selected ? 'true' : 'false'
-            );
+            item.setAttribute('aria-selected', 'false');
+
+            if (option.disabled) {
+                item.disabled = true;
+            }
 
             item.addEventListener('click', function () {
 
+                if (option.disabled) {
+                    return;
+                }
+
                 select.selectedIndex = index;
 
+                /*
+                 * Keep the original select synchronized
+                 * so Laravel receives the correct value.
+                 */
+
                 select.dispatchEvent(
-                    new Event('change', { bubbles: true })
+                    new Event('change', {
+                        bubbles: true
+                    })
                 );
 
-                closeMenu();
+                refreshDropdown(dropdown);
+
+                closeDropdown(wrapper);
+
+                trigger.focus();
 
             });
+
+            options.push(item);
 
             menu.appendChild(item);
 
         });
 
-        function refresh() {
+        /*
+         * Dropdown data
+         */
 
-            label.textContent =
-                select.options[select.selectedIndex]?.textContent.trim()
-                || 'Select';
+        const dropdown = {
+            wrapper: wrapper,
+            trigger: trigger,
+            label: label,
+            menu: menu,
+            select: select,
+            options: options
+        };
 
-            Array.from(menu.children).forEach(function (item, index) {
+        dropdowns.push(dropdown);
 
-                item.setAttribute(
-                    'aria-selected',
-                    index === select.selectedIndex ? 'true' : 'false'
-                );
-
-            });
-
-        }
-
-        function closeMenu() {
-
-            wrapper.classList.remove('is-open');
-
-            trigger.setAttribute('aria-expanded', 'false');
-
-        }
+        /*
+         * Trigger click
+         */
 
         trigger.addEventListener('click', function () {
 
             const opening = !wrapper.classList.contains('is-open');
 
-            document.querySelectorAll(
-                '.sales-custom-select.is-open'
-            ).forEach(function (open) {
-
-                open.classList.remove('is-open');
-
-                open.querySelector(
-                    '.sales-custom-trigger'
-                )?.setAttribute('aria-expanded', 'false');
-
-            });
+            closeAllDropdowns();
 
             if (opening) {
 
@@ -1184,32 +1491,131 @@ body.dark .sales-page,
 
                 trigger.setAttribute('aria-expanded', 'true');
 
+                refreshDropdown(dropdown);
+
             }
 
         });
 
-        select.addEventListener('change', refresh);
+        /*
+         * Keep custom dropdown updated if native select changes.
+         */
+
+        select.addEventListener('change', function () {
+
+            refreshDropdown(dropdown);
+
+        });
 
         wrapper.append(trigger, menu);
 
-        refresh();
+        refreshDropdown(dropdown);
 
     });
+
+    /*
+    |--------------------------------------------------------------------------
+    | CLOSE DROPDOWNS WHEN CLICKING OUTSIDE
+    |--------------------------------------------------------------------------
+    */
 
     document.addEventListener('click', function (event) {
 
         if (!event.target.closest('.sales-custom-select')) {
 
-            document.querySelectorAll(
-                '.sales-custom-select.is-open'
-            ).forEach(function (open) {
+            closeAllDropdowns();
 
-                open.classList.remove('is-open');
+        }
 
-                open.querySelector(
-                    '.sales-custom-trigger'
-                )?.setAttribute('aria-expanded', 'false');
+    });
 
+    /*
+    |--------------------------------------------------------------------------
+    | KEYBOARD SUPPORT
+    |--------------------------------------------------------------------------
+    */
+
+    document.addEventListener('keydown', function (event) {
+
+        const active = dropdowns.find(function (dropdown) {
+
+            return dropdown.wrapper.classList.contains('is-open');
+
+        });
+
+        if (!active) return;
+
+        /*
+         * Escape closes dropdown.
+         */
+
+        if (event.key === 'Escape') {
+
+            closeDropdown(active.wrapper);
+
+            active.trigger.focus();
+
+            return;
+
+        }
+
+        /*
+         * Arrow navigation.
+         */
+
+        if (
+            event.key === 'ArrowDown' ||
+            event.key === 'ArrowUp'
+        ) {
+
+            event.preventDefault();
+
+            const enabledOptions = active.options
+                .map(function (item, index) {
+
+                    return {
+                        item: item,
+                        index: index,
+                        disabled: active.select.options[index].disabled
+                    };
+
+                })
+                .filter(function (option) {
+
+                    return !option.disabled;
+
+                });
+
+            if (!enabledOptions.length) return;
+
+            let current = enabledOptions.findIndex(function (option) {
+
+                return option.index === active.select.selectedIndex;
+
+            });
+
+            if (event.key === 'ArrowDown') {
+
+                current = (current + 1) % enabledOptions.length;
+
+            } else {
+
+                current = current <= 0
+                    ? enabledOptions.length - 1
+                    : current - 1;
+
+            }
+
+            const next = enabledOptions[current].item;
+
+            next.focus();
+
+            /*
+             * Keep the focused item visible while scrolling.
+             */
+
+            next.scrollIntoView({
+                block: 'nearest'
             });
 
         }
@@ -1217,19 +1623,34 @@ body.dark .sales-page,
     });
 
     /*
-     * Date preset handling.
-     */
-    const preset = form.querySelector('[name="date_preset"]');
-    const from = form.querySelector('[name="from"]');
-    const to = form.querySelector('[name="to"]');
+    |--------------------------------------------------------------------------
+    | DATE PRESET HANDLING
+    |--------------------------------------------------------------------------
+    */
+
+    const preset = form.querySelector(
+        '[name="date_preset"]'
+    );
+
+    const from = form.querySelector(
+        '[name="from"]'
+    );
+
+    const to = form.querySelector(
+        '[name="to"]'
+    );
 
     function dateString(date) {
 
         const year = date.getFullYear();
 
-        const month = String(date.getMonth() + 1).padStart(2, '0');
+        const month = String(
+            date.getMonth() + 1
+        ).padStart(2, '0');
 
-        const day = String(date.getDate()).padStart(2, '0');
+        const day = String(
+            date.getDate()
+        ).padStart(2, '0');
 
         return year + '-' + month + '-' + day;
 
@@ -1242,7 +1663,12 @@ body.dark .sales-page,
             const now = new Date();
 
             let start = null;
+
             let end = null;
+
+            /*
+             * TODAY
+             */
 
             if (preset.value === 'today') {
 
@@ -1254,7 +1680,13 @@ body.dark .sales-page,
 
                 end = new Date(start);
 
-            } else if (preset.value === 'yesterday') {
+            }
+
+            /*
+             * YESTERDAY
+             */
+
+            else if (preset.value === 'yesterday') {
 
                 start = new Date(
                     now.getFullYear(),
@@ -1264,7 +1696,14 @@ body.dark .sales-page,
 
                 end = new Date(start);
 
-            } else if (preset.value === 'this_week') {
+            }
+
+            /*
+             * THIS WEEK
+             * Monday is the first day.
+             */
+
+            else if (preset.value === 'this_week') {
 
                 const day = (now.getDay() + 6) % 7;
 
@@ -1280,7 +1719,13 @@ body.dark .sales-page,
                     now.getDate()
                 );
 
-            } else if (preset.value === 'this_month') {
+            }
+
+            /*
+             * THIS MONTH
+             */
+
+            else if (preset.value === 'this_month') {
 
                 start = new Date(
                     now.getFullYear(),
@@ -1296,50 +1741,34 @@ body.dark .sales-page,
 
             }
 
+            /*
+             * APPLY DATE VALUES
+             */
+
             if (start && end) {
 
                 from.value = dateString(start);
+
                 to.value = dateString(end);
 
-            } else if (preset.value === 'all') {
+            }
+
+            /*
+             * ALL TIME
+             */
+
+            else if (preset.value === 'all') {
 
                 from.value = '';
+
                 to.value = '';
 
             }
 
-            // Custom leaves manually entered dates untouched.
-            const customWrapper = preset.closest(
-                '.sales-custom-select'
-            );
-
-            const trigger = customWrapper?.querySelector(
-                '.sales-custom-trigger'
-            );
-
-            if (trigger) {
-
-                trigger.querySelector('span').textContent =
-                    preset.options[preset.selectedIndex].textContent.trim();
-
-            }
-
-            const menu = customWrapper?.querySelector(
-                '.sales-custom-menu'
-            );
-
-            if (menu) {
-
-                Array.from(menu.children).forEach(function (item, index) {
-
-                    item.setAttribute(
-                        'aria-selected',
-                        index === preset.selectedIndex ? 'true' : 'false'
-                    );
-
-                });
-
-            }
+            /*
+             * CUSTOM RANGE:
+             * Keep manually entered dates unchanged.
+             */
 
         });
 
