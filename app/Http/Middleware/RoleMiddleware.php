@@ -27,7 +27,7 @@ class RoleMiddleware
             return $next($request);
         }
 
-        // Support both pipe-separated and comma-separated role names.
+        // Normalize allowed roles, supporting pipe and comma separators.
         $allowedRoles = collect($roles)
             ->flatMap(fn ($role) => preg_split('/[|,]/', $role))
             ->map(fn ($role) => strtolower(trim($role)))
@@ -36,18 +36,22 @@ class RoleMiddleware
             ->values()
             ->all();
 
-        // Legacy database role.
-        $legacyRole = strtolower(trim((string) $user->role));
-
-        // Spatie roles.
+        // Read Spatie roles and normalize their names.
         $assignedRoles = $user->getRoleNames()
             ->map(fn ($role) => strtolower(trim($role)))
             ->all();
 
-        if (
-            in_array($legacyRole, $allowedRoles, true)
-            || ! empty(array_intersect($assignedRoles, $allowedRoles))
-        ) {
+        // Also support the legacy role column.
+        $legacyRole = strtolower(trim((string) $user->role));
+
+        $hasAllowedSpatieRole = ! empty(
+            array_intersect($assignedRoles, $allowedRoles)
+        );
+
+        $hasAllowedLegacyRole = $legacyRole !== ''
+            && in_array($legacyRole, $allowedRoles, true);
+
+        if ($hasAllowedSpatieRole || $hasAllowedLegacyRole) {
             return $next($request);
         }
 

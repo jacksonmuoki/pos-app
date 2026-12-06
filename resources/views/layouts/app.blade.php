@@ -547,14 +547,18 @@
 
     $userName = $currentUser->name ?? 'User';
 
-    // Display the actual assigned Spatie role.
+    /*
+    |--------------------------------------------------------------------------
+    | User Role Display
+    |--------------------------------------------------------------------------
+    */
+
     $assignedRole = null;
 
     if ($currentUser && method_exists($currentUser, 'getRoleNames')) {
         $assignedRole = $currentUser->getRoleNames()->first();
     }
 
-    // Fall back to the legacy role only when no Spatie role exists.
     $userRole = $assignedRole ?: ucfirst(
         strtolower((string) ($currentUser->role ?? 'Staff'))
     );
@@ -565,24 +569,65 @@
         ->map(fn ($part) => strtoupper(substr($part, 0, 1)))
         ->implode('');
 
-    $canManageStaff = $currentUser
-        && method_exists($currentUser, 'canManageStaff')
-        && $currentUser->canManageStaff();
+    /*
+    |--------------------------------------------------------------------------
+    | Company Owner Access
+    |--------------------------------------------------------------------------
+    */
 
-    // Company Owner must be able to access company administration links.
     $isCompanyOwner = $currentUser
         && method_exists($currentUser, 'isCompanyOwner')
         && $currentUser->isCompanyOwner();
 
-    // Credit access for Company Owner, Admin and Manager.
-    $canAccessCredit = $isCompanyOwner
-        || (
-            $currentUser
-            && method_exists($currentUser, 'hasAnyRole')
-            && $currentUser->hasAnyRole(['admin', 'manager'])
-        );
+    /*
+    |--------------------------------------------------------------------------
+    | Normalize Assigned Roles
+    |--------------------------------------------------------------------------
+    |
+    | This ensures Admin/admin and Manager/manager are treated equally.
+    |
+    */
 
-    // Other users must have the effective manage settings permission.
+    $assignedRoleNames = collect();
+
+    if ($currentUser && method_exists($currentUser, 'getRoleNames')) {
+        $assignedRoleNames = $currentUser->getRoleNames()
+            ->map(fn ($role) => strtolower(trim($role)));
+    }
+
+    $legacyRole = strtolower(
+        trim((string) ($currentUser->role ?? ''))
+    );
+
+    /*
+    |--------------------------------------------------------------------------
+    | Credit and Customer Access
+    |--------------------------------------------------------------------------
+    |
+    | Company Owner, Admin and Manager can access these sections.
+    |
+    */
+
+    $canAccessCredit = $isCompanyOwner
+        || $assignedRoleNames->intersect(['admin', 'manager'])->isNotEmpty()
+        || in_array($legacyRole, ['admin', 'manager'], true);
+
+    /*
+    |--------------------------------------------------------------------------
+    | Staff Management Access
+    |--------------------------------------------------------------------------
+    */
+
+    $canManageStaff = $currentUser
+        && method_exists($currentUser, 'canManageStaff')
+        && $currentUser->canManageStaff();
+
+    /*
+    |--------------------------------------------------------------------------
+    | Company Settings Access
+    |--------------------------------------------------------------------------
+    */
+
     $canManageSettings = $isCompanyOwner
         || (
             $currentUser
@@ -607,6 +652,7 @@
 
         <div class="sidebar-content">
 
+            {{-- OVERVIEW --}}
             <div class="nav-section">
                 <div class="nav-heading">Overview</div>
 
@@ -623,6 +669,7 @@
                 </a>
             </div>
 
+            {{-- TRADE --}}
             <div class="nav-section">
                 <div class="nav-heading">Trade</div>
 
@@ -645,6 +692,7 @@
                 </a>
             </div>
 
+            {{-- CATALOGUE --}}
             <div class="nav-section">
                 <div class="nav-heading">Catalogue</div>
 
@@ -673,6 +721,7 @@
                 </a>
             </div>
 
+            {{-- INVENTORY --}}
             <div class="nav-section">
                 <div class="nav-heading">Inventory</div>
 
@@ -693,7 +742,7 @@
                     <span class="nav-icon"><i class="fa-solid fa-truck"></i></span>
                     Suppliers
                 </a>
-                
+
                 <a href="{{ route('purchases.index') }}"
                    class="nav-link {{ request()->routeIs('purchases.*') ? 'active' : '' }}">
                     <span class="nav-icon"><i class="fa-solid fa-shopping-bag"></i></span>
@@ -701,6 +750,7 @@
                 </a>
             </div>
 
+            {{-- FINANCE --}}
             <div class="nav-section">
                 <div class="nav-heading">Finance</div>
 
@@ -728,6 +778,7 @@
                 </a>
             </div>
 
+            {{-- BUSINESS INTELLIGENCE --}}
             <div class="nav-section">
                 <div class="nav-heading">Business Intelligence</div>
 
@@ -744,6 +795,7 @@
                 </a>
             </div>
 
+            {{-- ADMINISTRATION --}}
             <div class="nav-section">
                 <div class="nav-heading">Administration</div>
 
@@ -754,26 +806,14 @@
                         Staff Management
                     </a>
                 @endif
-                <div class="nav-section">
-    @if($canAccessCredit && \Illuminate\Support\Facades\Route::has('customers.index'))
-        <a href="{{ route('customers.index') }}"
-           class="nav-link {{ request()->routeIs('customers.*') ? 'active' : '' }}">
-            <span class="nav-icon">
-                <i class="fa-solid fa-users"></i>
-            </span>
-            Customers
-        </a>
-    @endif
 
-    @if($canAccessCredit && \Illuminate\Support\Facades\Route::has('credit.index'))
-        <a href="{{ route('credit.index') }}"
-           class="nav-link {{ request()->routeIs('credit.*') ? 'active' : '' }}">
-            <span class="nav-icon">
-                <i class="fa-solid fa-hand-holding-dollar"></i>
-            </span>
-            Credit &amp; Debtors
-        </a>
-    @endif
+                @if($canAccessCredit && \Illuminate\Support\Facades\Route::has('customers.index'))
+                    <a href="{{ route('customers.index') }}"
+                       class="nav-link {{ request()->routeIs('customers.*') ? 'active' : '' }}">
+                        <span class="nav-icon"><i class="fa-solid fa-users"></i></span>
+                        Customers
+                    </a>
+                @endif
 
                 @if($canManageSettings)
 
