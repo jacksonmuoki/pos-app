@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Models;
 
-use Spatie\Permission\Models\Permission;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -13,6 +12,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Facades\Schema;
+use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Traits\HasRoles;
 
 #[Fillable([
@@ -44,7 +44,7 @@ class User extends Authenticatable
     }
 
     /**
-     * Determine whether this user is the Company Owner.
+     * Determine whether the user is the Company Owner.
      */
     public function isCompanyOwner(): bool
     {
@@ -52,7 +52,7 @@ class User extends Authenticatable
     }
 
     /**
-     * Determine whether this user account is active.
+     * Determine whether the account is active.
      */
     public function isActive(): bool
     {
@@ -60,30 +60,24 @@ class User extends Authenticatable
     }
 
     /**
-     * Company Owners and Admins can manage the company.
+     * Only an active Company Owner can manage company-level settings.
      */
     public function canManageCompany(): bool
     {
-        return $this->hasAnyRole([
-            'Company Owner',
-            'Admin',
-        ], 'web');
+        return $this->isActive() && $this->isCompanyOwner();
     }
 
     /**
-     * Determine whether this user can manage staff.
+     * Determine whether the user can manage staff.
      */
     public function canManageStaff(): bool
     {
         return $this->isActive()
-            && (
-                $this->isCompanyOwner()
-                || $this->hasStaffPermission('manage staff')
-            );
+            && $this->hasStaffPermission('manage staff');
     }
 
     /**
-     * User branches relationship.
+     * User branch assignments.
      */
     public function branches(): BelongsToMany
     {
@@ -94,7 +88,7 @@ class User extends Authenticatable
     }
 
     /**
-     * Staff permission overrides relationship.
+     * Individual permission overrides.
      */
     public function staffPermissionOverrides(): BelongsToMany
     {
@@ -108,22 +102,29 @@ class User extends Authenticatable
     }
 
     /**
-     * Check staff permission, including individual overrides.
+     * Check a permission using this priority:
+     *
+     * 1. Account must be active.
+     * 2. Company Owner has full company access.
+     * 3. Individual allow/deny overrides take precedence.
+     * 4. Otherwise, use assigned role permissions.
+     *
+     * Missing permission records safely return false.
      */
     public function hasStaffPermission(string $permission): bool
     {
-        // Company Owner bypasses all individual permission restrictions.
-        if ($this->isCompanyOwner()) {
-            return true;
-        }
-
-        // Inactive users cannot use permissions.
         if (! $this->isActive()) {
             return false;
         }
 
-        // Check individual permission overrides first.
-        if (Schema::hasTable('staff_permission_overrides')) {
+        if ($this->isCompanyOwner()) {
+            return true;
+        }
+
+        if (
+            Schema::hasTable('staff_permission_overrides')
+            && Schema::hasTable('permissions')
+        ) {
             $override = $this->staffPermissionOverrides()
                 ->where('permissions.name', $permission)
                 ->where('permissions.guard_name', 'web')
@@ -132,6 +133,19 @@ class User extends Authenticatable
             if ($override !== null) {
                 return (bool) $override->pivot->allowed;
             }
+        }
+
+        if (! Schema::hasTable('permissions')) {
+            return false;
+        }
+
+        $permissionExists = Permission::query()
+            ->where('name', $permission)
+            ->where('guard_name', 'web')
+            ->exists();
+
+        if (! $permissionExists) {
+            return false;
         }
 
         return $this->hasPermissionTo($permission, 'web');

@@ -12,7 +12,6 @@
         <div>
             <div class="eyebrow">COMPANY MANAGEMENT / STAFF</div>
             <h1>Edit Employee</h1>
-           
         </div>
 
         <a href="{{ route('staff.index') }}" class="back-button">
@@ -32,22 +31,16 @@
     @endif
 
     @if(session('success'))
-        <div class="edit-success">
-            {{ session('success') }}
-        </div>
+        <div class="edit-success">{{ session('success') }}</div>
     @endif
 
     <div class="edit-layout">
 
         <div class="edit-main">
-
             <div class="edit-card">
 
                 <div class="section-heading">
-                    <div>
-                        <h2>Employee information</h2>
-                        
-                    </div>
+                    <h2>Employee information</h2>
                 </div>
 
                 <form method="POST"
@@ -61,17 +54,13 @@
 
                         <div class="edit-field">
                             <label for="name">Full name <span>*</span></label>
-
-                            <input
-                                type="text"
-                                id="name"
-                                name="name"
-                                value="{{ old('name', $employee->name) }}"
-                                maxlength="255"
-                                placeholder="Enter employee's full name"
-                                required
-                            >
-
+                            <input type="text"
+                                   id="name"
+                                   name="name"
+                                   value="{{ old('name', $employee->name) }}"
+                                   maxlength="255"
+                                   placeholder="Enter employee's full name"
+                                   required>
                             @error('name')
                                 <small>{{ $message }}</small>
                             @enderror
@@ -79,33 +68,37 @@
 
                         <div class="edit-field">
                             <label for="email">Email address <span>*</span></label>
-
-                            <input
-                                type="email"
-                                id="email"
-                                name="email"
-                                value="{{ old('email', $employee->email) }}"
-                                maxlength="255"
-                                placeholder="employee@example.com"
-                                required
-                            >
-
+                            <input type="email"
+                                   id="email"
+                                   name="email"
+                                   value="{{ old('email', $employee->email) }}"
+                                   maxlength="255"
+                                   placeholder="employee@example.com"
+                                   required>
                             @error('email')
                                 <small>{{ $message }}</small>
                             @enderror
                         </div>
 
+                        @php
+                            $currentRole = old(
+                                'role',
+                                $employee->roles->first()?->name ?? $employee->role
+                            );
+                        @endphp
+
                         <div class="edit-field full-width">
                             <label for="role">Employee role <span>*</span></label>
 
-                            <select id="role" name="role" required>
+                            <select id="role"
+                                    name="role"
+                                    class="custom-select-source"
+                                    required>
                                 <option value="">Select employee role</option>
 
                                 @foreach($roles as $role)
-                                    <option
-                                        value="{{ $role->name }}"
-                                        @selected(old('role', $employee->roles->first()?->name ?? $employee->role) === $role->name)
-                                    >
+                                    <option value="{{ $role->name }}"
+                                        @selected($currentRole === $role->name)>
                                         {{ $role->name }}
                                     </option>
                                 @endforeach
@@ -114,8 +107,6 @@
                             @error('role')
                                 <small>{{ $message }}</small>
                             @enderror
-
-                            
                         </div>
 
                     </div>
@@ -127,12 +118,10 @@
                             <div class="permission-panel-header">
                                 <div>
                                     <h3>Individual Permission Overrides</h3>
-                                    
+                                    <p>Customize this employee's access independently of their assigned role.</p>
                                 </div>
 
-                                <span class="permission-owner-label">
-                                    Owner access
-                                </span>
+                                <span class="permission-owner-label">OWNER ACCESS</span>
                             </div>
 
                             <div class="permission-legend">
@@ -140,12 +129,10 @@
                                     <span class="legend-dot inherit-dot"></span>
                                     <span>Inherit role permission</span>
                                 </div>
-
                                 <div>
                                     <span class="legend-dot allow-dot"></span>
                                     <span>Allow permission</span>
                                 </div>
-
                                 <div>
                                     <span class="legend-dot deny-dot"></span>
                                     <span>Deny permission</span>
@@ -177,41 +164,32 @@
                                                 <span class="permission-name">
                                                     {{ ucwords(str_replace(['.', '_', '-'], ' ', $permission->name)) }}
                                                 </span>
-
-                                                
                                             </div>
 
                                             <div class="permission-control">
-                                                <label
-                                                    for="permission_{{ $permission->id }}"
-                                                    class="visually-hidden"
-                                                >
+
+                                                <label for="permission_{{ $permission->id }}"
+                                                       class="visually-hidden">
                                                     Permission setting for {{ $permission->name }}
                                                 </label>
 
                                                 <select
                                                     id="permission_{{ $permission->id }}"
                                                     name="permission_overrides[{{ $permission->id }}]"
-                                                    class="permission-select {{ $selectedOverride }}"
+                                                    class="custom-select-source permission-select {{ $selectedOverride }}"
                                                 >
-                                                    <option
-                                                        value="inherit"
-                                                        @selected($selectedOverride === 'inherit')
-                                                    >
+                                                    <option value="inherit"
+                                                        @selected($selectedOverride === 'inherit')>
                                                         Inherit role
                                                     </option>
 
-                                                    <option
-                                                        value="allow"
-                                                        @selected($selectedOverride === 'allow')
-                                                    >
+                                                    <option value="allow"
+                                                        @selected($selectedOverride === 'allow')>
                                                         Allow
                                                     </option>
 
-                                                    <option
-                                                        value="deny"
-                                                        @selected($selectedOverride === 'deny')
-                                                    >
+                                                    <option value="deny"
+                                                        @selected($selectedOverride === 'deny')>
                                                         Deny
                                                     </option>
                                                 </select>
@@ -219,6 +197,7 @@
                                                 @error('permission_overrides.' . $permission->id)
                                                     <small>{{ $message }}</small>
                                                 @enderror
+
                                             </div>
 
                                         </div>
@@ -228,16 +207,10 @@
                                 </div>
 
                             @else
-
                                 <div class="no-permissions">
                                     No permissions are currently available.
                                 </div>
-
                             @endif
-
-                            <div class="permission-footer-note">
-                                
-                            </div>
 
                         </div>
 
@@ -262,9 +235,7 @@
                     </div>
 
                 </form>
-
             </div>
-
         </div>
 
         <aside class="edit-sidebar">
@@ -315,7 +286,6 @@
         </aside>
 
     </div>
-
 </div>
 @endsection
 
@@ -324,6 +294,8 @@
 .edit-staff-page {
     width:100%;
     color:var(--text, #172b24);
+    font-family:Inter, "Segoe UI", Arial, sans-serif;
+    font-size:13px;
 }
 
 .edit-header {
@@ -350,16 +322,9 @@
     margin:0;
 }
 
-.edit-header p {
-    color:var(--text-2, #718078);
-    font-size:12px;
-    margin:7px 0 0;
-}
-
 .back-button {
     display:inline-flex;
     align-items:center;
-    gap:9px;
     padding:10px 14px;
     border:1px solid var(--border, #e5eee8);
     border-radius:8px;
@@ -376,13 +341,9 @@
     color:#166534;
 }
 
-.back-button span {
-    font-size:17px;
-}
-
 .edit-layout {
     display:grid;
-    grid-template-columns:minmax(0, 1fr) 285px;
+    grid-template-columns:minmax(0,1fr) 285px;
     gap:20px;
     align-items:start;
 }
@@ -397,7 +358,7 @@
 }
 
 .edit-card {
-    overflow:hidden;
+    overflow:visible;
 }
 
 .section-heading {
@@ -409,12 +370,6 @@
     font-size:14px;
     font-weight:750;
     margin:0;
-}
-
-.section-heading p {
-    font-size:11px;
-    color:var(--text-2, #849188);
-    margin:5px 0 0;
 }
 
 .edit-form {
@@ -438,7 +393,7 @@
     grid-column:1 / -1;
 }
 
-.edit-field label {
+.edit-field > label {
     color:var(--text, #34483c);
     font-size:11px;
     font-weight:750;
@@ -448,8 +403,7 @@
     color:#dc2626;
 }
 
-.edit-field input,
-.edit-field select {
+.edit-field input {
     width:100%;
     height:43px;
     border:1px solid var(--border, #dfe8e2);
@@ -463,8 +417,7 @@
     transition:.2s ease;
 }
 
-.edit-field input:focus,
-.edit-field select:focus {
+.edit-field input:focus {
     border-color:#16a34a;
     box-shadow:0 0 0 3px rgba(22,163,74,.09);
 }
@@ -473,24 +426,176 @@
     color:#a0aaa3;
 }
 
-.edit-field small {
-    font-size:10px;
+.edit-field small,
+.permission-control small {
     color:#dc2626;
-}
-
-.field-hint {
     font-size:10px;
-    color:var(--text-3, #849188);
-    line-height:1.6;
 }
 
-/* Individual permission overrides */
+/* HIDDEN ORIGINAL SELECTS */
+
+.custom-select-source {
+    position:absolute!important;
+    width:1px!important;
+    height:1px!important;
+    padding:0!important;
+    margin:-1px!important;
+    overflow:hidden!important;
+    clip:rect(0,0,0,0)!important;
+    clip-path:inset(50%)!important;
+    white-space:nowrap!important;
+    border:0!important;
+}
+
+/* SAME CUSTOM DROPDOWN AS STAFF INDEX */
+
+.custom-dropdown {
+    position:relative;
+    width:100%;
+    min-width:0;
+}
+
+.custom-dropdown-trigger {
+    width:100%;
+    height:43px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:12px;
+    padding:0 12px;
+    border:1px solid var(--border, #dfe8e2);
+    border-radius:7px;
+    background:var(--surface, #fff);
+    color:var(--text, #172b24);
+    font-family:inherit;
+    font-size:12px;
+    font-weight:600;
+    text-align:left;
+    cursor:pointer;
+    outline:none;
+    transition:border-color .2s, box-shadow .2s;
+}
+
+.custom-dropdown-trigger:hover,
+.custom-dropdown.open .custom-dropdown-trigger {
+    border-color:#16a34a;
+}
+
+.custom-dropdown.open .custom-dropdown-trigger,
+.custom-dropdown-trigger:focus-visible {
+    box-shadow:0 0 0 3px rgba(22,163,74,.09);
+}
+
+.dropdown-placeholder {
+    color:#a0aaa3;
+}
+
+.dropdown-value {
+    color:var(--text, #172b24);
+}
+
+.dropdown-arrow {
+    width:15px;
+    height:15px;
+    flex-shrink:0;
+    color:#87938c;
+    transition:transform .2s ease;
+}
+
+.custom-dropdown.open .dropdown-arrow {
+    transform:rotate(180deg);
+    color:#15803d;
+}
+
+.dropdown-menu {
+    position:absolute;
+    top:calc(100% + 7px);
+    left:0;
+    right:0;
+    z-index:1000;
+    padding:5px;
+    background:var(--surface, #fff);
+    border:1px solid var(--border, #e1eae4);
+    border-radius:9px;
+    box-shadow:0 12px 30px rgba(15,50,30,.12);
+    max-height:235px;
+    overflow-y:auto;
+    opacity:0;
+    visibility:hidden;
+    pointer-events:none;
+    transform:translateY(-6px);
+    transition:opacity .16s ease, transform .16s ease, visibility .16s ease;
+}
+
+.custom-dropdown.open .dropdown-menu {
+    opacity:1;
+    visibility:visible;
+    pointer-events:auto;
+    transform:translateY(0);
+}
+
+.dropdown-option {
+    width:100%;
+    min-height:36px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px;
+    padding:8px 10px;
+    border:0;
+    border-radius:6px;
+    background:transparent;
+    color:var(--text, #34483c);
+    text-align:left;
+    font-family:inherit;
+    font-size:11px;
+    font-weight:600;
+    cursor:pointer;
+    transition:background .15s ease, color .15s ease;
+}
+
+.dropdown-option:hover,
+.dropdown-option.highlighted {
+    background:#f0fdf4;
+    color:#166534;
+}
+
+.dropdown-option.selected {
+    background:#ecfdf3;
+    color:#166534;
+    font-weight:800;
+}
+
+.dropdown-option svg {
+    width:15px;
+    height:15px;
+    flex-shrink:0;
+    color:#15803d;
+}
+
+.dropdown-option:focus-visible {
+    outline:2px solid #16a34a;
+    outline-offset:-2px;
+}
+
+.dropdown-empty {
+    padding:12px;
+    text-align:center;
+    color:var(--text-3, #87938c);
+    font-size:11px;
+}
+
+.role-select-wrap .custom-dropdown-trigger {
+    height:45px;
+}
+
+/* PERMISSION OVERRIDES */
 
 .permission-panel {
     margin-top:25px;
     border:1px solid var(--border, #e5eee8);
     border-radius:10px;
-    overflow:hidden;
+    overflow:visible;
     background:var(--surface, #fff);
 }
 
@@ -502,6 +607,7 @@
     padding:18px;
     background:var(--surface-2, #f8faf9);
     border-bottom:1px solid var(--border, #e5eee8);
+    border-radius:10px 10px 0 0;
 }
 
 .permission-panel-header h3 {
@@ -512,9 +618,9 @@
 }
 
 .permission-panel-header p {
-    margin:6px 0 0;
+    margin:5px 0 0;
     color:var(--text-2, #718078);
-    font-size:10px;
+    font-size:11px;
     line-height:1.6;
 }
 
@@ -551,17 +657,9 @@
     border-radius:50%;
 }
 
-.inherit-dot {
-    background:#94a3b8;
-}
-
-.allow-dot {
-    background:#16a34a;
-}
-
-.deny-dot {
-    background:#dc2626;
-}
+.inherit-dot { background:#94a3b8; }
+.allow-dot { background:#16a34a; }
+.deny-dot { background:#dc2626; }
 
 .permission-list {
     padding:0 18px;
@@ -581,9 +679,6 @@
 }
 
 .permission-details {
-    display:flex;
-    flex-direction:column;
-    gap:4px;
     min-width:0;
 }
 
@@ -593,73 +688,36 @@
     font-weight:750;
 }
 
-.permission-description {
-    color:var(--text-3, #849188);
-    font-size:9px;
-    overflow-wrap:anywhere;
-}
-
 .permission-control {
-    width:145px;
+    width:155px;
     flex-shrink:0;
 }
 
-.permission-select {
-    width:100%;
-    height:35px;
+.permission-select-wrap .custom-dropdown-trigger {
+    height:36px;
     padding:0 9px;
-    border:1px solid var(--border, #dfe8e2);
-    border-radius:6px;
-    background:var(--surface, #fff);
-    color:var(--text, #34483c);
-    font-family:inherit;
     font-size:10px;
-    font-weight:700;
-    outline:none;
-    cursor:pointer;
 }
 
-.permission-select:focus {
-    border-color:#16a34a;
-    box-shadow:0 0 0 3px rgba(22,163,74,.09);
+.permission-select-wrap .dropdown-menu {
+    min-width:130px;
 }
 
-.permission-select.allow {
+.permission-select.allow + .custom-dropdown-trigger {
     color:#166534;
-    border-color:#86efac;
-    background:#f0fdf4;
 }
 
-.permission-select.deny {
+.permission-select.deny + .custom-dropdown-trigger {
     color:#b91c1c;
-    border-color:#fca5a5;
-    background:#fef2f2;
 }
 
-.permission-select.inherit {
+.permission-select.inherit + .custom-dropdown-trigger {
     color:#475569;
-    border-color:#cbd5e1;
-    background:#f8fafc;
 }
 
 .permission-control small {
     display:block;
     margin-top:5px;
-    color:#dc2626;
-    font-size:9px;
-}
-
-.permission-footer-note {
-    padding:13px 18px;
-    background:var(--surface-2, #f8faf9);
-    border-top:1px solid var(--border, #edf2ee);
-    color:var(--text-2, #718078);
-    font-size:10px;
-    line-height:1.7;
-}
-
-.permission-footer-note strong {
-    color:var(--text, #34483c);
 }
 
 .no-permissions {
@@ -679,6 +737,8 @@
     white-space:nowrap;
     border:0;
 }
+
+/* PIN NOTICE */
 
 .pin-notice {
     margin-top:24px;
@@ -700,6 +760,8 @@
     line-height:1.6;
     margin:6px 0 0;
 }
+
+/* FORM ACTIONS */
 
 .form-footer {
     display:flex;
@@ -733,10 +795,6 @@
     border:1px solid var(--border, #dfe8e2);
 }
 
-.cancel-button:hover {
-    background:var(--surface-2, #f8faf9);
-}
-
 .save-button {
     border:1px solid #166534;
     background:#166534;
@@ -746,6 +804,8 @@
 .save-button:hover {
     background:#14532d;
 }
+
+/* SIDEBAR */
 
 .edit-sidebar {
     display:flex;
@@ -803,13 +863,8 @@
     border-radius:50%;
 }
 
-.status-dot.active {
-    background:#16a34a;
-}
-
-.status-dot.inactive {
-    background:#94a3a8;
-}
+.status-dot.active { background:#16a34a; }
+.status-dot.inactive { background:#94a3a8; }
 
 .information-card {
     padding:19px;
@@ -848,6 +903,8 @@
     text-align:right;
 }
 
+/* ALERTS */
+
 .edit-alert,
 .edit-success {
     padding:13px 16px;
@@ -872,6 +929,59 @@
     background:#f0fdf4;
     border:1px solid #bbf7d0;
 }
+
+/* DARK MODE */
+
+.dark .edit-staff-page .custom-dropdown-trigger,
+.dark .edit-staff-page .dropdown-menu,
+.dark .edit-staff-page .edit-card,
+.dark .edit-staff-page .profile-card,
+.dark .edit-staff-page .information-card,
+[data-theme="dark"] .edit-staff-page .custom-dropdown-trigger,
+[data-theme="dark"] .edit-staff-page .dropdown-menu {
+    background:#1e293b;
+    border-color:#334155;
+    color:#e2e8f0;
+}
+
+.dark .edit-staff-page .dropdown-option,
+[data-theme="dark"] .edit-staff-page .dropdown-option {
+    color:#e2e8f0;
+}
+
+.dark .edit-staff-page .dropdown-option:hover,
+.dark .edit-staff-page .dropdown-option.selected,
+[data-theme="dark"] .edit-staff-page .dropdown-option:hover,
+[data-theme="dark"] .edit-staff-page .dropdown-option.selected {
+    background:#14532d;
+    color:#dcfce7;
+}
+
+.dark .edit-staff-page .permission-panel,
+.dark .edit-staff-page .permission-panel-header,
+[data-theme="dark"] .edit-staff-page .permission-panel,
+[data-theme="dark"] .edit-staff-page .permission-panel-header {
+    background:#172033;
+    border-color:#334155;
+}
+
+.dark .edit-staff-page .pin-notice,
+[data-theme="dark"] .edit-staff-page .pin-notice {
+    background:rgba(22,163,74,.10);
+    border-color:#166534;
+}
+
+.dark .edit-staff-page .pin-notice-title,
+[data-theme="dark"] .edit-staff-page .pin-notice-title {
+    color:#86efac;
+}
+
+.dark .edit-staff-page .pin-notice p,
+[data-theme="dark"] .edit-staff-page .pin-notice p {
+    color:#bbd8c2;
+}
+
+/* RESPONSIVE */
 
 @media(max-width:900px) {
     .edit-layout {
@@ -939,4 +1049,370 @@
     }
 }
 </style>
+@endpush
+
+@push('scripts')
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+
+    const selects = document.querySelectorAll('.custom-select-source');
+    const dropdowns = [];
+
+    const arrowIcon = `
+        <svg class="dropdown-arrow" viewBox="0 0 24 24"
+             fill="none" aria-hidden="true">
+            <path d="M6 9L12 15L18 9"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"/>
+        </svg>
+    `;
+
+    const checkIcon = `
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M5 12L10 17L19 7"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"/>
+        </svg>
+    `;
+
+    function escapeHTML(value) {
+        return String(value).replace(/[&<>"']/g, function (character) {
+            return {
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#039;'
+            }[character];
+        });
+    }
+
+    function closeAll(except = null) {
+        dropdowns.forEach(item => {
+            if (item.wrapper !== except) {
+                item.wrapper.classList.remove('open');
+                item.trigger.setAttribute('aria-expanded', 'false');
+            }
+        });
+    }
+
+    selects.forEach((select, dropdownNumber) => {
+
+        if (select.dataset.customDropdownInitialized === 'true') {
+            return;
+        }
+
+        select.dataset.customDropdownInitialized = 'true';
+
+        const wrapper = document.createElement('div');
+        wrapper.className = 'custom-dropdown';
+
+        const trigger = document.createElement('button');
+        trigger.type = 'button';
+        trigger.className = 'custom-dropdown-trigger';
+        trigger.setAttribute('aria-haspopup', 'listbox');
+        trigger.setAttribute('aria-expanded', 'false');
+        trigger.setAttribute('aria-controls', 'edit-dropdown-menu-' + dropdownNumber);
+        trigger.setAttribute(
+            'aria-label',
+            select.getAttribute('aria-label') || select.id || 'Select an option'
+        );
+
+        const menu = document.createElement('div');
+        menu.className = 'dropdown-menu';
+        menu.id = 'edit-dropdown-menu-' + dropdownNumber;
+        menu.setAttribute('role', 'listbox');
+
+        const originalParent = select.parentNode;
+
+        originalParent.insertBefore(wrapper, select);
+
+        wrapper.appendChild(select);
+        wrapper.appendChild(trigger);
+        wrapper.appendChild(menu);
+
+        const state = {
+            wrapper,
+            trigger,
+            menu,
+            select,
+            options: [],
+            highlighted: -1
+        };
+
+        dropdowns.push(state);
+
+        function getEnabledOptions() {
+            return Array.from(select.options)
+                .map((option, index) => ({ option, index }))
+                .filter(item => !item.option.disabled);
+        }
+
+        function updateTrigger() {
+            const selected = select.options[select.selectedIndex];
+
+            if (!selected) {
+                trigger.innerHTML = `
+                    <span class="dropdown-placeholder">Select an option</span>
+                    ${arrowIcon}
+                `;
+                return;
+            }
+
+            const isPlaceholder = selected.value === '';
+
+            trigger.innerHTML = `
+                <span class="${isPlaceholder ? 'dropdown-placeholder' : 'dropdown-value'}">
+                    ${escapeHTML(selected.textContent.trim())}
+                </span>
+                ${arrowIcon}
+            `;
+        }
+
+        function updateHighlight() {
+            state.options.forEach((item, index) => {
+                item.button.classList.toggle(
+                    'highlighted',
+                    index === state.highlighted
+                );
+            });
+
+            const highlighted = state.options[state.highlighted];
+
+            if (highlighted) {
+                highlighted.button.scrollIntoView({
+                    block: 'nearest'
+                });
+            }
+        }
+
+        function renderOptions() {
+            menu.innerHTML = '';
+            state.options = [];
+
+            const enabledOptions = getEnabledOptions();
+
+            if (enabledOptions.length === 0) {
+                const empty = document.createElement('div');
+                empty.className = 'dropdown-empty';
+                empty.textContent = 'No options available';
+                menu.appendChild(empty);
+                updateTrigger();
+                return;
+            }
+
+            enabledOptions.forEach(({ option, index }) => {
+
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.className = 'dropdown-option';
+                button.setAttribute('role', 'option');
+                button.setAttribute(
+                    'aria-selected',
+                    option.selected ? 'true' : 'false'
+                );
+
+                button.dataset.optionIndex = String(index);
+
+                button.innerHTML = `
+                    <span>${escapeHTML(option.textContent.trim())}</span>
+                    ${option.selected ? checkIcon : ''}
+                `;
+
+                if (option.selected) {
+                    button.classList.add('selected');
+                }
+
+                button.addEventListener('click', function () {
+                    selectOption(index);
+                });
+
+                button.addEventListener('mouseenter', function () {
+                    state.highlighted = state.options.findIndex(
+                        item => item.index === index
+                    );
+
+                    updateHighlight();
+                });
+
+                menu.appendChild(button);
+
+                state.options.push({
+                    button,
+                    index,
+                    option
+                });
+            });
+
+            updateTrigger();
+        }
+
+        function selectOption(originalIndex) {
+            const option = select.options[originalIndex];
+
+            if (!option || option.disabled) {
+                return;
+            }
+
+            select.selectedIndex = originalIndex;
+
+            select.dispatchEvent(new Event('change', {
+                bubbles: true
+            }));
+
+            renderOptions();
+
+            wrapper.classList.remove('open');
+            trigger.setAttribute('aria-expanded', 'false');
+            trigger.focus();
+        }
+
+        function openDropdown() {
+            closeAll(wrapper);
+
+            wrapper.classList.add('open');
+            trigger.setAttribute('aria-expanded', 'true');
+
+            const selectedIndex = select.selectedIndex;
+
+            state.highlighted = state.options.findIndex(
+                item => item.index === selectedIndex
+            );
+
+            if (state.highlighted < 0) {
+                state.highlighted = 0;
+            }
+
+            updateHighlight();
+        }
+
+        function moveHighlight(direction) {
+            const total = state.options.length;
+
+            if (total === 0) {
+                state.highlighted = -1;
+                return;
+            }
+
+            if (state.highlighted < 0) {
+                state.highlighted = direction > 0 ? 0 : total - 1;
+            } else {
+                state.highlighted =
+                    (state.highlighted + direction + total) % total;
+            }
+
+            updateHighlight();
+        }
+
+        trigger.addEventListener('click', function () {
+            if (wrapper.classList.contains('open')) {
+                wrapper.classList.remove('open');
+                trigger.setAttribute('aria-expanded', 'false');
+            } else {
+                openDropdown();
+            }
+        });
+
+        trigger.addEventListener('keydown', function (event) {
+
+            if (event.key === 'ArrowDown') {
+                event.preventDefault();
+
+                if (!wrapper.classList.contains('open')) {
+                    openDropdown();
+                } else {
+                    moveHighlight(1);
+                }
+
+                return;
+            }
+
+            if (event.key === 'ArrowUp') {
+                event.preventDefault();
+
+                if (!wrapper.classList.contains('open')) {
+                    openDropdown();
+                    moveHighlight(-1);
+                } else {
+                    moveHighlight(-1);
+                }
+
+                return;
+            }
+
+            if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault();
+
+                if (!wrapper.classList.contains('open')) {
+                    openDropdown();
+                    return;
+                }
+
+                const highlighted = state.options[state.highlighted];
+
+                if (highlighted) {
+                    selectOption(highlighted.index);
+                }
+
+                return;
+            }
+
+            if (event.key === 'Escape') {
+                if (wrapper.classList.contains('open')) {
+                    event.preventDefault();
+                    wrapper.classList.remove('open');
+                    trigger.setAttribute('aria-expanded', 'false');
+                }
+
+                return;
+            }
+
+            if (event.key === 'Tab') {
+                wrapper.classList.remove('open');
+                trigger.setAttribute('aria-expanded', 'false');
+            }
+        });
+
+        select.addEventListener('change', function () {
+            renderOptions();
+
+            if (select.classList.contains('permission-select')) {
+                const triggerText = wrapper.querySelector('.dropdown-value');
+
+                if (triggerText) {
+                    triggerText.dataset.permission = select.value;
+                }
+            }
+        });
+
+        renderOptions();
+    });
+
+    document.addEventListener('click', function (event) {
+        dropdowns.forEach(item => {
+            if (!item.wrapper.contains(event.target)) {
+                item.wrapper.classList.remove('open');
+                item.trigger.setAttribute('aria-expanded', 'false');
+            }
+        });
+    });
+
+    document.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape') {
+            closeAll();
+        }
+    });
+
+    document.querySelectorAll('.edit-form').forEach(form => {
+        form.addEventListener('submit', function () {
+            closeAll();
+        });
+    });
+
+});
+</script>
 @endpush

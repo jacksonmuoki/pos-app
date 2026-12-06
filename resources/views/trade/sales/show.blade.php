@@ -8,21 +8,96 @@
 
 @php
     $order = $order ?? null;
-    $items = $order->items ?? collect();
-    $payments = $order->payments ?? collect();
 
-    $status = strtolower($order->status ?? 'pending');
+    $items = $order?->items ?? collect();
+    $payments = $order?->payments ?? collect();
+
+    $status = strtolower($order?->status ?? 'pending');
 
     $statusClasses = [
         'paid' => 'paid',
         'pending' => 'pending',
         'cancelled' => 'cancelled',
         'refunded' => 'refunded',
+        'failed' => 'cancelled',
     ];
 
     $statusClass = $statusClasses[$status] ?? 'pending';
 
-    $paymentTotal = $payments->where('status', 'paid')->sum('amount');
+    /*
+    |--------------------------------------------------------------------------
+    | Historical order-item values
+    |--------------------------------------------------------------------------
+    | Supports both generations of order_items columns:
+    | Old: product_name, quantity, unit_price, line_total
+    | New: name, qty, price
+    |
+    | Never use the current product catalogue price or name.
+    */
+
+    $getItemValue = function ($item, array $columns, $default = null) {
+        foreach ($columns as $column) {
+            $value = $item->getAttribute($column);
+
+            if ($value !== null && $value !== '') {
+                return $value;
+            }
+        }
+
+        return $default;
+    };
+
+    $recordedItems = $items->map(function ($item) use ($getItemValue) {
+
+        $name = $getItemValue(
+            $item,
+            ['name', 'product_name'],
+            'Unknown product'
+        );
+
+        $quantity = (float) $getItemValue(
+            $item,
+            ['qty', 'quantity'],
+            0
+        );
+
+        $unitPrice = (float) $getItemValue(
+            $item,
+            ['price', 'unit_price'],
+            0
+        );
+
+        $savedLineTotal = $getItemValue(
+            $item,
+            ['line_total'],
+            null
+        );
+
+        $lineTotal = $savedLineTotal !== null
+            ? (float) $savedLineTotal
+            : ($quantity * $unitPrice);
+
+        return [
+            'name' => $name,
+            'quantity' => $quantity,
+            'unit_price' => $unitPrice,
+            'line_total' => $lineTotal,
+        ];
+    });
+
+    $totalQuantity = $recordedItems->sum('quantity');
+
+    $paymentTotal = $payments
+        ->filter(fn ($payment) => strtolower($payment->status ?? '') === 'paid')
+        ->sum('amount');
+
+    $subtotal = (float) ($order?->subtotal ?? 0);
+    $discount = (float) ($order?->discount ?? 0);
+    $tax = (float) ($order?->tax ?? 0);
+    $total = (float) ($order?->total ?? 0);
+
+    $currency = 'KES';
+
 @endphp
 
 <style>
@@ -353,6 +428,12 @@ body.dark .sale-detail,
     margin-left: 8px;
 }
 
+.sd-currency {
+    font-size: 10px;
+    color: var(--sd-muted);
+    font-weight: 700;
+}
+
 @media(max-width: 850px) {
     .sd-info-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -393,30 +474,29 @@ body.dark .sale-detail,
 <div class="sale-detail">
 
     {{-- HEADER --}}
+
     <div class="sd-heading">
 
         <div>
-            <div class="sd-eyebrow">Sales management / Transaction details</div>
+            <div class="sd-eyebrow">
+                Sales management / Transaction details
+            </div>
 
             <h1 class="sd-title">
-                Sale {{ $order->receipt_no }}
+                Sale {{ $order->receipt_no ?: '#' . $order->id }}
             </h1>
-
-            <p class="sd-description">
-                Detailed transaction information, purchased items and payments.
-            </p>
         </div>
 
         <div class="sd-actions">
 
             <a href="{{ route('sales.index') }}" class="sd-btn">
-                ← Back to sales
+                Back to sales
             </a>
 
             @if($order->status === 'paid')
                 <a href="{{ route('receipts.show', $order) }}"
                    class="sd-btn sd-btn-primary">
-                    <span>▤</span> View receipt
+                    View receipt
                 </a>
             @endif
 
@@ -425,11 +505,14 @@ body.dark .sale-detail,
     </div>
 
     {{-- SALE INFORMATION --}}
+
     <div class="sd-info-grid">
 
         <div class="sd-info-card">
             <div class="sd-info-label">Receipt number</div>
-            <div class="sd-info-value">{{ $order->receipt_no }}</div>
+            <div class="sd-info-value">
+                {{ $order->receipt_no ?: 'Not assigned' }}
+            </div>
             <div class="sd-info-note">Transaction reference</div>
         </div>
 
@@ -446,7 +529,7 @@ body.dark .sale-detail,
         <div class="sd-info-card">
             <div class="sd-info-label">Cashier</div>
             <div class="sd-info-value">
-                {{ $order->user->name ?? '-' }}
+                {{ $order->user?->name ?? '-' }}
             </div>
             <div class="sd-info-note">Processed by</div>
         </div>
@@ -458,15 +541,13 @@ body.dark .sale-detail,
                     {{ ucfirst($status) }}
                 </span>
             </div>
-            <div class="sd-info-note">
-                Current transaction status
-            </div>
+            <div class="sd-info-note">Transaction status</div>
         </div>
 
         <div class="sd-info-card">
             <div class="sd-info-label">Customer</div>
             <div class="sd-info-value">
-                {{ $order->customer->name ?? 'Walk-in Customer' }}
+                {{ $order->customer?->name ?? 'Walk-in Customer' }}
             </div>
             <div class="sd-info-note">Customer information</div>
         </div>
@@ -474,7 +555,7 @@ body.dark .sale-detail,
         <div class="sd-info-card">
             <div class="sd-info-label">Products</div>
             <div class="sd-info-value">
-                {{ number_format($items->count()) }}
+                {{ number_format($recordedItems->count()) }}
             </div>
             <div class="sd-info-note">Different line items</div>
         </div>
@@ -482,7 +563,7 @@ body.dark .sale-detail,
         <div class="sd-info-card">
             <div class="sd-info-label">Total quantity</div>
             <div class="sd-info-value">
-                {{ number_format($items->sum('quantity')) }}
+                {{ number_format($totalQuantity, 2) }}
             </div>
             <div class="sd-info-note">Units purchased</div>
         </div>
@@ -490,7 +571,7 @@ body.dark .sale-detail,
         <div class="sd-info-card">
             <div class="sd-info-label">Amount paid</div>
             <div class="sd-info-value">
-                {{ number_format((float) $paymentTotal, 2) }}
+                {{ $currency }} {{ number_format((float) $paymentTotal, 2) }}
             </div>
             <div class="sd-info-note">Successful payments</div>
         </div>
@@ -498,19 +579,22 @@ body.dark .sale-detail,
     </div>
 
     {{-- PRODUCTS --}}
+
     <div class="sd-panel">
 
         <div class="sd-panel-header">
+
             <div>
                 <div class="sd-panel-title">Purchased products</div>
                 <div class="sd-panel-subtitle">
-                    Items included in this transaction.
+                    Original product details and selling prices recorded at checkout.
                 </div>
             </div>
 
             <span class="sd-panel-subtitle">
-                {{ $items->count() }} line items
+                {{ $recordedItems->count() }} line items
             </span>
+
         </div>
 
         <div class="sd-table-wrap">
@@ -519,6 +603,7 @@ body.dark .sale-detail,
 
                 <thead>
                     <tr>
+                        <th>#</th>
                         <th>Product</th>
                         <th>Quantity</th>
                         <th>Unit price</th>
@@ -528,36 +613,49 @@ body.dark .sale-detail,
 
                 <tbody>
 
-                    @forelse($items as $item)
+                    @forelse($recordedItems as $index => $item)
 
                         <tr>
+
+                            <td class="sd-number">
+                                {{ $index + 1 }}
+                            </td>
+
                             <td>
                                 <div class="sd-product-name">
-                                    {{ $item->product_name }}
+                                    {{ $item['name'] }}
+                                </div>
+
+                                <div class="sd-product-note">
+                                    Historical order item
                                 </div>
                             </td>
 
                             <td class="sd-number">
-                                {{ number_format((float) $item->quantity, 2) }}
+                                {{ number_format($item['quantity'], 2) }}
                             </td>
 
                             <td class="sd-number">
-                                {{ number_format((float) $item->unit_price, 2) }}
+                                {{ $currency }}
+                                {{ number_format($item['unit_price'], 2) }}
                             </td>
 
                             <td style="text-align:right">
                                 <strong class="sd-number">
-                                    {{ number_format((float) $item->line_total, 2) }}
+                                    {{ $currency }}
+                                    {{ number_format($item['line_total'], 2) }}
                                 </strong>
                             </td>
+
                         </tr>
 
                     @empty
 
                         <tr>
-                            <td colspan="4">
+                            <td colspan="5">
                                 <div class="sd-empty">
-                                    No products recorded for this sale.
+                                    No products were found in the order items
+                                    linked to this sale.
                                 </div>
                             </td>
                         </tr>
@@ -571,6 +669,7 @@ body.dark .sale-detail,
         </div>
 
         {{-- TOTALS --}}
+
         <div class="sd-total-area">
 
             <div class="sd-total-box">
@@ -578,28 +677,43 @@ body.dark .sale-detail,
                 <div class="sd-total-row">
                     <span>Subtotal</span>
                     <strong>
-                        {{ number_format((float) $order->subtotal, 2) }}
+                        {{ $currency }} {{ number_format($subtotal, 2) }}
                     </strong>
                 </div>
 
                 <div class="sd-total-row">
                     <span>Discount</span>
                     <strong>
-                        -{{ number_format((float) $order->discount, 2) }}
+                        -{{ $currency }} {{ number_format($discount, 2) }}
                     </strong>
                 </div>
 
                 <div class="sd-total-row">
                     <span>Tax</span>
                     <strong>
-                        {{ number_format((float) $order->tax, 2) }}
+                        {{ $currency }} {{ number_format($tax, 2) }}
                     </strong>
                 </div>
 
                 <div class="sd-total-row sd-total-final">
                     <span>Total amount</span>
                     <strong>
-                        {{ number_format((float) $order->total, 2) }}
+                        {{ $currency }} {{ number_format($total, 2) }}
+                    </strong>
+                </div>
+
+                <div class="sd-total-row">
+                    <span>Amount paid</span>
+                    <strong>
+                        {{ $currency }} {{ number_format((float) $paymentTotal, 2) }}
+                    </strong>
+                </div>
+
+                <div class="sd-total-row">
+                    <span>Balance</span>
+                    <strong>
+                        {{ $currency }}
+                        {{ number_format(max(0, $total - (float) $paymentTotal), 2) }}
                     </strong>
                 </div>
 
@@ -610,9 +724,11 @@ body.dark .sale-detail,
     </div>
 
     {{-- PAYMENTS --}}
+
     <div class="sd-panel">
 
         <div class="sd-panel-header">
+
             <div>
                 <div class="sd-panel-title">Payment records</div>
                 <div class="sd-panel-subtitle">
@@ -623,6 +739,7 @@ body.dark .sale-detail,
             <span class="sd-panel-subtitle">
                 {{ $payments->count() }} payment records
             </span>
+
         </div>
 
         <div class="sd-table-wrap">
@@ -645,8 +762,16 @@ body.dark .sale-detail,
                     @forelse($payments as $payment)
 
                         @php
-                            $paymentStatus = strtolower($payment->status ?? 'pending');
-                            $paymentStatusClass = $statusClasses[$paymentStatus] ?? 'pending';
+                            $paymentStatus = strtolower(
+                                $payment->status ?? 'pending'
+                            );
+
+                            $paymentStatusClass =
+                                $statusClasses[$paymentStatus] ?? 'pending';
+
+                            $paymentReference =
+                                $payment->provider_reference
+                                ?: ($payment->external_reference ?: '—');
                         @endphp
 
                         <tr>
@@ -659,6 +784,7 @@ body.dark .sale-detail,
 
                             <td>
                                 <strong class="sd-number">
+                                    {{ $currency }}
                                     {{ number_format((float) $payment->amount, 2) }}
                                 </strong>
                             </td>
@@ -675,8 +801,7 @@ body.dark .sale-detail,
 
                             <td>
                                 <span class="sd-number">
-                                    {{ $payment->provider_reference
-                                        ?: ($payment->external_reference ?: '—') }}
+                                    {{ $paymentReference }}
                                 </span>
                             </td>
 
@@ -706,22 +831,26 @@ body.dark .sale-detail,
 
         <div class="sd-payment-footer">
             Successful payments:
-            <strong>{{ number_format((float) $paymentTotal, 2) }}</strong>
+            <strong>
+                {{ $currency }} {{ number_format((float) $paymentTotal, 2) }}
+            </strong>
         </div>
 
     </div>
 
     {{-- BOTTOM ACTIONS --}}
-    <div class="sd-actions" style="justify-content:flex-end;margin-bottom:20px;">
+
+    <div class="sd-actions"
+         style="justify-content:flex-end;margin-bottom:20px;">
 
         <a href="{{ route('sales.index') }}" class="sd-btn">
-            ← Back to sales
+        Back to sales
         </a>
 
         @if($order->status === 'paid')
             <a href="{{ route('receipts.show', $order) }}"
                class="sd-btn sd-btn-primary">
-                View receipt →
+                View receipt
             </a>
         @endif
 

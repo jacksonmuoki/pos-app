@@ -18,7 +18,7 @@
         align-items: center;
         flex-wrap: wrap;
         gap: 18px;
-        margin-bottom: 26px;
+        margin-bottom: 24px;
     }
 
     .customers-page .page-title {
@@ -26,6 +26,7 @@
         font-weight: 800;
         letter-spacing: -.7px;
         margin: 0 0 6px;
+        color: var(--text);
     }
 
     .customers-page .page-subtitle {
@@ -45,6 +46,7 @@
         color: #fff;
         font-weight: 700;
         border: 0;
+        text-decoration: none;
         transition: .2s ease;
     }
 
@@ -98,6 +100,7 @@
         background: var(--primary-light);
         color: var(--primary);
         font-size: 22px;
+        flex-shrink: 0;
     }
 
     .customers-page .customers-panel {
@@ -118,6 +121,7 @@
     .customers-page .panel-title {
         font-size: 15px;
         font-weight: 800;
+        color: var(--text);
         margin: 0 0 4px;
     }
 
@@ -136,6 +140,7 @@
         color: var(--primary);
         font-size: 11px;
         font-weight: 800;
+        white-space: nowrap;
     }
 
     .customers-page .search-area {
@@ -189,6 +194,7 @@
         font-weight: 700;
         font-size: 12px;
         text-decoration: none;
+        cursor: pointer;
     }
 
     .customers-page .search-btn {
@@ -197,18 +203,30 @@
         border: 1px solid var(--customer-dark);
     }
 
+    .customers-page .search-btn:hover {
+        background: var(--customer-green);
+    }
+
     .customers-page .clear-btn {
         color: var(--text);
         background: var(--surface);
         border: 1px solid var(--border);
     }
 
+    .customers-page .clear-btn:hover {
+        background: var(--surface-soft);
+        color: var(--text);
+    }
+
     .customers-page .table-responsive {
+        width: 100%;
+        overflow-x: auto;
         border-top: 1px solid var(--border);
     }
 
     .customers-page .customers-table {
         width: 100%;
+        min-width: 760px;
         margin: 0;
         border-collapse: collapse;
         color: var(--text);
@@ -224,13 +242,15 @@
         letter-spacing: .7px;
         white-space: nowrap;
         border-bottom: 1px solid var(--border);
+        text-align: left;
     }
 
     .customers-page .customers-table tbody td {
-        padding: 16px 20px;
+        padding: 15px 20px;
         border-bottom: 1px solid var(--border);
         font-size: 12px;
         vertical-align: middle;
+        text-align: left;
     }
 
     .customers-page .customers-table tbody tr:last-child td {
@@ -244,13 +264,14 @@
     .customers-page .row-number {
         color: var(--muted);
         font-weight: 700;
+        width: 55px;
     }
 
     .customers-page .customer-name {
         display: flex;
         align-items: center;
         gap: 11px;
-        min-width: 180px;
+        min-width: 190px;
     }
 
     .customers-page .customer-avatar {
@@ -269,9 +290,15 @@
     .customers-page .customer-name strong {
         font-size: 12px;
         font-weight: 800;
+        color: var(--text);
     }
 
     .customers-page .customer-contact {
+        color: var(--text);
+        white-space: nowrap;
+    }
+
+    .customers-page .customer-email {
         color: var(--muted);
     }
 
@@ -282,7 +309,7 @@
 
     .customers-page .empty-state {
         padding: 55px 20px !important;
-        text-align: center;
+        text-align: center !important;
     }
 
     .customers-page .empty-icon {
@@ -300,6 +327,7 @@
     .customers-page .empty-state h5 {
         font-size: 16px;
         font-weight: 800;
+        color: var(--text);
         margin-bottom: 7px;
     }
 
@@ -353,9 +381,8 @@
             padding-right: 15px;
         }
 
-        .customers-page .customers-table thead th,
-        .customers-page .customers-table tbody td {
-            padding: 13px 14px;
+        .customers-page .customer-summary {
+            padding: 18px;
         }
     }
 </style>
@@ -365,6 +392,7 @@
 
 <div class="customers-page">
 
+    {{-- SUCCESS MESSAGE --}}
     @if(session('success'))
         <div class="alert alert-success">
             <i class="fa-solid fa-circle-check me-2"></i>
@@ -372,6 +400,7 @@
         </div>
     @endif
 
+    {{-- VALIDATION ERRORS --}}
     @if($errors->any())
         <div class="alert alert-danger">
             <i class="fa-solid fa-circle-exclamation me-2"></i>
@@ -398,9 +427,11 @@
     <div class="customer-summary">
         <div>
             <div class="summary-label">TOTAL REGISTERED CUSTOMERS</div>
+
             <div class="summary-number">
                 {{ number_format($totalCustomers) }}
             </div>
+
             <div class="summary-description">
                 Customers registered in your business
             </div>
@@ -411,14 +442,15 @@
         </div>
     </div>
 
-    {{-- CUSTOMER TABLE --}}
+    {{-- CUSTOMER DIRECTORY --}}
     <div class="card customers-panel">
 
         <div class="panel-header">
             <div>
                 <h5 class="panel-title">Customer Directory</h5>
+
                 <p class="panel-description">
-                    View and search your registered customers.
+                    Customer names, contact details and registration dates.
                 </p>
             </div>
 
@@ -440,7 +472,7 @@
                     name="search"
                     value="{{ $search }}"
                     class="search-input"
-                    placeholder="Search name, phone number or email..."
+                    placeholder="Search customer name, phone number or email..."
                 >
             </div>
 
@@ -457,13 +489,15 @@
             @endif
         </form>
 
-        {{-- TABLE --}}
+        {{-- CUSTOMER TABLE --}}
         <div class="table-responsive">
+
             <table class="customers-table">
+
                 <thead>
                     <tr>
-                        <th>#</th>
-                        <th>Customer</th>
+                        <th>No.</th>
+                        <th>Customer Name</th>
                         <th>Phone Number</th>
                         <th>Email Address</th>
                         <th>Date Registered</th>
@@ -471,10 +505,12 @@
                 </thead>
 
                 <tbody>
+
                     @forelse($customers as $customer)
+
                         @php
                             $customerInitials = collect(
-                                explode(' ', trim($customer->name))
+                                preg_split('/\s+/', trim((string) $customer->name))
                             )
                             ->filter()
                             ->take(2)
@@ -483,28 +519,38 @@
                         @endphp
 
                         <tr>
+
+                            {{-- NO. --}}
                             <td class="row-number">
                                 {{ $customers->firstItem() + $loop->index }}
                             </td>
 
+                            {{-- CUSTOMER NAME --}}
                             <td>
                                 <div class="customer-name">
+
                                     <div class="customer-avatar">
                                         {{ $customerInitials ?: 'C' }}
                                     </div>
 
-                                    <strong>{{ $customer->name }}</strong>
+                                    <strong>
+                                        {{ $customer->name ?: 'Unnamed Customer' }}
+                                    </strong>
+
                                 </div>
                             </td>
 
+                            {{-- PHONE NUMBER --}}
                             <td class="customer-contact">
-                                {{ $customer->phone ?: '—' }}
+                                {{ filled($customer->phone) ? $customer->phone : '—' }}
                             </td>
 
-                            <td class="customer-contact">
-                                {{ $customer->email ?: '—' }}
+                            {{-- EMAIL ADDRESS --}}
+                            <td class="customer-contact customer-email">
+                                {{ filled($customer->email) ? $customer->email : '—' }}
                             </td>
 
+                            {{-- DATE REGISTERED --}}
                             <td class="registered-date">
                                 @if($customer->created_at)
                                     {{ \Illuminate\Support\Carbon::parse($customer->created_at)->format('d M Y') }}
@@ -512,16 +558,22 @@
                                     —
                                 @endif
                             </td>
+
                         </tr>
+
                     @empty
+
                         <tr>
                             <td colspan="5" class="empty-state">
+
                                 <div class="empty-icon">
                                     <i class="fa-solid fa-users"></i>
                                 </div>
 
                                 <h5>
-                                    {{ $search !== '' ? 'No matching customers' : 'No customers registered yet' }}
+                                    {{ $search !== ''
+                                        ? 'No matching customers'
+                                        : 'No customers registered yet' }}
                                 </h5>
 
                                 <p>
@@ -531,28 +583,38 @@
                                 </p>
 
                                 @if($search !== '')
+
                                     <a href="{{ route('customers.index') }}"
                                        class="clear-btn">
+                                        <i class="fa-solid fa-xmark"></i>
                                         Clear Search
                                     </a>
+
                                 @else
+
                                     <a href="{{ route('customers.create') }}"
                                        class="add-customer-btn">
                                         <i class="fa-solid fa-user-plus"></i>
                                         Add First Customer
                                     </a>
+
                                 @endif
+
                             </td>
                         </tr>
+
                     @endforelse
+
                 </tbody>
+
             </table>
+
         </div>
 
         {{-- PAGINATION --}}
         @if($customers->hasPages())
             <div class="pagination-area">
-                {{ $customers->links() }}
+                {{ $customers->appends(request()->query())->links() }}
             </div>
         @endif
 

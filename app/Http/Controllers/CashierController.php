@@ -12,11 +12,30 @@ class CashierController extends Controller
     private const PAY_LOCK = 'Please wait. An M-Pesa payment is still being confirmed.';
 
     /* ------------------------------------------------------------------
+     | Permission checks
+     * ------------------------------------------------------------------ */
+
+    private function requirePermission(string $permission): void
+    {
+        $user = auth()->user();
+
+        abort_unless($user && $user->isActive(), 403, 'Your account is inactive.');
+
+        abort_unless(
+            $user->hasStaffPermission($permission),
+            403,
+            'You do not have permission to perform this action.'
+        );
+    }
+
+    /* ------------------------------------------------------------------
      | Page
      * ------------------------------------------------------------------ */
 
     public function index(Request $request)
     {
+        $this->requirePermission('view sales');
+
         $uid = auth()->id();
         $me = auth()->user();
 
@@ -42,14 +61,14 @@ class CashierController extends Controller
         $selectedId = (int) $request->query('order', 0) ?: $receiptId;
         $selected = $selectedId ? $this->ownOrder($selectedId) : null;
 
-// Paid, cancelled, or otherwise closed orders must not reopen as checkouts.
-if ($selected && ! in_array($selected->status, ['open', 'held'], true)) {
-    $selected = null;
-}
+        // Paid, cancelled, or otherwise closed orders must not reopen as checkouts.
+        if ($selected && ! in_array($selected->status, ['open', 'held'], true)) {
+            $selected = null;
+        }
 
-if (! $selected) {
-    $selectedId = 0;
-}
+        if (! $selected) {
+            $selectedId = 0;
+        }
 
         $cur = $this->setting('currency', 'KES');
         $taxRate = (float) $this->setting('tax_rate', '0');
@@ -227,9 +246,32 @@ if (! $selected) {
     public function act(Request $request)
     {
         $uid = auth()->id();
+        $user = auth()->user();
+
+        abort_unless($user && $user->isActive(), 403, 'Your account is inactive.');
+
         $oid = (int) $request->input('order_id', 0);
         $action = (string) $request->input('action', '');
         $target = route('cashier.index', $oid ? ['order' => $oid] : []);
+
+        // Enforce the effective permission, including explicit Deny overrides.
+        $requiredPermission = match ($action) {
+            'new' => 'create sales',
+            'add' => $oid ? 'edit sales' : 'create sales',
+            'qty', 'rename', 'hold', 'resume' => 'edit sales',
+            'discount' => 'apply discounts',
+            'cancel' => 'cancel sales',
+            'pay' => 'create sales',
+            default => null,
+        };
+
+        if ($requiredPermission !== null) {
+            $this->requirePermission($requiredPermission);
+        }
+
+        if ($action === 'pay' && $request->input('method') === 'credit') {
+            $this->requirePermission('manage credit');
+        }
 
         try {
             switch ($action) {
@@ -526,6 +568,8 @@ if (! $selected) {
 
     public function paymentStatus(Request $request)
     {
+        $this->requirePermission('view sales');
+
         $oid = (int) $request->query('order', 0);
         $order = $this->ownOrder($oid);
 

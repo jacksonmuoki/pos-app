@@ -15,56 +15,81 @@ use Spatie\Permission\PermissionRegistrar;
 
 class SettingsController extends Controller
 {
-    /*
-    |--------------------------------------------------------------------------
-    | Permission groups
-    |--------------------------------------------------------------------------
-    */
-
+    /**
+     * Permission labels displayed in the company settings interface.
+     */
     private function permissionGroups(): array
     {
         return [
+            'Dashboard' => [
+                'view dashboard' => 'View dashboard',
+            ],
+
             'Sales and POS' => [
                 'view sales' => 'View sales',
                 'create sales' => 'Create sales',
                 'edit sales' => 'Edit sales',
-                'void sales' => 'Cancel or void sales',
+                'cancel sales' => 'Cancel sales',
+                'void sales' => 'Void sales',
                 'apply discounts' => 'Apply discounts',
             ],
 
-            'Products and customers' => [
-                'view products' => 'View products',
-                'manage products' => 'Add and edit products',
-                'view customers' => 'View customers',
-                'manage customers' => 'Manage customers',
+            'Transactions and receipts' => [
+                'view transactions' => 'View transactions',
+                'view receipts' => 'View receipts',
+                'manage receipts' => 'Manage receipts',
             ],
 
-            'Inventory' => [
+            'Products and catalogue' => [
+                'view products' => 'View products',
+                'manage products' => 'Manage products',
+                'create products' => 'Create products',
+                'edit products' => 'Edit products',
+                'delete products' => 'Delete products',
+                'view categories' => 'View categories',
+                'manage categories' => 'Manage categories',
+            ],
+
+            'Inventory and suppliers' => [
+                'view inventory' => 'View inventory',
                 'manage inventory' => 'Manage inventory',
                 'adjust stock' => 'Adjust stock quantities',
+                'manage suppliers' => 'Manage suppliers',
+                'manage purchases' => 'Manage purchases',
             ],
 
-            'Finance and reports' => [
+            'Customers and credit' => [
+                'view customers' => 'View customers',
+                'manage customers' => 'Manage customers',
+                'view credit' => 'View credit accounts',
+                'manage credit' => 'Manage credit accounts',
+            ],
+
+            'Payments and finance' => [
+                'view payments' => 'View payments',
+                'manage payments' => 'Manage payments',
+                'manage expenses' => 'Manage expenses',
+            ],
+
+            'Reports and analytics' => [
                 'view reports' => 'View reports',
                 'export reports' => 'Export reports',
-                'manage expenses' => 'Manage expenses',
-                'manage payments' => 'Manage payment settings',
+                'view activity logs' => 'View activity logs',
             ],
 
             'Company administration' => [
+                'manage company' => 'Manage company',
                 'manage staff' => 'Manage staff accounts',
                 'manage settings' => 'Manage company settings',
                 'manage branches' => 'Manage branches',
+                'manage shifts' => 'Manage shifts',
             ],
         ];
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Company settings authorization
-    |--------------------------------------------------------------------------
-    */
-
+    /**
+     * Authorize access to company settings.
+     */
     private function authorizeSettings(Request $request): void
     {
         $user = $request->user();
@@ -75,10 +100,6 @@ class SettingsController extends Controller
             'Your account is inactive or you are not logged in.'
         );
 
-        if ($user->isCompanyOwner()) {
-            return;
-        }
-
         abort_unless(
             $user->hasStaffPermission('manage settings'),
             403,
@@ -86,35 +107,29 @@ class SettingsController extends Controller
         );
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Role definition authorization
-    |--------------------------------------------------------------------------
-    | Only Company Owner can create, edit or delete role definitions.
-    */
-
+    /**
+     * Only the active Company Owner may create, edit or delete role definitions.
+     */
     private function authorizeRoleManagement(Request $request): void
     {
         $user = $request->user();
 
         abort_unless(
-            $user &&
-            $user->isActive() &&
-            $user->isCompanyOwner(),
+            $user
+                && $user->isActive()
+                && $user->isCompanyOwner(),
             403,
             'Only the Company Owner can manage company roles and permissions.'
         );
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Employee role assignment authorization
-    |--------------------------------------------------------------------------
-    | Company Owner can assign roles.
-    | Admin can assign roles if their effective manage settings permission
-    | allows it.
-    */
-
+    /**
+     * Authorize employee role assignment.
+     *
+     * Company Owner may assign roles.
+     * An active Admin with manage settings permission may also assign roles.
+     * Nobody may change their own role or manage the Company Owner account.
+     */
     private function authorizeStaffRoleAssignment(
         Request $request,
         User $employee
@@ -144,19 +159,16 @@ class SettingsController extends Controller
         }
 
         abort_unless(
-            $actor->hasRole('Admin', 'web') &&
-            $actor->hasStaffPermission('manage settings'),
+            $actor->hasRole('Admin', 'web')
+                && $actor->hasStaffPermission('manage settings'),
             403,
             'You are not authorized to assign employee roles.'
         );
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Company settings page
-    |--------------------------------------------------------------------------
-    */
-
+    /**
+     * Display company settings, roles, permissions and staff.
+     */
     public function index(Request $request)
     {
         $this->authorizeSettings($request);
@@ -234,12 +246,9 @@ class SettingsController extends Controller
         ]);
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Save company settings
-    |--------------------------------------------------------------------------
-    */
-
+    /**
+     * Save company settings.
+     */
     public function update(Request $request)
     {
         $this->authorizeSettings($request);
@@ -279,6 +288,7 @@ class SettingsController extends Controller
             'tax_rate' => ['required', 'numeric', 'min:0', 'max:100'],
 
             'allow_negative_stock' => ['required', 'boolean'],
+
             'low_stock_threshold' => [
                 'required',
                 'integer',
@@ -357,12 +367,9 @@ class SettingsController extends Controller
         );
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Create role definition
-    |--------------------------------------------------------------------------
-    */
-
+    /**
+     * Create a new role definition.
+     */
     public function storeRole(Request $request)
     {
         $this->authorizeRoleManagement($request);
@@ -383,6 +390,7 @@ class SettingsController extends Controller
 
             'permissions.*' => [
                 'string',
+                'distinct',
                 Rule::exists('permissions', 'name')
                     ->where('guard_name', 'web'),
             ],
@@ -407,12 +415,9 @@ class SettingsController extends Controller
         );
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Update role definition
-    |--------------------------------------------------------------------------
-    */
-
+    /**
+     * Update an existing role definition.
+     */
     public function updateRole(Request $request, Role $role)
     {
         $this->authorizeRoleManagement($request);
@@ -444,6 +449,7 @@ class SettingsController extends Controller
 
             'permissions.*' => [
                 'string',
+                'distinct',
                 Rule::exists('permissions', 'name')
                     ->where('guard_name', 'web'),
             ],
@@ -467,12 +473,9 @@ class SettingsController extends Controller
         );
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Delete role definition
-    |--------------------------------------------------------------------------
-    */
-
+    /**
+     * Delete an unused role definition.
+     */
     public function destroyRole(Request $request, Role $role)
     {
         $this->authorizeRoleManagement($request);
@@ -510,15 +513,9 @@ class SettingsController extends Controller
         );
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Assign an existing role to an employee
-    |--------------------------------------------------------------------------
-    | Company Owner and authorized Admin can assign existing roles.
-    | Neither can assign Company Owner to another employee.
-    | Existing roles are replaced, never added.
-    */
-
+    /**
+     * Assign an existing role to an employee.
+     */
     public function assignStaffRole(Request $request, User $user)
     {
         $this->authorizeStaffRoleAssignment($request, $user);
@@ -541,14 +538,15 @@ class SettingsController extends Controller
             ->firstOrFail();
 
         DB::transaction(function () use ($user, $role) {
-            // Enforce exactly one role.
             $user->syncRoles([$role]);
 
-            // Maintain compatibility with the existing database enum.
+            // Maintain compatibility with the existing users.role column.
             $user->update([
                 'role' => $this->legacyRole($role->name),
             ]);
         });
+
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
 
         return back()->with(
             'success',
@@ -556,13 +554,9 @@ class SettingsController extends Controller
         );
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Legacy database role mapping
-    |--------------------------------------------------------------------------
-    | The current users.role enum supports only admin, manager and cashier.
-    */
-
+    /**
+     * Map Spatie roles to the existing users.role enum.
+     */
     private function legacyRole(string $role): string
     {
         return match ($role) {

@@ -17,20 +17,18 @@ class EnsureCompanyPermission
     ): Response {
         $user = $request->user();
 
-        if (! $user) {
-            abort(403, 'You must be logged in.');
-        }
+        abort_unless(
+            $user,
+            403,
+            'You must be logged in.'
+        );
 
-        if (! $user->isActive()) {
-            abort(403, 'Your account is inactive.');
-        }
+        abort_unless(
+            $user->isActive(),
+            403,
+            'Your account is inactive.'
+        );
 
-        // Company Owners retain full company-level access.
-        if ($user->isCompanyOwner()) {
-            return $next($request);
-        }
-
-        // All other users must have the required permission.
         abort_unless(
             $user->hasStaffPermission($permission),
             403,
