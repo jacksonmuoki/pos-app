@@ -30,6 +30,7 @@ use Illuminate\Support\Facades\Route;
 
 use Stancl\Tenancy\Middleware\InitializeTenancyByDomain;
 use Stancl\Tenancy\Middleware\PreventAccessFromCentralDomains;
+use App\Http\Controllers\PayHeroCallbackController;
 
 /*
 |--------------------------------------------------------------------------
@@ -70,6 +71,17 @@ Route::middleware([
 
         return redirect()->route('dashboard');
     });
+
+    /*
+|--------------------------------------------------------------------------
+| PayHero M-Pesa Callback
+|--------------------------------------------------------------------------
+| Public endpoint called by PayHero. Tenant context is initialized by
+| the outer tenant middleware group. Do not put this route inside auth.
+*/
+
+Route::post('/payhero/callback', [PayHeroCallbackController::class, 'handle'])
+    ->name('payhero.callback');
 
     /*
     |--------------------------------------------------------------------------

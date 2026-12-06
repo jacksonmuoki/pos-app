@@ -1,3 +1,4 @@
+
 <?php
 
 return [
@@ -6,12 +7,6 @@ return [
     |--------------------------------------------------------------------------
     | Third Party Services
     |--------------------------------------------------------------------------
-    |
-    | This file is for storing the credentials for third party services such
-    | as Resend, Postmark, AWS, and more. This file provides the de facto
-    | location for this type of information, allowing packages to have
-    | a conventional file to locate the various service credentials.
-    |
     */
 
     'postmark' => [
@@ -29,15 +24,25 @@ return [
     ],
 
     'backup' => [
-    'mysqldump' => env('MYSQLDUMP_PATH', 'mysqldump'),
-    'retention_days' => (int) env('BACKUP_RETENTION_DAYS', 14),
-],
+        'mysqldump' => env('MYSQLDUMP_PATH', 'mysqldump'),
+        'retention_days' => (int) env('BACKUP_RETENTION_DAYS', 14),
+    ],
 
     'slack' => [
         'notifications' => [
             'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),
             'channel' => env('SLACK_BOT_USER_DEFAULT_CHANNEL'),
         ],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | PayHero M-Pesa Integration
+    |--------------------------------------------------------------------------
+    */
+
+    'payhero' => [
+        'callback_base_url' => env('PAYHERO_CALLBACK_BASE_URL'),
     ],
 
 ];
