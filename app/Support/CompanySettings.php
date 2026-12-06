@@ -21,7 +21,11 @@ class CompanySettings
     ];
 
     public const BOOLEANS = ['cash_enabled', 'mpesa_enabled', 'sms_enabled'];
-    public const SECRETS  = ['payhero_password', 'sms_api_key'];
+    public const SECRETS = [
+    'payhero_password',
+    'payhero_callback_token',
+    'sms_api_key',
+];
 
     public static function rules(): array
     {

@@ -842,68 +842,98 @@ class CashierController extends Controller
      * ------------------------------------------------------------------ */
 
     private function deductOrderStock(int $oid, int $userId): ?string
-    {
-        $items = DB::table('order_items')
-            ->where('order_id', $oid)
-            ->select('product_id')
-            ->selectRaw('SUM(qty) as quantity')
-            ->groupBy('product_id')
-            ->get();
+{
+    // Lock the order to prevent duplicate stock deductions.
+    $order = DB::table('orders')
+        ->where('id', $oid)
+        ->lockForUpdate()
+        ->first();
 
-        $updates = [];
+    if (! $order) {
+        return "Order #{$oid} does not exist.";
+    }
 
-        foreach ($items as $item) {
-            $product = DB::table('products')
-                ->where('id', $item->product_id)
-                ->lockForUpdate()
-                ->first();
-
-            if (! $product) {
-                return "A product in order #{$oid} no longer exists.";
-            }
-
-            if (isset($product->track_stock) && ! $product->track_stock) {
-                continue;
-            }
-
-            $quantity = (int) $item->quantity;
-            $before = (int) $product->stock;
-
-            if ($quantity <= 0 || $before < $quantity) {
-                return "Insufficient stock for {$product->name}. Available: {$before}. Required: {$quantity}.";
-            }
-
-            $updates[] = [
-                'product_id' => $product->id,
-                'quantity' => $quantity,
-                'before' => $before,
-                'after' => $before - $quantity,
-            ];
-        }
-
-        foreach ($updates as $item) {
-            DB::table('products')
-                ->where('id', $item['product_id'])
-                ->update([
-                    'stock' => $item['after'],
-                    'updated_at' => now(),
-                ]);
-
-            DB::table('stock_adjustments')->insert([
-                'product_id' => $item['product_id'],
-                'user_id' => $userId,
-                'change' => -$item['quantity'],
-                'stock_before' => $item['before'],
-                'stock_after' => $item['after'],
-                'reason' => 'sale',
-                'note' => "Stock deducted for order #{$oid}",
-                'created_at' => now(),
-                'updated_at' => now(),
-            ]);
-        }
-
+    // Stock has already been deducted for this order.
+    if ($order->stock_deducted_at !== null) {
         return null;
     }
+
+    $items = DB::table('order_items')
+        ->where('order_id', $oid)
+        ->select('product_id')
+        ->selectRaw('SUM(qty) as quantity')
+        ->groupBy('product_id')
+        ->get();
+
+    if ($items->isEmpty()) {
+        return "Order #{$oid} has no products.";
+    }
+
+    $updates = [];
+
+    // Validate every product before changing any stock.
+    foreach ($items as $item) {
+        $product = DB::table('products')
+            ->where('id', $item->product_id)
+            ->lockForUpdate()
+            ->first();
+
+        if (! $product) {
+            return "A product in order #{$oid} no longer exists.";
+        }
+
+        if (isset($product->track_stock) && ! $product->track_stock) {
+            continue;
+        }
+
+        $quantity = (int) $item->quantity;
+        $before = (int) $product->stock;
+
+        if ($quantity <= 0 || $before < $quantity) {
+            return "Insufficient stock for {$product->name}. "
+                . "Available: {$before}. Required: {$quantity}.";
+        }
+
+        $updates[] = [
+            'product_id' => $product->id,
+            'quantity' => $quantity,
+            'before' => $before,
+            'after' => $before - $quantity,
+        ];
+    }
+
+    // Apply stock changes and record adjustments.
+    foreach ($updates as $item) {
+        DB::table('products')
+            ->where('id', $item['product_id'])
+            ->update([
+                'stock' => $item['after'],
+                'updated_at' => now(),
+            ]);
+
+        DB::table('stock_adjustments')->insert([
+            'product_id' => $item['product_id'],
+            'user_id' => $userId,
+            'change' => -$item['quantity'],
+            'stock_before' => $item['before'],
+            'stock_after' => $item['after'],
+            'reason' => 'sale',
+            'note' => "Stock deducted for order #{$oid}",
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+    }
+
+    // Mark the order only after all stock changes succeed.
+    DB::table('orders')
+        ->where('id', $oid)
+        ->update([
+            'stock_deducted_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+    return null;
+}
 
     /* ------------------------------------------------------------------
      | Helpers

@@ -31,6 +31,10 @@ return Application::configure(basePath: dirname(__DIR__))
                 ? '/super'
                 : '/dashboard'
         );
+
+        $middleware->validateCsrfTokens(except: [
+    'payhero/callback',
+]);
     })
 
     ->withExceptions(function (Exceptions $exceptions): void {
