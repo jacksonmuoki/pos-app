@@ -1,4 +1,7 @@
 <?php
+
+declare(strict_types=1);
+
 namespace App\Http\Controllers\Tenant;
 
 use App\Http\Controllers\Controller;
@@ -8,11 +11,11 @@ use Illuminate\Support\Facades\DB;
 class CustomerController extends Controller
 {
     /**
-     * Display all customers with search and pagination.
+     * Display customers with search and pagination.
      */
     public function index(Request $request)
     {
-        $search = trim($request->input('search', ''));
+        $search = trim((string) $request->input('search', ''));
 
         $query = DB::table('customers');
 
@@ -48,7 +51,7 @@ class CustomerController extends Controller
     }
 
     /**
-     * Store a newly registered customer.
+     * Register a new customer.
      */
     public function store(Request $request)
     {

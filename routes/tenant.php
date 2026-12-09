@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\Tenant\BranchController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\CashierController;
@@ -22,15 +23,14 @@ use App\Http\Controllers\ActivityLogController;
 use App\Http\Controllers\SalesController;
 use App\Http\Controllers\TransactionController;
 use App\Http\Controllers\ReceiptController;
-
+use App\Http\Controllers\PayHeroCallbackController;
 use App\Http\Middleware\EnsureCompanyPermission;
 use App\Http\Middleware\BlockSuspendedCompany;
-
 use Illuminate\Support\Facades\Route;
-
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Log;
 use Stancl\Tenancy\Middleware\InitializeTenancyByDomain;
 use Stancl\Tenancy\Middleware\PreventAccessFromCentralDomains;
-use App\Http\Controllers\PayHeroCallbackController;
 
 /*
 |--------------------------------------------------------------------------
@@ -49,6 +49,73 @@ Route::middleware([
 
     /*
     |--------------------------------------------------------------------------
+    | Tenant Product Images
+    |--------------------------------------------------------------------------
+    */
+
+    Route::get('/tenant-product-images/{filename}', function (string $filename) {
+
+        abort_unless(
+            preg_match('/\A[A-Za-z0-9][A-Za-z0-9._-]*\z/', $filename) === 1,
+            404
+        );
+
+        $path = 'products/' . $filename;
+
+        $disk = Storage::disk('public');
+
+        abort_unless($disk->exists($path), 404);
+
+        // Read the image from the current tenant's storage.
+        $contents = $disk->get($path);
+
+        // Correct an accidental prefix before a JPEG signature.
+        $jpegPosition = strpos($contents, "\xFF\xD8\xFF");
+
+        if ($jpegPosition !== false && $jpegPosition <= 4) {
+            $contents = substr($contents, $jpegPosition);
+        }
+
+        $mimeType = $disk->mimeType($path) ?: 'application/octet-stream';
+
+        /*
+         * Remove unwanted whitespace already waiting in the active
+         * PHP output buffer. This prevents it from corrupting binary
+         * image responses.
+         */
+        if (ob_get_level() > 0) {
+
+            $bufferedOutput = ob_get_contents();
+
+            if (
+                is_string($bufferedOutput) &&
+                trim($bufferedOutput) === ''
+            ) {
+                ob_clean();
+            } elseif (
+                is_string($bufferedOutput) &&
+                $bufferedOutput !== ''
+            ) {
+                Log::warning('Unexpected output before tenant image response.', [
+                    'filename' => $filename,
+                    'buffer_length' => strlen($bufferedOutput),
+                    'buffer_hex' => bin2hex(substr($bufferedOutput, 0, 32)),
+                ]);
+            }
+        }
+
+        return response($contents, 200, [
+            'Content-Type' => $mimeType,
+            'Content-Length' => (string) strlen($contents),
+            'Cache-Control' => 'no-cache, no-store, must-revalidate',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+
+    })->name('tenant.product-image');
+
+
+    /*
+    |--------------------------------------------------------------------------
     | Company Homepage
     |--------------------------------------------------------------------------
     */
@@ -61,27 +128,32 @@ Route::middleware([
 
         $user = auth()->user();
 
-        $isCashier =
-            strtolower((string) $user->role) === 'cashier'
-            || $user->hasAnyRole(['Cashier', 'cashier'], 'web');
+        if (!$user->isActive()) {
+            abort(403, 'Your account is inactive.');
+        }
 
-        if ($isCashier) {
+        if ($user->hasStaffPermission('view dashboard')) {
+            return redirect()->route('dashboard');
+        }
+
+        if ($user->hasStaffPermission('view sales')) {
             return redirect()->route('cashier.index');
         }
 
-        return redirect()->route('dashboard');
+        abort(403, 'You do not have permission to access the company workspace.');
+
     });
 
-    /*
-|--------------------------------------------------------------------------
-| PayHero M-Pesa Callback
-|--------------------------------------------------------------------------
-| Public endpoint called by PayHero. Tenant context is initialized by
-| the outer tenant middleware group. Do not put this route inside auth.
-*/
 
-Route::post('/payhero/callback', [PayHeroCallbackController::class, 'handle'])
-    ->name('payhero.callback');
+    /*
+    |--------------------------------------------------------------------------
+    | PayHero M-Pesa Callback
+    |--------------------------------------------------------------------------
+    */
+
+    Route::post('/payhero/callback', [PayHeroCallbackController::class, 'handle'])
+        ->name('payhero.callback');
+
 
     /*
     |--------------------------------------------------------------------------
@@ -99,6 +171,7 @@ Route::post('/payhero/callback', [PayHeroCallbackController::class, 'handle'])
     Route::post('/logout', [LoginController::class, 'destroy'])
         ->name('logout')
         ->middleware('auth');
+
 
     /*
     |--------------------------------------------------------------------------
@@ -124,44 +197,54 @@ Route::post('/payhero/callback', [PayHeroCallbackController::class, 'handle'])
                     ->name('settings.update');
 
             });
-            
-            // CREDIT & DEBTORS
-Route::prefix('business/credit')
-    ->name('credit.')
-    ->controller(CreditController::class)
-    ->group(function () {
-        Route::get('/', 'index')
-            ->middleware('role:admin|manager|Company Owner')
-            ->name('index');
 
-        Route::get('/create', 'create')
-            ->middleware('role:admin|manager|Company Owner')
-            ->name('create');
 
-        Route::post('/', 'store')
-            ->middleware('role:admin|manager|Company Owner')
-            ->name('store');
+        /*
+        |--------------------------------------------------------------------------
+        | Credit & Debtors
+        |--------------------------------------------------------------------------
+        */
 
-        Route::get('/{id}', 'show')
-            ->whereNumber('id')
-            ->middleware('role:admin|manager|Company Owner')
-            ->name('show');
+        Route::prefix('business/credit')
+            ->name('credit.')
+            ->controller(CreditController::class)
+            ->group(function () {
 
-        Route::post('/{id}/charge', 'charge')
-            ->whereNumber('id')
-            ->middleware('role:admin|Company Owner')
-            ->name('charge');
+                Route::get('/', 'index')
+                    ->middleware(EnsureCompanyPermission::class . ':view credit')
+                    ->name('index');
 
-        Route::post('/{id}/repayment', 'repayment')
-            ->whereNumber('id')
-            ->middleware('role:admin|manager|Company Owner')
-            ->name('repayment');
+                Route::get('/create', 'create')
+                    ->middleware(EnsureCompanyPermission::class . ':manage credit')
+                    ->name('create');
 
-        Route::post('/{id}/toggle-status', 'toggleStatus')
-            ->whereNumber('id')
-            ->middleware('role:admin|Company Owner')
-            ->name('toggle-status');
-    });
+                Route::post('/', 'store')
+                    ->middleware(EnsureCompanyPermission::class . ':manage credit')
+                    ->name('store');
+
+                Route::get('/{id}', 'show')
+                    ->whereNumber('id')
+                    ->middleware(EnsureCompanyPermission::class . ':view credit')
+                    ->name('show');
+
+                Route::post('/{id}/charge', 'charge')
+                    ->whereNumber('id')
+                    ->middleware(EnsureCompanyPermission::class . ':manage credit')
+                    ->name('charge');
+
+                Route::post('/{id}/repayment', 'repayment')
+                    ->whereNumber('id')
+                    ->middleware(EnsureCompanyPermission::class . ':manage credit')
+                    ->name('repayment');
+
+                Route::post('/{id}/toggle-status', 'toggleStatus')
+                    ->whereNumber('id')
+                    ->middleware(EnsureCompanyPermission::class . ':manage credit')
+                    ->name('toggle-status');
+
+            });
+
+
         /*
         |--------------------------------------------------------------------------
         | Customer Management
@@ -170,17 +253,24 @@ Route::prefix('business/credit')
 
         Route::prefix('business/customers')
             ->name('customers.')
-            ->middleware('role:admin|manager|Company Owner')
             ->controller(CustomerController::class)
             ->group(function () {
 
-                Route::get('/', 'index')->name('index');
+                Route::get('/', 'index')
+                    ->middleware(EnsureCompanyPermission::class . ':view customers')
+                    ->name('index');
 
-                Route::get('/create', 'create')->name('create');
+                Route::get('/create', 'create')
+                    ->middleware(EnsureCompanyPermission::class . ':manage customers')
+                    ->name('create');
 
-                Route::post('/', 'store')->name('store');
+                Route::post('/', 'store')
+                    ->middleware(EnsureCompanyPermission::class . ':manage customers')
+                    ->name('store');
 
             });
+
+
         /*
         |--------------------------------------------------------------------------
         | Trade - Sales
@@ -205,6 +295,7 @@ Route::prefix('business/credit')
 
             });
 
+
         /*
         |--------------------------------------------------------------------------
         | Transactions
@@ -225,6 +316,7 @@ Route::prefix('business/credit')
                     ->name('transactions.export.pdf');
 
             });
+
 
         /*
         |--------------------------------------------------------------------------
@@ -247,41 +339,51 @@ Route::prefix('business/credit')
 
             });
 
+
         /*
         |--------------------------------------------------------------------------
         | Business Intelligence
         |--------------------------------------------------------------------------
         */
 
-        Route::middleware(EnsureCompanyPermission::class . ':view reports')
-            ->prefix('business')
-            ->group(function () {
+        Route::prefix('business')->group(function () {
 
-                Route::get('/reports', [ReportController::class, 'index'])
-                    ->name('reports.index');
+            Route::middleware(EnsureCompanyPermission::class . ':view reports')
+                ->group(function () {
 
-                Route::get('/reports/{section}', [ReportController::class, 'show'])
-                    ->where(
-                        'section',
-                        'business-overview|sales-performance|business-insights|sales-breakdown|payment-analysis|inventory-alerts|profitability-analysis|customer-analytics|purchases-suppliers|inventory-stock-movement|transaction-status|period-comparison'
-                    )
-                    ->name('reports.show');
+                    Route::get('/reports', [ReportController::class, 'index'])
+                        ->name('reports.index');
 
-                Route::get('/reports/{section}/export/csv', [ReportController::class, 'exportCsv'])
-                    ->where(
-                        'section',
-                        'business-overview|sales-performance|business-insights|sales-breakdown|payment-analysis|inventory-alerts|profitability-analysis|customer-analytics|purchases-suppliers|inventory-stock-movement|transaction-status|period-comparison'
-                    )
-                    ->name('reports.export.csv');
+                    Route::get('/reports/{section}', [ReportController::class, 'show'])
+                        ->where(
+                            'section',
+                            'business-overview|sales-performance|business-insights|sales-breakdown|payment-analysis|inventory-alerts|profitability-analysis|customer-analytics|purchases-suppliers|inventory-stock-movement|transaction-status|period-comparison'
+                        )
+                        ->name('reports.show');
 
-                Route::get('/reports/{section}/export/pdf', [ReportController::class, 'exportPdf'])
-                    ->where(
-                        'section',
-                        'business-overview|sales-performance|business-insights|sales-breakdown|payment-analysis|inventory-alerts|profitability-analysis|customer-analytics|purchases-suppliers|inventory-stock-movement|transaction-status|period-comparison'
-                    )
-                    ->name('reports.export.pdf');
+                });
 
-            });
+            Route::middleware(EnsureCompanyPermission::class . ':export reports')
+                ->group(function () {
+
+                    Route::get('/reports/{section}/export/csv', [ReportController::class, 'exportCsv'])
+                        ->where(
+                            'section',
+                            'business-overview|sales-performance|business-insights|sales-breakdown|payment-analysis|inventory-alerts|profitability-analysis|customer-analytics|purchases-suppliers|inventory-stock-movement|transaction-status|period-comparison'
+                        )
+                        ->name('reports.export.csv');
+
+                    Route::get('/reports/{section}/export/pdf', [ReportController::class, 'exportPdf'])
+                        ->where(
+                            'section',
+                            'business-overview|sales-performance|business-insights|sales-breakdown|payment-analysis|inventory-alerts|profitability-analysis|customer-analytics|purchases-suppliers|inventory-stock-movement|transaction-status|period-comparison'
+                        )
+                        ->name('reports.export.pdf');
+
+                });
+
+        });
+
 
         /*
         |--------------------------------------------------------------------------
@@ -298,15 +400,17 @@ Route::prefix('business/credit')
 
             });
 
+
         /*
         |--------------------------------------------------------------------------
-        | Admin Dashboard
+        | Dashboard
         |--------------------------------------------------------------------------
         */
 
         Route::get('/dashboard', [HomeController::class, 'index'])
-            ->middleware('role:admin|manager|Company Owner')
+            ->middleware(EnsureCompanyPermission::class . ':view dashboard')
             ->name('dashboard');
+
 
         /*
         |--------------------------------------------------------------------------
@@ -314,7 +418,7 @@ Route::prefix('business/credit')
         |--------------------------------------------------------------------------
         */
 
-        Route::middleware('role:admin|manager|cashier|Company Owner')
+        Route::middleware(EnsureCompanyPermission::class . ':view sales')
             ->prefix('cashier')
             ->name('cashier.')
             ->group(function () {
@@ -330,50 +434,84 @@ Route::prefix('business/credit')
 
             });
 
+
         /*
         |--------------------------------------------------------------------------
-        | Inventory
+        | Inventory - Stock
         |--------------------------------------------------------------------------
         */
 
-        Route::middleware('role:admin|manager|Company Owner')
-            ->prefix('inventory')
-            ->group(function () {
+        Route::prefix('inventory')->group(function () {
 
-                Route::get('/stock', [StockController::class, 'index'])
-                    ->name('stock.index');
+            Route::middleware(EnsureCompanyPermission::class . ':view inventory')
+                ->group(function () {
 
-                Route::get('/adjustments', [StockAdjustmentController::class, 'index'])
-                    ->name('adjustments.index');
+                    Route::get('/stock', [StockController::class, 'index'])
+                        ->name('stock.index');
 
-                Route::get('/adjustments/create', [StockAdjustmentController::class, 'create'])
-                    ->name('adjustments.create');
+                    Route::get('/adjustments', [StockAdjustmentController::class, 'index'])
+                        ->name('adjustments.index');
 
-                Route::post('/adjustments', [StockAdjustmentController::class, 'store'])
-                    ->name('adjustments.store');
+                });
 
-                Route::get('/suppliers', [SupplierController::class, 'index'])
-                    ->name('suppliers.index');
+            Route::middleware(EnsureCompanyPermission::class . ':adjust stock')
+                ->group(function () {
 
-                Route::post('/suppliers', [SupplierController::class, 'store'])
-                    ->name('suppliers.store');
+                    Route::get('/adjustments/create', [StockAdjustmentController::class, 'create'])
+                        ->name('adjustments.create');
 
-                Route::patch('/suppliers/{supplier}/toggle', [SupplierController::class, 'toggle'])
-                    ->name('suppliers.toggle');
+                    Route::post('/adjustments', [StockAdjustmentController::class, 'store'])
+                        ->name('adjustments.store');
 
-                Route::get('/purchases', [PurchaseController::class, 'index'])
-                    ->name('purchases.index');
+                });
 
-                Route::get('/purchases/create', [PurchaseController::class, 'create'])
-                    ->name('purchases.create');
 
-                Route::post('/purchases', [PurchaseController::class, 'store'])
-                    ->name('purchases.store');
+            /*
+            |--------------------------------------------------------------------------
+            | Suppliers
+            |--------------------------------------------------------------------------
+            */
 
-                Route::get('/purchases/{purchase}', [PurchaseController::class, 'show'])
-                    ->name('purchases.show');
+            Route::middleware(EnsureCompanyPermission::class . ':manage suppliers')
+                ->group(function () {
 
-            });
+                    Route::get('/suppliers', [SupplierController::class, 'index'])
+                        ->name('suppliers.index');
+
+                    Route::post('/suppliers', [SupplierController::class, 'store'])
+                        ->name('suppliers.store');
+
+                    Route::patch('/suppliers/{supplier}/toggle', [SupplierController::class, 'toggle'])
+                        ->name('suppliers.toggle');
+
+                });
+
+
+            /*
+            |--------------------------------------------------------------------------
+            | Purchases
+            |--------------------------------------------------------------------------
+            */
+
+            Route::middleware(EnsureCompanyPermission::class . ':manage purchases')
+                ->group(function () {
+
+                    Route::get('/purchases', [PurchaseController::class, 'index'])
+                        ->name('purchases.index');
+
+                    Route::get('/purchases/create', [PurchaseController::class, 'create'])
+                        ->name('purchases.create');
+
+                    Route::post('/purchases', [PurchaseController::class, 'store'])
+                        ->name('purchases.store');
+
+                    Route::get('/purchases/{purchase}', [PurchaseController::class, 'show'])
+                        ->name('purchases.show');
+
+                });
+
+        });
+
 
         /*
         |--------------------------------------------------------------------------
@@ -414,9 +552,10 @@ Route::prefix('business/credit')
 
             });
 
+
         /*
         |--------------------------------------------------------------------------
-        | Product Management
+        | Product, Category and Brand Management
         |--------------------------------------------------------------------------
         */
 
@@ -439,6 +578,7 @@ Route::prefix('business/credit')
 
             });
 
+
         /*
         |--------------------------------------------------------------------------
         | Additional Company Settings - Roles and Permissions
@@ -448,23 +588,65 @@ Route::prefix('business/credit')
         Route::prefix('settings')
             ->name('settings.')
             ->controller(SettingsController::class)
+            ->middleware(EnsureCompanyPermission::class . ':manage settings')
             ->group(function () {
 
-                Route::get('/roles', 'index')
-                    ->middleware(EnsureCompanyPermission::class . ':manage settings')
-                    ->name('roles.index');
+                Route::get('/roles', 'index')->name('roles.index');
 
-                Route::middleware(EnsureCompanyPermission::class . ':manage settings')
-                    ->group(function () {
+                Route::post('/roles', 'storeRole')->name('roles.store');
 
-                        Route::post('/roles', 'storeRole')->name('roles.store');
-                        Route::put('/roles/{role}', 'updateRole')->name('roles.update');
-                        Route::delete('/roles/{role}', 'destroyRole')->name('roles.destroy');
-                        Route::put('/staff/{user}/role', 'assignStaffRole')->name('staff.role');
+                Route::put('/roles/{role}', 'updateRole')->name('roles.update');
 
-                    });
+                Route::delete('/roles/{role}', 'destroyRole')->name('roles.destroy');
+
+                Route::put('/staff/{user}/role', 'assignStaffRole')
+                    ->name('staff.role');
 
             });
+
+
+        /*
+        |--------------------------------------------------------------------------
+        | Branch Management
+        |--------------------------------------------------------------------------
+        */
+
+        Route::prefix('business/branches')
+            ->name('branches.')
+            ->middleware(EnsureCompanyPermission::class . ':manage branches')
+            ->controller(BranchController::class)
+            ->group(function () {
+
+                Route::get('/', 'index')->name('index');
+                Route::get('/create', 'create')->name('create');
+                Route::post('/', 'store')->name('store');
+
+                Route::get('/{branch}', 'show')
+                    ->whereNumber('branch')
+                    ->name('show');
+
+                Route::get('/{branch}/edit', 'edit')
+                    ->whereNumber('branch')
+                    ->name('edit');
+
+                Route::put('/{branch}', 'update')
+                    ->whereNumber('branch')
+                    ->name('update');
+
+                Route::patch('/{branch}/toggle-status', 'toggleStatus')
+                    ->whereNumber('branch')
+                    ->name('toggle-status');
+
+                Route::patch('/{branch}/make-main', 'makeMain')
+                    ->whereNumber('branch')
+                    ->name('make-main');
+
+                Route::delete('/{branch}', 'destroy')
+                    ->whereNumber('branch')
+                    ->name('destroy');
+
+            });
+
 
         /*
         |--------------------------------------------------------------------------
@@ -474,7 +656,7 @@ Route::prefix('business/credit')
 
         Route::get('/admin', function () {
             return 'Admin area';
-        })->middleware('role:admin|manager|Company Owner');
+        })->middleware(EnsureCompanyPermission::class . ':manage company');
 
     });
 

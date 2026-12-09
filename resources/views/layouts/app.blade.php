@@ -22,7 +22,6 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
-    <!-- Font Awesome 6 Free -->
     <link
         rel="stylesheet"
         href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css"
@@ -226,7 +225,6 @@
             padding-top: var(--topbar-height);
         }
 
-        /* FIXED TOP HEADER */
         .topbar {
             position: fixed;
             top: 0;
@@ -328,7 +326,7 @@
             margin-top: 3px;
         }
 
-        /* LOGOUT BUTTON */
+        /* LOGOUT */
         .logout-form {
             margin: 0;
             padding: 0;
@@ -505,7 +503,6 @@
             }
         }
 
-        /* SMALL MOBILE SCREENS */
         @media (max-width: 600px) {
             .topbar {
                 padding: 0 14px;
@@ -547,12 +544,6 @@
 
     $userName = $currentUser->name ?? 'User';
 
-    /*
-    |--------------------------------------------------------------------------
-    | User Role Display
-    |--------------------------------------------------------------------------
-    */
-
     $assignedRole = null;
 
     if ($currentUser && method_exists($currentUser, 'getRoleNames')) {
@@ -569,71 +560,47 @@
         ->map(fn ($part) => strtoupper(substr($part, 0, 1)))
         ->implode('');
 
-    /*
-    |--------------------------------------------------------------------------
-    | Company Owner Access
-    |--------------------------------------------------------------------------
-    */
+    $isActiveUser = $currentUser && $currentUser->isActive();
 
-    $isCompanyOwner = $currentUser
-        && method_exists($currentUser, 'isCompanyOwner')
+    $isCompanyOwner = $isActiveUser
         && $currentUser->isCompanyOwner();
 
     /*
-    |--------------------------------------------------------------------------
-    | Normalize Assigned Roles
-    |--------------------------------------------------------------------------
-    |
-    | This ensures Admin/admin and Manager/manager are treated equally.
-    |
-    */
+     * All sidebar permissions use the same authorization method
+     * as EnsureCompanyPermission middleware.
+     */
+    $can = function (string $permission) use ($currentUser, $isActiveUser): bool {
+        return $isActiveUser
+            && $currentUser->hasStaffPermission($permission);
+    };
 
-    $assignedRoleNames = collect();
+    $canViewDashboard = $can('view dashboard');
+    $canViewSales = $can('view sales');
+    $canViewTransactions = $can('view transactions');
+    $canViewReceipts = $can('view receipts');
 
-    if ($currentUser && method_exists($currentUser, 'getRoleNames')) {
-        $assignedRoleNames = $currentUser->getRoleNames()
-            ->map(fn ($role) => strtolower(trim($role)));
-    }
+    $canManageProducts = $can('manage products');
 
-    $legacyRole = strtolower(
-        trim((string) ($currentUser->role ?? ''))
-    );
+    $canViewInventory = $can('view inventory');
+    $canAdjustStock = $can('adjust stock');
+    $canManageSuppliers = $can('manage suppliers');
+    $canManagePurchases = $can('manage purchases');
 
-    /*
-    |--------------------------------------------------------------------------
-    | Credit and Customer Access
-    |--------------------------------------------------------------------------
-    |
-    | Company Owner, Admin and Manager can access these sections.
-    |
-    */
+    $canViewCredit = $can('view credit');
+    $canViewCustomers = $can('view customers');
 
-    $canAccessCredit = $isCompanyOwner
-        || $assignedRoleNames->intersect(['admin', 'manager'])->isNotEmpty()
-        || in_array($legacyRole, ['admin', 'manager'], true);
+    $canViewPayments = $can('view payments');
+    $canManageExpenses = $can('manage expenses');
 
-    /*
-    |--------------------------------------------------------------------------
-    | Staff Management Access
-    |--------------------------------------------------------------------------
-    */
+    $canViewReports = $can('view reports');
+    $canViewActivity = $can('view activity logs');
 
-    $canManageStaff = $currentUser
-        && method_exists($currentUser, 'canManageStaff')
-        && $currentUser->canManageStaff();
+    $canManageStaff = $can('manage staff');
+    $canManageSettings = $can('manage settings');
+    $canManageBranches = $can('manage branches');
 
-    /*
-    |--------------------------------------------------------------------------
-    | Company Settings Access
-    |--------------------------------------------------------------------------
-    */
-
-    $canManageSettings = $isCompanyOwner
-        || (
-            $currentUser
-            && method_exists($currentUser, 'hasStaffPermission')
-            && $currentUser->hasStaffPermission('manage settings')
-        );
+    $routeExists = fn (string $name): bool =>
+        \Illuminate\Support\Facades\Route::has($name);
 @endphp
 
 <div class="app-shell">
@@ -644,6 +611,7 @@
 
         <a href="{{ route('dashboard') }}" class="brand">
             <span class="brand-mark">{{ strtoupper(substr($shopName, 0, 1)) }}</span>
+
             <span>
                 <span class="brand-name">{{ $shopName }}</span>
                 <span class="brand-caption">BUSINESS MANAGEMENT</span>
@@ -653,171 +621,238 @@
         <div class="sidebar-content">
 
             {{-- OVERVIEW --}}
-            <div class="nav-section">
-                <div class="nav-heading">Overview</div>
+            @if(
+                ($canViewDashboard && $routeExists('dashboard'))
+                || ($canViewSales && $routeExists('cashier.index'))
+            )
+                <div class="nav-section">
+                    <div class="nav-heading">Overview</div>
 
-                <a href="{{ route('dashboard') }}"
-                   class="nav-link {{ request()->routeIs('dashboard') ? 'active' : '' }}">
-                    <span class="nav-icon"><i class="fa-solid fa-gauge-high"></i></span>
-                    Dashboard
-                </a>
+                    @if($canViewDashboard && $routeExists('dashboard'))
+                        <a href="{{ route('dashboard') }}"
+                           class="nav-link {{ request()->routeIs('dashboard') ? 'active' : '' }}">
+                            <span class="nav-icon"><i class="fa-solid fa-gauge-high"></i></span>
+                            Dashboard
+                        </a>
+                    @endif
 
-                <a href="{{ route('cashier.index') }}"
-                   class="nav-link {{ request()->routeIs('cashier.*') ? 'active' : '' }}">
-                    <span class="nav-icon"><i class="fa-solid fa-cash-register"></i></span>
-                    Point of Sale
-                </a>
-            </div>
+                    @if($canViewSales && $routeExists('cashier.index'))
+                        <a href="{{ route('cashier.index') }}"
+                           class="nav-link {{ request()->routeIs('cashier.*') ? 'active' : '' }}">
+                            <span class="nav-icon"><i class="fa-solid fa-cash-register"></i></span>
+                            Point of Sale
+                        </a>
+                    @endif
+                </div>
+            @endif
 
             {{-- TRADE --}}
-            <div class="nav-section">
-                <div class="nav-heading">Trade</div>
+            @if(
+                ($canViewSales && $routeExists('sales.index'))
+                || ($canViewTransactions && $routeExists('transactions.index'))
+                || ($canViewReceipts && $routeExists('receipts.index'))
+            )
+                <div class="nav-section">
+                    <div class="nav-heading">Trade</div>
 
-                <a href="{{ route('sales.index') }}"
-                   class="nav-link {{ request()->routeIs('sales.*') ? 'active' : '' }}">
-                    <span class="nav-icon"><i class="fa-solid fa-arrow-up-right-from-square"></i></span>
-                    Sales
-                </a>
+                    @if($canViewSales && $routeExists('sales.index'))
+                        <a href="{{ route('sales.index') }}"
+                           class="nav-link {{ request()->routeIs('sales.*') ? 'active' : '' }}">
+                            <span class="nav-icon"><i class="fa-solid fa-arrow-up-right-from-square"></i></span>
+                            Sales
+                        </a>
+                    @endif
 
-                <a href="{{ route('transactions.index') }}"
-                   class="nav-link {{ request()->routeIs('transactions.*') ? 'active' : '' }}">
-                    <span class="nav-icon"><i class="fa-solid fa-exchange-alt"></i></span>
-                    Transactions
-                </a>
+                    @if($canViewTransactions && $routeExists('transactions.index'))
+                        <a href="{{ route('transactions.index') }}"
+                           class="nav-link {{ request()->routeIs('transactions.*') ? 'active' : '' }}">
+                            <span class="nav-icon"><i class="fa-solid fa-exchange-alt"></i></span>
+                            Transactions
+                        </a>
+                    @endif
 
-                <a href="{{ route('receipts.index') }}"
-                   class="nav-link {{ request()->routeIs('receipts.*') ? 'active' : '' }}">
-                    <span class="nav-icon"><i class="fa-solid fa-receipt"></i></span>
-                    Receipts
-                </a>
-            </div>
+                    @if($canViewReceipts && $routeExists('receipts.index'))
+                        <a href="{{ route('receipts.index') }}"
+                           class="nav-link {{ request()->routeIs('receipts.*') ? 'active' : '' }}">
+                            <span class="nav-icon"><i class="fa-solid fa-receipt"></i></span>
+                            Receipts
+                        </a>
+                    @endif
+                </div>
+            @endif
 
             {{-- CATALOGUE --}}
-            <div class="nav-section">
-                <div class="nav-heading">Catalogue</div>
+            @if($canManageProducts)
+                <div class="nav-section">
+                    <div class="nav-heading">Catalogue</div>
 
-                <a href="{{ route('products.create') }}"
-                   class="nav-link {{ request()->routeIs('products.create') ? 'active' : '' }}">
-                    <span class="nav-icon"><i class="fa-solid fa-plus"></i></span>
-                    Add Product
-                </a>
+                    @if($routeExists('products.create'))
+                        <a href="{{ route('products.create') }}"
+                           class="nav-link {{ request()->routeIs('products.create') ? 'active' : '' }}">
+                            <span class="nav-icon"><i class="fa-solid fa-plus"></i></span>
+                            Add Product
+                        </a>
+                    @endif
 
-                <a href="{{ route('products.index') }}"
-                   class="nav-link {{ request()->routeIs('products.index', 'products.edit', 'products.show') ? 'active' : '' }}">
-                    <span class="nav-icon"><i class="fa-solid fa-box-open"></i></span>
-                    Products
-                </a>
+                    @if($routeExists('products.index'))
+                        <a href="{{ route('products.index') }}"
+                           class="nav-link {{ request()->routeIs('products.index', 'products.edit', 'products.show') ? 'active' : '' }}">
+                            <span class="nav-icon"><i class="fa-solid fa-box-open"></i></span>
+                            Products
+                        </a>
+                    @endif
 
-                <a href="{{ route('categories.create') }}"
-                   class="nav-link {{ request()->routeIs('categories.*') ? 'active' : '' }}">
-                    <span class="nav-icon"><i class="fa-solid fa-list"></i></span>
-                    Categories
-                </a>
+                    @if($routeExists('categories.create'))
+                        <a href="{{ route('categories.create') }}"
+                           class="nav-link {{ request()->routeIs('categories.*') ? 'active' : '' }}">
+                            <span class="nav-icon"><i class="fa-solid fa-list"></i></span>
+                            Categories
+                        </a>
+                    @endif
 
-                <a href="{{ route('brands.create') }}"
-                   class="nav-link {{ request()->routeIs('brands.*') ? 'active' : '' }}">
-                    <span class="nav-icon"><i class="fa-solid fa-tag"></i></span>
-                    Brands
-                </a>
-            </div>
+                    @if($routeExists('brands.create'))
+                        <a href="{{ route('brands.create') }}"
+                           class="nav-link {{ request()->routeIs('brands.*') ? 'active' : '' }}">
+                            <span class="nav-icon"><i class="fa-solid fa-tag"></i></span>
+                            Brands
+                        </a>
+                    @endif
+                </div>
+            @endif
 
             {{-- INVENTORY --}}
-            <div class="nav-section">
-                <div class="nav-heading">Inventory</div>
+            @if(
+                ($canViewInventory && $routeExists('stock.index'))
+                || ($canAdjustStock && $routeExists('adjustments.index'))
+                || ($canManageSuppliers && $routeExists('suppliers.index'))
+                || ($canManagePurchases && $routeExists('purchases.index'))
+            )
+                <div class="nav-section">
+                    <div class="nav-heading">Inventory</div>
 
-                <a href="{{ route('stock.index') }}"
-                   class="nav-link {{ request()->routeIs('stock.*') ? 'active' : '' }}">
-                    <span class="nav-icon"><i class="fa-solid fa-boxes-stacked"></i></span>
-                    Stock Management
-                </a>
+                    @if($canViewInventory && $routeExists('stock.index'))
+                        <a href="{{ route('stock.index') }}"
+                           class="nav-link {{ request()->routeIs('stock.*') ? 'active' : '' }}">
+                            <span class="nav-icon"><i class="fa-solid fa-boxes-stacked"></i></span>
+                            Stock Management
+                        </a>
+                    @endif
 
-                <a href="{{ route('adjustments.index') }}"
-                   class="nav-link {{ request()->routeIs('adjustments.*') ? 'active' : '' }}">
-                    <span class="nav-icon"><i class="fa-solid fa-exchange-alt"></i></span>
-                    Stock Adjustments
-                </a>
+                    @if($canAdjustStock && $routeExists('adjustments.index'))
+                        <a href="{{ route('adjustments.index') }}"
+                           class="nav-link {{ request()->routeIs('adjustments.*') ? 'active' : '' }}">
+                            <span class="nav-icon"><i class="fa-solid fa-exchange-alt"></i></span>
+                            Stock Adjustments
+                        </a>
+                    @endif
 
-                <a href="{{ route('suppliers.index') }}"
-                   class="nav-link {{ request()->routeIs('suppliers.*') ? 'active' : '' }}">
-                    <span class="nav-icon"><i class="fa-solid fa-truck"></i></span>
-                    Suppliers
-                </a>
+                    @if($canManageSuppliers && $routeExists('suppliers.index'))
+                        <a href="{{ route('suppliers.index') }}"
+                           class="nav-link {{ request()->routeIs('suppliers.*') ? 'active' : '' }}">
+                            <span class="nav-icon"><i class="fa-solid fa-truck"></i></span>
+                            Suppliers
+                        </a>
+                    @endif
 
-                <a href="{{ route('purchases.index') }}"
-                   class="nav-link {{ request()->routeIs('purchases.*') ? 'active' : '' }}">
-                    <span class="nav-icon"><i class="fa-solid fa-shopping-bag"></i></span>
-                    Purchases
-                </a>
-            </div>
+                    @if($canManagePurchases && $routeExists('purchases.index'))
+                        <a href="{{ route('purchases.index') }}"
+                           class="nav-link {{ request()->routeIs('purchases.*') ? 'active' : '' }}">
+                            <span class="nav-icon"><i class="fa-solid fa-shopping-bag"></i></span>
+                            Purchases
+                        </a>
+                    @endif
+                </div>
+            @endif
 
             {{-- FINANCE --}}
-            <div class="nav-section">
-                <div class="nav-heading">Finance</div>
+            @if(
+                ($canViewCredit && $routeExists('credit.index'))
+                || ($canViewPayments && $routeExists('payments.index'))
+                || ($canManageExpenses && $routeExists('expenses.index'))
+            )
+                <div class="nav-section">
+                    <div class="nav-heading">Finance</div>
 
-                @if($canAccessCredit && \Illuminate\Support\Facades\Route::has('credit.index'))
-                    <a href="{{ route('credit.index') }}"
-                       class="nav-link {{ request()->routeIs('credit.*') ? 'active' : '' }}">
-                        <span class="nav-icon"><i class="fa-solid fa-hand-holding-dollar"></i></span>
-                        Credit &amp; Debtors
-                    </a>
-                @endif
+                    @if($canViewCredit && $routeExists('credit.index'))
+                        <a href="{{ route('credit.index') }}"
+                           class="nav-link {{ request()->routeIs('credit.*') ? 'active' : '' }}">
+                            <span class="nav-icon"><i class="fa-solid fa-hand-holding-dollar"></i></span>
+                            Credit &amp; Debtors
+                        </a>
+                    @endif
 
-                <a href="{{ route('dashboard') }}" class="nav-link">
-                    <span class="nav-icon"><i class="fa-solid fa-money-bill-transfer"></i></span>
-                    Payments
-                </a>
+                    @if($canViewPayments && $routeExists('payments.index'))
+                        <a href="{{ route('payments.index') }}"
+                           class="nav-link {{ request()->routeIs('payments.*') ? 'active' : '' }}">
+                            <span class="nav-icon"><i class="fa-solid fa-money-bill-transfer"></i></span>
+                            Payments
+                        </a>
+                    @endif
 
-                <a href="{{ route('dashboard') }}" class="nav-link">
-                    <span class="nav-icon"><i class="fa-solid fa-money-bill-wave"></i></span>
-                    Expenses
-                </a>
-
-                <a href="{{ route('dashboard') }}" class="nav-link">
-                    <span class="nav-icon"><i class="fa-solid fa-coins"></i></span>
-                    Cash Management
-                </a>
-            </div>
+                    @if($canManageExpenses && $routeExists('expenses.index'))
+                        <a href="{{ route('expenses.index') }}"
+                           class="nav-link {{ request()->routeIs('expenses.*') ? 'active' : '' }}">
+                            <span class="nav-icon"><i class="fa-solid fa-money-bill-wave"></i></span>
+                            Expenses
+                        </a>
+                    @endif
+                </div>
+            @endif
 
             {{-- BUSINESS INTELLIGENCE --}}
-            <div class="nav-section">
-                <div class="nav-heading">Business Intelligence</div>
+            @if(
+                ($canViewReports && $routeExists('reports.index'))
+                || ($canViewActivity && $routeExists('activity.index'))
+            )
+                <div class="nav-section">
+                    <div class="nav-heading">Business Intelligence</div>
 
-                <a href="{{ route('reports.index') }}"
-                   class="nav-link {{ request()->routeIs('reports.*') ? 'active' : '' }}">
-                    <span class="nav-icon"><i class="fa-solid fa-chart-bar"></i></span>
-                    Reports
-                </a>
+                    @if($canViewReports && $routeExists('reports.index'))
+                        <a href="{{ route('reports.index') }}"
+                           class="nav-link {{ request()->routeIs('reports.*') ? 'active' : '' }}">
+                            <span class="nav-icon"><i class="fa-solid fa-chart-bar"></i></span>
+                            Reports
+                        </a>
+                    @endif
 
-                <a href="{{ route('activity.index') }}"
-                   class="nav-link {{ request()->routeIs('activity.*') ? 'active' : '' }}">
-                    <span class="nav-icon"><i class="fa-solid fa-clock"></i></span>
-                    Activity Logs
-                </a>
-            </div>
+                    @if($canViewActivity && $routeExists('activity.index'))
+                        <a href="{{ route('activity.index') }}"
+                           class="nav-link {{ request()->routeIs('activity.*') ? 'active' : '' }}">
+                            <span class="nav-icon"><i class="fa-solid fa-clock"></i></span>
+                            Activity Logs
+                        </a>
+                    @endif
+                </div>
+            @endif
 
             {{-- ADMINISTRATION --}}
-            <div class="nav-section">
-                <div class="nav-heading">Administration</div>
+            @if(
+                ($canManageStaff && $routeExists('staff.index'))
+                || ($canViewCustomers && $routeExists('customers.index'))
+                || ($canManageSettings && $routeExists('settings.edit'))
+                || ($isCompanyOwner && $routeExists('settings.roles.index'))
+                || ($canManageBranches && $routeExists('branches.index'))
+            )
+                <div class="nav-section">
+                    <div class="nav-heading">Administration</div>
 
-                @if($canManageStaff && \Illuminate\Support\Facades\Route::has('staff.index'))
-                    <a href="{{ route('staff.index') }}"
-                       class="nav-link {{ request()->routeIs('staff.*') ? 'active' : '' }}">
-                        <span class="nav-icon"><i class="fa-solid fa-user-friends"></i></span>
-                        Staff Management
-                    </a>
-                @endif
+                    @if($canManageStaff && $routeExists('staff.index'))
+                        <a href="{{ route('staff.index') }}"
+                           class="nav-link {{ request()->routeIs('staff.*') ? 'active' : '' }}">
+                            <span class="nav-icon"><i class="fa-solid fa-user-friends"></i></span>
+                            Staff Management
+                        </a>
+                    @endif
 
-                @if($canAccessCredit && \Illuminate\Support\Facades\Route::has('customers.index'))
-                    <a href="{{ route('customers.index') }}"
-                       class="nav-link {{ request()->routeIs('customers.*') ? 'active' : '' }}">
-                        <span class="nav-icon"><i class="fa-solid fa-users"></i></span>
-                        Customers
-                    </a>
-                @endif
+                    @if($canViewCustomers && $routeExists('customers.index'))
+                        <a href="{{ route('customers.index') }}"
+                           class="nav-link {{ request()->routeIs('customers.*') ? 'active' : '' }}">
+                            <span class="nav-icon"><i class="fa-solid fa-users"></i></span>
+                            Customers
+                        </a>
+                    @endif
 
-                @if($canManageSettings)
-
-                    @if(\Illuminate\Support\Facades\Route::has('settings.edit'))
+                    @if($canManageSettings && $routeExists('settings.edit'))
                         <a href="{{ route('settings.edit') }}"
                            class="nav-link {{ request()->routeIs('settings.edit', 'settings.update') ? 'active' : '' }}">
                             <span class="nav-icon"><i class="fa-solid fa-cog"></i></span>
@@ -825,7 +860,8 @@
                         </a>
                     @endif
 
-                    @if(\Illuminate\Support\Facades\Route::has('settings.roles.index'))
+                    {{-- Role definitions are restricted to the Company Owner. --}}
+                    @if($isCompanyOwner && $routeExists('settings.roles.index'))
                         <a href="{{ route('settings.roles.index') }}"
                            class="nav-link {{ request()->routeIs('settings.roles.*') ? 'active' : '' }}">
                             <span class="nav-icon"><i class="fa-solid fa-chess-king"></i></span>
@@ -833,13 +869,15 @@
                         </a>
                     @endif
 
-                @endif
-
-                <a href="{{ route('dashboard') }}" class="nav-link">
-                    <span class="nav-icon"><i class="fa-solid fa-building"></i></span>
-                    Branches
-                </a>
-            </div>
+                    @if($canManageBranches && $routeExists('branches.index'))
+                        <a href="{{ route('branches.index') }}"
+                           class="nav-link {{ request()->routeIs('branches.*') ? 'active' : '' }}">
+                            <span class="nav-icon"><i class="fa-solid fa-building"></i></span>
+                            Branches
+                        </a>
+                    @endif
+                </div>
+            @endif
 
         </div>
 
@@ -866,7 +904,9 @@
                     <i class="fa-solid fa-bars"></i>
                 </button>
 
-                <span class="page-context">@yield('page-heading', 'Company Workspace')</span>
+                <span class="page-context">
+                    @yield('page-heading', 'Company Workspace')
+                </span>
             </div>
 
             <div class="topbar-right">
@@ -897,7 +937,6 @@
                     </div>
                 </div>
 
-                <!-- LOGOUT -->
                 <form
                     method="POST"
                     action="{{ route('logout') }}"
@@ -1004,9 +1043,7 @@
 
     // Close mobile navigation when a sidebar link is selected.
     document.querySelectorAll('.sidebar a.nav-link, .sidebar a.brand').forEach(link => {
-        link.addEventListener('click', () => {
-            closeSidebar();
-        });
+        link.addEventListener('click', closeSidebar);
     });
 
     // Global search shortcut

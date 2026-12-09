@@ -1,4 +1,3 @@
-
 @extends('layouts.app')
 
 @section('content')
@@ -16,6 +15,11 @@
     $uploadField = $isBrands ? 'logo' : 'image';
     $statusField = $isProducts ? 'active' : 'is_active';
     $statusValue = old($statusField, $item->{$statusField} ?? true);
+
+    // Use the centralized tenant-aware Product image URL.
+    $productImageUrl = $isProducts
+        ? $item->image_url
+        : null;
 @endphp
 
 <style>
@@ -559,8 +563,6 @@
 
 <div class="catalogue-form-page">
 
-   
-
     @if($errors->any())
         <div class="form-error" style="margin-bottom:15px;">
             <ul style="padding-left:20px;">
@@ -696,6 +698,7 @@
                         <div class="product-dropzone" id="productDropzone" tabindex="0" role="button" aria-label="Choose or drop a product image">
                             <div class="product-drop-icon">↑</div>
                             <div class="product-drop-title">Drag and drop your product image here</div>
+                            <div class="product-drop-hint">JPG, JPEG, PNG or WEBP</div>
                             <span class="product-browse">Browse images</span>
 
                             <input
@@ -710,9 +713,10 @@
                         <div class="product-image-preview" id="productImagePreview" style="{{ $imagePath ? 'display:block' : '' }}">
                             <img
                                 id="productPreviewImage"
-                                src="{{ $imagePath ? asset('storage/' . $imagePath) : '' }}"
+                                src="{{ $productImageUrl ?? '' }}"
                                 alt="Product image preview"
                                 style="{{ $imagePath ? '' : 'display:none' }}"
+                                onerror="this.style.display='none';"
                             >
 
                             <div class="product-image-name" id="productImageName">
@@ -720,7 +724,7 @@
                             </div>
 
                             <button type="button" class="product-image-remove" id="removeProductImage">
-                                Remove / Clear image
+                                Clear selected image
                             </button>
                         </div>
 
@@ -895,8 +899,8 @@ document.addEventListener('DOMContentLoaded', function () {
         const trigger = dropdown.querySelector('.custom-dropdown-trigger');
         const menu = dropdown.querySelector('.custom-dropdown-menu');
 
-        trigger.setAttribute('aria-expanded', 'true');
-        menu.setAttribute('aria-hidden', 'false');
+        if (trigger) trigger.setAttribute('aria-expanded', 'true');
+        if (menu) menu.setAttribute('aria-hidden', 'false');
 
         const options = [...menu.querySelectorAll('.custom-dropdown-option:not(:disabled)')];
 
@@ -931,7 +935,6 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     function initializeDropdown(select) {
-
         if (select.dataset.customized === 'true') return;
 
         select.dataset.customized = 'true';
@@ -966,7 +969,6 @@ document.addEventListener('DOMContentLoaded', function () {
         menu.setAttribute('aria-hidden', 'true');
 
         [...select.options].forEach(option => {
-
             const button = document.createElement('button');
 
             button.type = 'button';
@@ -982,7 +984,6 @@ document.addEventListener('DOMContentLoaded', function () {
             button.appendChild(check);
 
             button.addEventListener('click', function () {
-
                 select.value = option.value;
 
                 select.dispatchEvent(new Event('change', {
@@ -1002,7 +1003,6 @@ document.addEventListener('DOMContentLoaded', function () {
         dropdowns.push(wrapper);
 
         trigger.addEventListener('click', function () {
-
             if (wrapper.classList.contains('open')) {
                 closeDropdown(wrapper);
             } else {
@@ -1011,7 +1011,6 @@ document.addEventListener('DOMContentLoaded', function () {
         });
 
         trigger.addEventListener('keydown', function (event) {
-
             if (['ArrowDown', 'ArrowUp', 'Enter', ' '].includes(event.key)) {
                 event.preventDefault();
                 openDropdown(wrapper, true);
@@ -1019,9 +1018,7 @@ document.addEventListener('DOMContentLoaded', function () {
         });
 
         menu.addEventListener('keydown', function (event) {
-
             const options = [...menu.querySelectorAll('.custom-dropdown-option:not(:disabled)')];
-
             const currentIndex = options.indexOf(document.activeElement);
 
             if (event.key === 'Escape') {
@@ -1077,7 +1074,6 @@ document.addEventListener('DOMContentLoaded', function () {
     ).forEach(initializeDropdown);
 
     document.addEventListener('click', function (event) {
-
         dropdowns.forEach(dropdown => {
             if (!dropdown.contains(event.target)) {
                 closeDropdown(dropdown);
@@ -1111,7 +1107,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     if (!dropzone || !input) return;
 
-    const currentImage = @json($imagePath ? asset('storage/' . $imagePath) : null);
+    const currentImage = @json($productImageUrl);
 
     let previewUrl = null;
 
@@ -1122,11 +1118,10 @@ document.addEventListener('DOMContentLoaded', function () {
     ];
 
     function showError(message = '') {
-        error.textContent = message;
+        if (error) error.textContent = message;
     }
 
     function selectImage(file) {
-
         showError();
 
         if (!file) return;
@@ -1162,9 +1157,9 @@ document.addEventListener('DOMContentLoaded', function () {
         input.click();
     });
 
-    dropzone.addEventListener('keydown', function (e) {
-        if (e.key === 'Enter' || e.key === ' ') {
-            e.preventDefault();
+    dropzone.addEventListener('keydown', function (event) {
+        if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault();
             input.click();
         }
     });
@@ -1175,78 +1170,78 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     });
 
-    ['dragenter', 'dragover'].forEach(event => {
-        dropzone.addEventListener(event, function (e) {
-            e.preventDefault();
-            e.stopPropagation();
+    ['dragenter', 'dragover'].forEach(eventName => {
+        dropzone.addEventListener(eventName, function (event) {
+            event.preventDefault();
+            event.stopPropagation();
             dropzone.classList.add('drag-over');
         });
     });
 
-    ['dragleave', 'dragend'].forEach(event => {
-        dropzone.addEventListener(event, function (e) {
-            e.preventDefault();
+    ['dragleave', 'dragend'].forEach(eventName => {
+        dropzone.addEventListener(eventName, function (event) {
+            event.preventDefault();
             dropzone.classList.remove('drag-over');
         });
     });
 
-    dropzone.addEventListener('drop', function (e) {
-        e.preventDefault();
-        e.stopPropagation();
+    dropzone.addEventListener('drop', function (event) {
+        event.preventDefault();
+        event.stopPropagation();
 
         dropzone.classList.remove('drag-over');
 
-        const files = e.dataTransfer.files;
+        const files = event.dataTransfer.files;
 
         if (files.length) {
             selectImage(files[0]);
         }
     });
 
-    dropzone.addEventListener('paste', function (e) {
-
-        const items = e.clipboardData.items;
+    dropzone.addEventListener('paste', function (event) {
+        const items = event.clipboardData?.items || [];
 
         for (const item of items) {
-
             if (item.type.startsWith('image/')) {
-
                 const file = item.getAsFile();
 
                 if (file) {
                     selectImage(file);
-                    e.preventDefault();
+                    event.preventDefault();
                     return;
                 }
             }
         }
     });
 
-    removeButton.addEventListener('click', function () {
+    if (removeButton) {
+        removeButton.addEventListener('click', function () {
+            input.value = '';
 
-        input.value = '';
+            if (previewUrl) {
+                URL.revokeObjectURL(previewUrl);
+                previewUrl = null;
+            }
 
-        if (previewUrl) {
-            URL.revokeObjectURL(previewUrl);
-            previewUrl = null;
-        }
+            showError();
 
-        showError();
-
-        if (currentImage) {
-            previewImage.src = currentImage;
-            previewImage.style.display = 'inline-block';
-            imageName.textContent = 'Current product image';
-            preview.style.display = 'block';
-        } else {
-            previewImage.src = '';
-            previewImage.style.display = 'none';
-            imageName.textContent = '';
-            preview.style.display = 'none';
-        }
-    });
+            // Clearing the selected file keeps the existing saved image.
+            if (currentImage) {
+                previewImage.src = currentImage;
+                previewImage.style.display = 'inline-block';
+                imageName.textContent = 'Current product image';
+                preview.style.display = 'block';
+            } else {
+                previewImage.src = '';
+                previewImage.style.display = 'none';
+                imageName.textContent = '';
+                preview.style.display = 'none';
+            }
+        });
+    }
 
 });
+
 </script>
 
 @endsection

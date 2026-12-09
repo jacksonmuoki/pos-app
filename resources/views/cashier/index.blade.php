@@ -137,8 +137,45 @@ button:disabled{cursor:not-allowed}
 .tile:hover{border-color:var(--brand-l);box-shadow:var(--sh2)}
 .tile:active{transform:scale(.985)}
 .tile:disabled{opacity:.5;transform:none}
-.t-image{height:122px;width:100%;position:relative;overflow:hidden;flex:none;display:flex;align-items:center;justify-content:center;background:#f6f7f9;border-radius:10px;padding:10px}
-.t-image img{width:100%;height:100%;object-fit:contain;object-position:center;display:block;mix-blend-mode:multiply}
+
+.t-image {
+    height: 122px;
+    width: 100%;
+    position: relative;
+    overflow: hidden;
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #f6f7f9;
+    border-radius: 10px;
+    padding: 10px;
+}
+
+.t-image img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    object-position: center;
+    display: block;
+    mix-blend-mode: multiply;
+}
+
+.t-placeholder {
+    width: 100%;
+    height: 100%;
+    display: grid;
+    place-items: center;
+    color: var(--faint);
+    background: #f6f7f9;
+    border-radius: 8px;
+}
+
+.t-placeholder svg {
+    width: 38px;
+    height: 38px;
+}
+
 .t-placeholder{width:38px;height:38px;display:grid;place-items:center;border-radius:10px;background:var(--card);border:1px solid var(--line);color:var(--faint)}
 .t-placeholder svg{width:18px;height:18px}
 .t-sku{position:absolute;top:7px;left:7px;max-width:68%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:1px 6px;border-radius:6px;background:rgba(255,255,255,.85);color:var(--mut);font:600 .6rem var(--mono)}
@@ -470,17 +507,58 @@ button:disabled{cursor:not-allowed}
             <input type="hidden" name="product_id" value="{{ $p->id }}">
 
             <button class="tile" type="submit" aria-label="Add {{ $p->name }}" {{ $editLocked ? 'disabled' : '' }}>
-              <span class="t-image">
-                @if($p->image_path)
-                  <img src="{{ asset($p->image_path) }}" alt="{{ $p->name }}" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='grid';">
-                @endif
-                <span class="t-placeholder" style="{{ $p->image_path ? 'display:none' : '' }}">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
-                </span>
-                <span class="t-sku">{{ $p->sku ?: 'NO SKU' }}</span>
-                <span class="t-stock {{ $stockClass }}">{{ $stockLabel }}</span>
-                @if($qIn)<span class="t-qty">×{{ $qIn }}</span>@endif
-              </span>
+              
+
+<span class="t-image">
+    @php
+    $productImageUrl = !empty($p->image_path)
+        ? route('tenant.product-image', [
+            'filename' => basename($p->image_path),
+        ])
+        : null;
+@endphp
+
+    @if($productImageUrl)
+    <img
+    src="{{ $productImageUrl }}?v=1"
+    alt="{{ $p->name }}"
+    loading="eager"
+    decoding="async"
+    onerror="this.onerror=null;this.hidden=true;this.parentElement.querySelector('.t-placeholder')?.style.setProperty('display','grid');"
+>
+@endif
+
+    <span
+        class="t-placeholder"
+        style="{{ $productImageUrl ? 'display:none' : 'display:grid' }}"
+        aria-hidden="true"
+    >
+        <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.7"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+        >
+            <rect x="3" y="3" width="18" height="18" rx="3"/>
+            <circle cx="8.5" cy="8.5" r="1.5"/>
+            <path d="m21 15-5-5L5 21"/>
+        </svg>
+    </span>
+
+    <span class="t-sku">{{ $p->sku ?: 'NO SKU' }}</span>
+
+    <span class="t-stock {{ $stockClass }}">
+        {{ $stockLabel }}
+    </span>
+
+    @if($qIn)
+        <span class="t-qty">×{{ $qIn }}</span>
+    @endif
+</span>
+
+
               <span class="t-content">
                 <span class="t-cat">{{ $p->category }}</span>
                 <span class="t-name">{{ $p->name }}</span>

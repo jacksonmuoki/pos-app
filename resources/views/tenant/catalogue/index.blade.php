@@ -1,4 +1,4 @@
-```blade
+
 @extends('layouts.app')
 
 @section('content')
@@ -267,7 +267,6 @@
 </style>
 
 <div class="catalogue-page">
-    
 
     @if(session('success'))
         <div class="cat-alert success">{{ session('success') }}</div>
@@ -382,7 +381,15 @@
                                 <div class="cat-item">
                                     <div class="cat-thumb">
                                         @if($item->image_path)
-                                            <img src="{{ asset($item->image_path) }}" alt="{{ $item->name }}">
+                                            <img
+                                                src="{{ route('tenant.product-image', [
+                                                    'filename' => basename($item->image_path)
+                                                ]) }}"
+                                                alt="{{ $item->name }}"
+                                                loading="lazy"
+                                                decoding="async"
+                                                onerror="this.style.display='none';"
+                                            >
                                         @else
                                             {{ strtoupper(substr($item->name, 0, 1)) }}
                                         @endif
@@ -666,4 +673,3 @@ document.addEventListener('DOMContentLoaded', function () {
 });
 </script>
 @endsection
-```

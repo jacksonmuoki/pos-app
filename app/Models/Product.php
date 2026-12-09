@@ -43,7 +43,31 @@ class Product extends Model
         ];
     }
 
-    
+    /**
+     * Return the tenant-aware URL used to display this product's image.
+     *
+     * Images are stored on the tenant-aware public disk.
+     * The image route receives the filename and retrieves the file.
+     */
+    public function getImageUrlAttribute(): ?string
+    {
+        if (empty($this->image_path)) {
+            return null;
+        }
+
+        $filename = basename(
+            str_replace('\\', '/', $this->image_path)
+        );
+
+        if ($filename === '' || $filename === '.' || $filename === '/') {
+            return null;
+        }
+
+        return route('tenant.product-image', [
+            'filename' => $filename,
+        ]);
+    }
+
     public function category(): BelongsTo
     {
         return $this->belongsTo(Category::class);
