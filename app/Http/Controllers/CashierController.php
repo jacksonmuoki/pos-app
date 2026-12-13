@@ -516,6 +516,25 @@ class CashierController extends Controller
             $this->requirePermission('manage credit');
         }
 
+        // Enforce the effective permission, including explicit Deny overrides.
+        $requiredPermission = match ($action) {
+            'new' => 'create sales',
+            'add' => $oid ? 'edit sales' : 'create sales',
+            'qty', 'rename', 'hold', 'resume' => 'edit sales',
+            'discount' => 'apply discounts',
+            'cancel' => 'cancel sales',
+            'pay' => 'create sales',
+            default => null,
+        };
+
+        if ($requiredPermission !== null) {
+            $this->requirePermission($requiredPermission);
+        }
+
+        if ($action === 'pay' && $request->input('method') === 'credit') {
+            $this->requirePermission('manage credit');
+        }
+
         try {
             switch ($action) {
 

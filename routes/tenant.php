@@ -114,7 +114,6 @@ Route::middleware([
     */
 
     Route::get('/', function () {
-
         if (!auth()->check()) {
             return redirect()->route('login');
         }
@@ -617,6 +616,17 @@ Route::middleware([
                     ->name('staff.role');
 
             });
+                /*
+        |--------------------------------------------------------------------------
+        | Branch Management
+        |--------------------------------------------------------------------------
+        */
+
+        Route::prefix('business/branches')
+            ->name('branches.')
+            ->middleware(EnsureCompanyPermission::class . ':manage branches')
+            ->controller(BranchController::class)
+            ->group(function () {
 
 
         /*

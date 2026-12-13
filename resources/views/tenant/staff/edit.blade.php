@@ -203,12 +203,10 @@
                                     <span class="legend-dot inherit-dot"></span>
                                     <span>Inherit role permission</span>
                                 </div>
-
                                 <div>
                                     <span class="legend-dot allow-dot"></span>
                                     <span>Allow permission</span>
                                 </div>
-
                                 <div>
                                     <span class="legend-dot deny-dot"></span>
                                     <span>Deny permission</span>
@@ -285,11 +283,9 @@
                                 </div>
 
                             @else
-
                                 <div class="no-permissions">
                                     No permissions are currently available.
                                 </div>
-
                             @endif
 
                         </div>
@@ -770,7 +766,7 @@
 .permission-panel-header p {
     margin:5px 0 0;
     color:var(--text-2, #718078);
-    font-size:10px;
+    font-size:11px;
     line-height:1.6;
 }
 
