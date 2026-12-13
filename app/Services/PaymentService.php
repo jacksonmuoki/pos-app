@@ -550,85 +550,177 @@ class PaymentService
         }
     }
 
-    /**
-     * Deduct stock exactly once per order.
+   /**
+ * Deduct stock from the order's branch exactly once.
+ *
+ * The order must have a branch_id.
+ * Branch stock is deducted first, then products.stock is updated
+ * as the company-wide aggregate.
+ */
+private function deductStockOnce(int $orderId): void
+{
+    $order = DB::table('orders')
+        ->where('id', $orderId)
+        ->lockForUpdate()
+        ->first();
+
+    if (! $order || $order->stock_deducted_at) {
+        return;
+    }
+
+    if (
+        ! Schema::hasColumn('orders', 'branch_id') ||
+        empty($order->branch_id)
+    ) {
+        throw new RuntimeException(
+            'This order has no assigned branch. Stock was not deducted.'
+        );
+    }
+
+    if (
+        ! Schema::hasTable('branch_stocks') ||
+        ! Schema::hasColumn('branch_stocks', 'branch_id') ||
+        ! Schema::hasColumn('branch_stocks', 'product_id') ||
+        ! Schema::hasColumn('branch_stocks', 'quantity')
+    ) {
+        throw new RuntimeException(
+            'Branch stock is not configured correctly. Run the tenant migrations first.'
+        );
+    }
+
+    if (! Schema::hasColumn('products', 'stock')) {
+        throw new RuntimeException(
+            'The products.stock column does not exist.'
+        );
+    }
+
+    $branchId = (int) $order->branch_id;
+
+    $items = DB::table('order_items')
+        ->where('order_id', $orderId)
+        ->select(
+            'product_id',
+            DB::raw('SUM(qty) as quantity')
+        )
+        ->groupBy('product_id')
+        ->get();
+
+    /*
+     * Validate every item before changing any stock.
+     * This prevents a partially deducted order if one item
+     * has insufficient branch stock.
      */
-    private function deductStockOnce(int $orderId): void
-    {
-        $order = DB::table('orders')
-            ->where('id', $orderId)
+    $deductions = [];
+
+    foreach ($items as $item) {
+        if (! $item->product_id) {
+            continue;
+        }
+
+        $product = DB::table('products')
+            ->where('id', $item->product_id)
             ->lockForUpdate()
             ->first();
 
-        if (! $order || $order->stock_deducted_at) {
-            return;
+        if (! $product) {
+            throw new RuntimeException(
+                'A product on order #' . $orderId . ' no longer exists.'
+            );
         }
 
-        $items = DB::table('order_items')
-            ->where('order_id', $orderId)
-            ->select(
-                'product_id',
-                DB::raw('SUM(qty) as quantity')
-            )
-            ->groupBy('product_id')
-            ->get();
+        $tracksStock = ! property_exists($product, 'track_stock')
+            || (bool) $product->track_stock;
 
-        foreach ($items as $item) {
-            if (! $item->product_id) {
-                continue;
-            }
+        if (! $tracksStock) {
+            continue;
+        }
 
-            $product = DB::table('products')
-                ->where('id', $item->product_id)
-                ->lockForUpdate()
-                ->first();
+        $quantity = (float) $item->quantity;
 
-            if (! $product) {
-                throw new RuntimeException(
-                    'A product on order #' . $orderId . ' no longer exists.'
-                );
-            }
+        $branchStock = DB::table('branch_stocks')
+            ->where('branch_id', $branchId)
+            ->where('product_id', $product->id)
+            ->lockForUpdate()
+            ->first();
 
-            if (! Schema::hasColumn('products', 'stock')) {
-                throw new RuntimeException(
-                    'The products.stock column does not exist.'
-                );
-            }
+        if (! $branchStock) {
+            throw new RuntimeException(
+                'No branch stock record exists for product "' .
+                $product->name .
+                '" in the selected branch. Stock was not deducted.'
+            );
+        }
 
-            $tracksStock = ! property_exists($product, 'track_stock')
-                || (bool) $product->track_stock;
+        $branchBefore = (float) $branchStock->quantity;
+        $companyBefore = (float) $product->stock;
 
-            if (! $tracksStock) {
-                continue;
-            }
+        if ($branchBefore < $quantity) {
+            throw new RuntimeException(
+                'Insufficient branch stock for "' .
+                $product->name .
+                '". Available: ' .
+                $branchBefore .
+                ', required: ' .
+                $quantity .
+                '.'
+            );
+        }
 
-            $before = (float) $product->stock;
-            $quantity = (float) $item->quantity;
+        if ($companyBefore < $quantity) {
+            throw new RuntimeException(
+                'Company stock is inconsistent for "' .
+                $product->name .
+                '". Please reconcile inventory before completing this sale.'
+            );
+        }
 
-            if ($before < $quantity) {
-                throw new RuntimeException(
-                    'Insufficient stock while settling order #' . $orderId
-                );
-            }
+        $deductions[] = [
+            'product_id' => (int) $product->id,
+            'product_name' => $product->name ?? 'Product',
+            'quantity' => $quantity,
+            'branch_before' => $branchBefore,
+            'branch_after' => $branchBefore - $quantity,
+            'company_before' => $companyBefore,
+            'company_after' => $companyBefore - $quantity,
+        ];
+    }
 
-            $after = $before - $quantity;
+    /*
+     * Apply deductions after all items have passed validation.
+     */
+    foreach ($deductions as $deduction) {
+        DB::table('branch_stocks')
+            ->where('branch_id', $branchId)
+            ->where('product_id', $deduction['product_id'])
+            ->update([
+                'quantity' => $deduction['branch_after'],
+                'updated_at' => now(),
+            ]);
 
-            DB::table('products')
-                ->where('id', $product->id)
-                ->update([
-                    'stock' => $after,
-                    'updated_at' => now(),
-                ]);
+        DB::table('products')
+            ->where('id', $deduction['product_id'])
+            ->update([
+                'stock' => $deduction['company_after'],
+                'updated_at' => now(),
+            ]);
 
+        /*
+         * Record the sale in stock adjustments when the table exists.
+         */
+        if (Schema::hasTable('stock_adjustments')) {
             $adjustment = [
-                'product_id' => $product->id,
-                'change' => -$quantity,
-                'stock_before' => $before,
-                'stock_after' => $after,
+                'product_id' => $deduction['product_id'],
+                'change' => -$deduction['quantity'],
+                'stock_before' => $deduction['company_before'],
+                'stock_after' => $deduction['company_after'],
                 'reason' => 'sale',
                 'created_at' => now(),
                 'updated_at' => now(),
             ];
+
+            if (Schema::hasColumn('stock_adjustments', 'branch_id')) {
+                $adjustment['branch_id'] = $branchId;
+            }
 
             if (Schema::hasColumn('stock_adjustments', 'user_id')) {
                 $adjustment['user_id'] = $order->user_id;
@@ -644,14 +736,15 @@ class PaymentService
 
             DB::table('stock_adjustments')->insert($adjustment);
         }
-
-        DB::table('orders')
-            ->where('id', $orderId)
-            ->update([
-                'stock_deducted_at' => now(),
-                'updated_at' => now(),
-            ]);
     }
+
+    DB::table('orders')
+        ->where('id', $orderId)
+        ->update([
+            'stock_deducted_at' => now(),
+            'updated_at' => now(),
+        ]);
+}
 
     /**
      * Normalize Kenyan phone numbers to international format.

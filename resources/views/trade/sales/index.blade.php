@@ -1,4 +1,3 @@
-
 @extends('layouts.app')
 
 @section('title', 'Sales')
@@ -17,8 +16,17 @@
     $cashiers = $cashiers ?? collect();
     $orders = $orders ?? collect();
 
+    $selectedBranch = $selectedBranch ?? null;
+    $selectedBranchId = $selectedBranchId ?? null;
+    $isAllBranches = $isAllBranches ?? false;
+
+    $branchName = $isAllBranches
+        ? 'All Branches'
+        : ($selectedBranch->name ?? 'Selected Branch');
+
     $filtersActive = request()->hasAny([
-        'date_preset', 'from', 'to', 'status', 'user_id', 'method', 'search'
+        'date_preset', 'from', 'to', 'status',
+        'user_id', 'method', 'search'
     ]);
 
     $datePreset = request(
@@ -48,6 +56,13 @@
    SALES MANAGEMENT
 ========================================================= */
 
+.sales-page,
+.sales-page *,
+.sales-page *::before,
+.sales-page *::after {
+    box-sizing: border-box;
+}
+
 .sales-page {
     --s-bg: #f5f8f6;
     --s-card: #ffffff;
@@ -58,7 +73,10 @@
     --s-green: #15803d;
     --s-green-dark: #166534;
 
-    width: 100%;
+    width: calc(100% + 16px);
+    margin: 0 0 0 -8px !important;
+    padding: 0 !important;
+    max-width: none;
     min-width: 0;
     color: var(--s-text);
 }
@@ -76,9 +94,7 @@ body.dark .sales-page,
     --s-green-dark: #22c55e;
 }
 
-/* =========================================================
-   PAGE HEADING
-========================================================= */
+/* PAGE HEADING */
 
 .sales-heading {
     display: flex;
@@ -86,7 +102,7 @@ body.dark .sales-page,
     align-items: flex-end;
     flex-wrap: wrap;
     gap: 16px;
-    margin-bottom: 23px;
+    margin-bottom: 14px;
 }
 
 .sales-eyebrow {
@@ -95,29 +111,49 @@ body.dark .sales-page,
     font-weight: 800;
     letter-spacing: .13em;
     text-transform: uppercase;
-    margin-bottom: 7px;
+    margin-bottom: 5px;
 }
 
 .sales-title {
     color: var(--s-text);
-    font-size: clamp(24px, 3vw, 32px);
+    font-size: 20px;
     font-weight: 800;
     letter-spacing: -.04em;
     margin: 0;
 }
 
-/* =========================================================
-   BUTTONS
-========================================================= */
+/* BRANCH INDICATOR */
+
+.sales-branch-indicator {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 10px;
+    border: 1px solid var(--s-border);
+    border-radius: 8px;
+    background: var(--s-soft);
+    color: var(--s-green);
+    font-size: 11px;
+    font-weight: 800;
+}
+
+.sales-branch-indicator .branch-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--s-green);
+}
+
+/* BUTTONS */
 
 .sales-btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 8px;
-    min-height: 40px;
-    padding: 0 14px;
-    border-radius: 10px;
+    min-height: 36px;
+    padding: 0 12px;
+    border-radius: 6px;
     border: 1px solid var(--s-border);
     background: var(--s-card);
     color: var(--s-text);
@@ -125,7 +161,7 @@ body.dark .sales-page,
     font-size: 12px;
     font-weight: 750;
     cursor: pointer;
-    transition: .2s ease;
+    transition: color .15s ease, background .15s ease, border-color .15s ease;
     white-space: nowrap;
     font-family: inherit;
 }
@@ -147,22 +183,20 @@ body.dark .sales-page,
     color: #ffffff;
 }
 
-/* =========================================================
-   SUMMARY CARDS
-========================================================= */
+/* SUMMARY CARDS */
 
 .sales-stats {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 14px;
-    margin-bottom: 20px;
+    gap: 8px;
+    margin-bottom: 10px;
 }
 
 .sales-stat {
     background: var(--s-card);
     border: 1px solid var(--s-border);
-    border-radius: 15px;
-    padding: 17px;
+    border-radius: 8px;
+    padding: 13px;
     min-width: 0;
 }
 
@@ -194,21 +228,19 @@ body.dark .sales-page,
     margin-top: 4px;
 }
 
-/* =========================================================
-   PANELS
-========================================================= */
+/* PANELS */
 
 .sales-panel {
     background: var(--s-card);
     border: 1px solid var(--s-border);
-    border-radius: 16px;
+    border-radius: 8px;
     overflow: hidden;
-    margin-bottom: 18px;
+    margin-bottom: 12px;
     position: relative;
 }
 
 .sales-panel-header {
-    padding: 16px 18px;
+    padding: 12px 14px;
     border-bottom: 1px solid var(--s-border);
     display: flex;
     justify-content: space-between;
@@ -229,28 +261,21 @@ body.dark .sales-page,
     margin-top: 4px;
 }
 
-/*
- * Important:
- * The filter panel must allow dropdowns to extend outside
- * the panel instead of clipping their menus.
- */
 .sales-filter-panel {
     overflow: visible;
     z-index: 20;
 }
 
-/* =========================================================
-   FILTER FORM
-========================================================= */
+/* FILTER FORM */
 
 .sales-filter-form {
-    padding: 17px;
+    padding: 13px;
 }
 
 .sales-filter-grid {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 13px;
+    gap: 10px;
 }
 
 .sales-field {
@@ -268,13 +293,13 @@ body.dark .sales-page,
 
 .sales-control {
     width: 100%;
-    height: 41px;
+    height: 38px;
     min-width: 0;
     border: 1px solid var(--s-border);
-    border-radius: 10px;
+    border-radius: 6px;
     background: var(--s-card);
     color: var(--s-text);
-    padding: 0 11px;
+    padding: 0 10px;
     outline: none;
     font-size: 12px;
     font-family: inherit;
@@ -282,11 +307,6 @@ body.dark .sales-page,
 
 .sales-control:focus {
     border-color: var(--s-green);
-    box-shadow: 0 0 0 3px color-mix(
-        in srgb,
-        var(--s-green) 13%,
-        transparent
-    );
 }
 
 .sales-filter-bottom {
@@ -294,7 +314,7 @@ body.dark .sales-page,
     align-items: flex-end;
     gap: 10px;
     flex-wrap: wrap;
-    margin-top: 14px;
+    margin-top: 10px;
 }
 
 .sales-search-field {
@@ -308,9 +328,7 @@ body.dark .sales-page,
     flex-wrap: wrap;
 }
 
-/* =========================================================
-   CUSTOM DROPDOWNS
-========================================================= */
+/* CUSTOM DROPDOWNS */
 
 .sales-custom-select {
     position: relative;
@@ -318,7 +336,6 @@ body.dark .sales-page,
     min-width: 0;
 }
 
-/* Keep original select as the actual form control. */
 .sales-custom-select > select {
     position: absolute !important;
     width: 1px !important;
@@ -331,34 +348,24 @@ body.dark .sales-page,
     border: 0 !important;
 }
 
-/* Dropdown trigger */
-
 .sales-custom-trigger {
     width: 100%;
-    height: 41px;
+    height: 38px;
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 10px;
-    padding: 0 13px;
-
+    padding: 0 10px;
     border: 1px solid var(--s-border);
-    border-radius: 10px;
-
+    border-radius: 6px;
     background: var(--s-card);
     color: var(--s-text);
-
     font-family: inherit;
     font-size: 12px;
     font-weight: 650;
     text-align: left;
-
     cursor: pointer;
-
-    transition:
-        border-color .2s ease,
-        box-shadow .2s ease,
-        background .2s ease;
+    transition: color .15s ease, background .15s ease, border-color .15s ease;
 }
 
 .sales-custom-trigger:hover {
@@ -367,12 +374,6 @@ body.dark .sales-page,
 
 .sales-custom-select.is-open .sales-custom-trigger {
     border-color: var(--s-green);
-
-    box-shadow: 0 0 0 3px color-mix(
-        in srgb,
-        var(--s-green) 12%,
-        transparent
-    );
 }
 
 .sales-custom-trigger:focus-visible {
@@ -397,43 +398,27 @@ body.dark .sales-page,
     transform: rotate(180deg);
 }
 
-/* Dropdown menu */
-
 .sales-custom-menu {
     display: none;
-
     position: absolute;
     z-index: 9999;
-
     top: calc(100% + 7px);
     left: 0;
     right: 0;
-
-    /*
-     * Every option remains available.
-     * Longer lists can be accessed by scrolling.
-     */
     max-height: min(320px, 55vh);
     overflow-y: auto;
     overflow-x: hidden;
-
     padding: 5px;
-
     border: 1px solid var(--s-border);
-    border-radius: 12px;
-
+    border-radius: 6px;
     background: var(--s-card);
-
-    box-shadow: 0 14px 35px rgba(0, 0, 0, .13);
-
     overscroll-behavior: contain;
-
     scrollbar-width: thin;
-    scrollbar-color: var(--s-muted) transparent;
 }
 
 .sales-custom-select.is-open .sales-custom-menu {
     display: block;
+    animation: salesDropdownIn .16s ease;
 }
 
 @keyframes salesDropdownIn {
@@ -441,46 +426,30 @@ body.dark .sales-page,
         opacity: 0;
         transform: translateY(-5px);
     }
-
     to {
         opacity: 1;
         transform: translateY(0);
     }
 }
 
-.sales-custom-select.is-open .sales-custom-menu {
-    animation: salesDropdownIn .16s ease;
-}
-
-/* Individual options */
-
 .sales-custom-option {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 10px;
-
     width: 100%;
-    min-height: 38px;
-
-    padding: 9px 11px;
-
+    min-height: 34px;
+    padding: 8px 9px;
     border: 0;
-    border-radius: 8px;
-
+    border-radius: 4px;
     background: transparent;
     color: var(--s-text);
-
     font-family: inherit;
     font-size: 12px;
     font-weight: 550;
     text-align: left;
-
     cursor: pointer;
-
-    transition:
-        background .15s ease,
-        color .15s ease;
+    transition: color .15s ease, background .15s ease;
 }
 
 .sales-custom-option:hover {
@@ -505,36 +474,7 @@ body.dark .sales-page,
     outline-offset: -2px;
 }
 
-/* Scrollbar */
-
-.sales-custom-menu::-webkit-scrollbar {
-    width: 6px;
-}
-
-.sales-custom-menu::-webkit-scrollbar-track {
-    background: transparent;
-}
-
-.sales-custom-menu::-webkit-scrollbar-thumb {
-    background: var(--s-border);
-    border-radius: 10px;
-}
-
-.sales-custom-menu::-webkit-scrollbar-thumb:hover {
-    background: var(--s-muted);
-}
-
-/* Dark mode dropdown */
-
-html.dark .sales-custom-menu,
-body.dark .sales-custom-menu,
-[data-theme="dark"] .sales-custom-menu {
-    box-shadow: 0 14px 35px rgba(0, 0, 0, .35);
-}
-
-/* =========================================================
-   SALES TABLE
-========================================================= */
+/* SALES TABLE */
 
 .sales-table-wrap {
     width: 100%;
@@ -548,7 +488,7 @@ body.dark .sales-custom-menu,
 }
 
 .sales-table th {
-    padding: 13px 16px;
+    padding: 10px 12px;
     text-align: left;
     white-space: nowrap;
     background: var(--s-bg);
@@ -560,7 +500,7 @@ body.dark .sales-custom-menu,
 }
 
 .sales-table td {
-    padding: 14px 16px;
+    padding: 11px 12px;
     border-top: 1px solid var(--s-border);
     color: var(--s-text);
     font-size: 12px;
@@ -596,16 +536,14 @@ body.dark .sales-custom-menu,
     margin-top: 4px;
 }
 
-/* =========================================================
-   STATUS BADGES
-========================================================= */
+/* STATUS */
 
 .sales-status {
     display: inline-flex;
     align-items: center;
     gap: 5px;
-    padding: 5px 9px;
-    border-radius: 999px;
+    padding: 4px 7px;
+    border-radius: 4px;
     font-size: 10px;
     font-weight: 800;
     white-space: nowrap;
@@ -639,9 +577,7 @@ body.dark .sales-custom-menu,
     background: #ede9fe;
 }
 
-/* =========================================================
-   TABLE ACTIONS
-========================================================= */
+/* ACTIONS */
 
 .sales-actions {
     display: flex;
@@ -654,9 +590,9 @@ body.dark .sales-custom-menu,
     display: inline-flex;
     justify-content: center;
     align-items: center;
-    min-height: 31px;
-    padding: 0 10px;
-    border-radius: 8px;
+    min-height: 30px;
+    padding: 0 9px;
+    border-radius: 6px;
     border: 1px solid var(--s-border);
     background: var(--s-card);
     color: var(--s-text);
@@ -672,9 +608,7 @@ body.dark .sales-custom-menu,
     border-color: var(--s-green);
 }
 
-/* =========================================================
-   EMPTY STATE
-========================================================= */
+/* EMPTY STATE */
 
 .sales-empty {
     text-align: center;
@@ -687,7 +621,7 @@ body.dark .sales-custom-menu,
     place-items: center;
     width: 54px;
     height: 54px;
-    border-radius: 16px;
+    border-radius: 8px;
     margin: 0 auto 13px;
     background: var(--s-soft);
     color: var(--s-green);
@@ -704,12 +638,10 @@ body.dark .sales-custom-menu,
     margin: 6px 0 15px;
 }
 
-/* =========================================================
-   PAGINATION
-========================================================= */
+/* PAGINATION */
 
 .sales-pagination {
-    padding: 15px 17px;
+    padding: 10px 12px;
     border-top: 1px solid var(--s-border);
 }
 
@@ -728,17 +660,15 @@ body.dark .sales-custom-menu,
     font-size: 12px;
 }
 
-/* =========================================================
-   MOBILE
-========================================================= */
-
 .sales-mobile-hint {
     display: none;
-    padding: 9px 15px;
+    padding: 8px 12px;
     font-size: 11px;
     color: var(--s-muted);
     border-bottom: 1px solid var(--s-border);
 }
+
+/* RESPONSIVE */
 
 @media(max-width: 950px) {
     .sales-stats {
@@ -747,6 +677,14 @@ body.dark .sales-custom-menu,
 
     .sales-filter-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media(max-width: 650px) {
+    .sales-page {
+        width: 100%;
+        margin: 0 !important;
+        padding: 0 !important;
     }
 }
 
@@ -783,8 +721,12 @@ body.dark .sales-custom-menu,
         flex-basis: 100%;
     }
 
-    .sales-heading > .sales-btn {
+    .sales-heading > div:last-child {
         width: 100%;
+    }
+
+    .sales-heading > div:last-child .sales-btn {
+        flex: 1;
     }
 
     .sales-mobile-hint {
@@ -802,18 +744,31 @@ body.dark .sales-custom-menu,
     {{-- PAGE HEADING --}}
     <div class="sales-heading">
 
-        <div></div>
+        <div>
+
+            <h2 class="sales-title">Sales Management</h2>
+
+            <div class="sales-branch-indicator" style="margin-top:10px">
+                <span class="branch-dot"></span>
+
+                <span>{{ $branchName }}</span>
+
+                @if($isAllBranches)
+                    <span>· Consolidated view</span>
+                @endif
+            </div>
+        </div>
 
         <div style="display:flex;gap:8px;flex-wrap:wrap">
 
             <a href="{{ route('sales.export', request()->query()) }}"
                class="sales-btn">
-                <span>↓</span> Export CSV
+                <span><i class="fa-solid fa-file-csv"></i></span> Export CSV
             </a>
 
             <a href="{{ route('sales.export.pdf', request()->query()) }}"
                class="sales-btn sales-btn-primary">
-                <span>↓</span> Export PDF
+                <span><i class="fa-solid fa-file-pdf"></i></span> Export PDF
             </a>
 
         </div>
@@ -888,7 +843,11 @@ body.dark .sales-custom-menu,
 
             <div>
                 <div class="sales-panel-title">
-                    Filter transactions
+                    Filter sales
+                </div>
+
+                <div class="sales-panel-subtitle">
+                    Filters apply within {{ $branchName }}.
                 </div>
             </div>
 
@@ -948,9 +907,7 @@ body.dark .sales-custom-menu,
                 {{-- FROM DATE --}}
                 <div class="sales-field">
 
-                    <label for="sales-from">
-                        From date
-                    </label>
+                    <label for="sales-from">From date</label>
 
                     <input id="sales-from"
                            type="date"
@@ -963,9 +920,7 @@ body.dark .sales-custom-menu,
                 {{-- TO DATE --}}
                 <div class="sales-field">
 
-                    <label for="sales-to">
-                        To date
-                    </label>
+                    <label for="sales-to">To date</label>
 
                     <input id="sales-to"
                            type="date"
@@ -975,19 +930,17 @@ body.dark .sales-custom-menu,
 
                 </div>
 
-                {{-- PAYMENT STATUS --}}
+                {{-- STATUS --}}
                 <div class="sales-field">
 
-                    <label for="sales-status">
-                        Payment status
-                    </label>
+                    <label for="sales-status">Payment status</label>
 
                     <select id="sales-status"
                             name="status"
                             class="sales-control">
 
                         <option value="">
-                            Paid (default)
+                            All statuses (paid summary by default)
                         </option>
 
                         @foreach($statuses as $value => $label)
@@ -1006,17 +959,13 @@ body.dark .sales-custom-menu,
                 {{-- CASHIER --}}
                 <div class="sales-field">
 
-                    <label for="sales-cashier">
-                        Cashier
-                    </label>
+                    <label for="sales-cashier">Cashier</label>
 
                     <select id="sales-cashier"
                             name="user_id"
                             class="sales-control">
 
-                        <option value="">
-                            All cashiers
-                        </option>
+                        <option value="">All cashiers</option>
 
                         @foreach($cashiers as $cashier)
 
@@ -1037,17 +986,13 @@ body.dark .sales-custom-menu,
                 {{-- PAYMENT METHOD --}}
                 <div class="sales-field">
 
-                    <label for="sales-method">
-                        Payment method
-                    </label>
+                    <label for="sales-method">Payment method</label>
 
                     <select id="sales-method"
                             name="method"
                             class="sales-control">
 
-                        <option value="">
-                            All methods
-                        </option>
+                        <option value="">All methods</option>
 
                         <option value="cash"
                             @selected(request('method') === 'cash')>
@@ -1065,7 +1010,7 @@ body.dark .sales-custom-menu,
 
             </div>
 
-            {{-- SEARCH AND FILTER BUTTONS --}}
+            {{-- SEARCH AND ACTIONS --}}
             <div class="sales-filter-bottom">
 
                 <div class="sales-field sales-search-field">
@@ -1087,7 +1032,7 @@ body.dark .sales-custom-menu,
 
                     <button type="submit"
                             class="sales-btn sales-btn-primary">
-                        <span>⌕</span> Apply filters
+                        <span><i class="fa-solid fa-filter"></i></span> Apply filters
                     </button>
 
                     @if($filtersActive)
@@ -1107,7 +1052,7 @@ body.dark .sales-custom-menu,
 
     </div>
 
-    {{-- TRANSACTIONS TABLE --}}
+    {{-- SALES TABLE --}}
     <div class="sales-panel">
 
         <div class="sales-panel-header">
@@ -1116,10 +1061,16 @@ body.dark .sales-custom-menu,
                 <div class="sales-panel-title">
                     Sales transactions
                 </div>
+
+                <div class="sales-panel-subtitle">
+                    Branch: {{ $branchName }}
+                </div>
             </div>
 
             <span class="sales-panel-subtitle">
-                {{ method_exists($orders, 'total') ? number_format($orders->total()) : number_format($orders->count()) }}
+                {{ method_exists($orders, 'total')
+                    ? number_format($orders->total())
+                    : number_format($orders->count()) }}
                 records
             </span>
 
@@ -1151,22 +1102,20 @@ body.dark .sales-custom-menu,
 
                         @php
                             $status = strtolower($order->status ?? 'pending');
+
                             $statusClass = $statusStyles[$status] ?? 'pending';
                         @endphp
 
                         <tr>
 
                             <td>
-
                                 <a href="{{ route('sales.show', $order) }}"
                                    class="sales-receipt">
-                                    {{ $order->receipt_no }}
+                                    {{ $order->receipt_no ?: 'Sale #' . $order->id }}
                                 </a>
-
                             </td>
 
                             <td>
-
                                 <div class="sales-primary-text">
                                     {{ $order->created_at?->format('d M Y') ?? '-' }}
                                 </div>
@@ -1174,7 +1123,6 @@ body.dark .sales-custom-menu,
                                 <div class="sales-secondary-text">
                                     {{ $order->created_at?->format('H:i') ?? '-' }}
                                 </div>
-
                             </td>
 
                             <td>
@@ -1190,23 +1138,18 @@ body.dark .sales-custom-menu,
                             </td>
 
                             <td>
-
                                 <span class="sales-status {{ $statusClass }}">
                                     {{ ucfirst($status) }}
                                 </span>
-
                             </td>
 
                             <td>
-
                                 <div class="sales-primary-text">
                                     {{ number_format((float) $order->total, 2) }}
                                 </div>
-
                             </td>
 
                             <td>
-
                                 <div class="sales-actions">
 
                                     <a href="{{ route('sales.show', $order) }}"
@@ -1224,7 +1167,6 @@ body.dark .sales-custom-menu,
                                     @endif
 
                                 </div>
-
                             </td>
 
                         </tr>
@@ -1232,7 +1174,6 @@ body.dark .sales-custom-menu,
                     @empty
 
                         <tr>
-
                             <td colspan="7">
 
                                 <div class="sales-empty">
@@ -1244,8 +1185,8 @@ body.dark .sales-custom-menu,
                                     <strong>No sales found</strong>
 
                                     <p>
-                                        No transactions match your current filters.
-                                        Try adjusting your search or date range.
+                                        No transactions match your current filters
+                                        for {{ $branchName }}.
                                     </p>
 
                                     @if($filtersActive)
@@ -1260,7 +1201,6 @@ body.dark .sales-custom-menu,
                                 </div>
 
                             </td>
-
                         </tr>
 
                     @endforelse
@@ -1295,7 +1235,7 @@ body.dark .sales-custom-menu,
 
     /*
     |--------------------------------------------------------------------------
-    | CUSTOM DROPDOWN INITIALIZATION
+    | CUSTOM DROPDOWNS
     |--------------------------------------------------------------------------
     */
 
@@ -1323,7 +1263,6 @@ body.dark .sales-custom-menu,
             }
 
         });
-
     }
 
     function refreshDropdown(dropdown) {
@@ -1350,15 +1289,9 @@ body.dark .sales-custom-menu,
 
     form.querySelectorAll('select.sales-control').forEach(function (select) {
 
-        if (select.dataset.customized === '1') {
-            return;
-        }
+        if (select.dataset.customized === '1') return;
 
         select.dataset.customized = '1';
-
-        /*
-         * Wrapper
-         */
 
         const wrapper = document.createElement('div');
 
@@ -1368,18 +1301,11 @@ body.dark .sales-custom-menu,
 
         wrapper.appendChild(select);
 
-        /*
-         * Trigger
-         */
-
         const trigger = document.createElement('button');
 
         trigger.type = 'button';
-
         trigger.className = 'sales-custom-trigger';
-
         trigger.setAttribute('aria-haspopup', 'listbox');
-
         trigger.setAttribute('aria-expanded', 'false');
 
         const label = document.createElement('span');
@@ -1387,40 +1313,36 @@ body.dark .sales-custom-menu,
         const chevron = document.createElement('span');
 
         chevron.className = 'sales-custom-chevron';
-
         chevron.textContent = '▾';
 
         trigger.append(label, chevron);
 
-        /*
-         * Menu
-         */
-
         const menu = document.createElement('div');
 
         menu.className = 'sales-custom-menu';
-
         menu.setAttribute('role', 'listbox');
 
         const options = [];
 
-        /*
-         * Create an option for EVERY native select option.
-         * No options are removed or limited.
-         */
+        const dropdown = {
+            wrapper: wrapper,
+            trigger: trigger,
+            label: label,
+            menu: menu,
+            select: select,
+            options: options
+        };
+
+        dropdowns.push(dropdown);
 
         Array.from(select.options).forEach(function (option, index) {
 
             const item = document.createElement('button');
 
             item.type = 'button';
-
             item.className = 'sales-custom-option';
-
             item.textContent = option.textContent.trim();
-
             item.setAttribute('role', 'option');
-
             item.setAttribute('aria-selected', 'false');
 
             if (option.disabled) {
@@ -1429,16 +1351,9 @@ body.dark .sales-custom-menu,
 
             item.addEventListener('click', function () {
 
-                if (option.disabled) {
-                    return;
-                }
+                if (option.disabled) return;
 
                 select.selectedIndex = index;
-
-                /*
-                 * Keep the original select synchronized
-                 * so Laravel receives the correct value.
-                 */
 
                 select.dispatchEvent(
                     new Event('change', {
@@ -1460,25 +1375,6 @@ body.dark .sales-custom-menu,
 
         });
 
-        /*
-         * Dropdown data
-         */
-
-        const dropdown = {
-            wrapper: wrapper,
-            trigger: trigger,
-            label: label,
-            menu: menu,
-            select: select,
-            options: options
-        };
-
-        dropdowns.push(dropdown);
-
-        /*
-         * Trigger click
-         */
-
         trigger.addEventListener('click', function () {
 
             const opening = !wrapper.classList.contains('is-open');
@@ -1497,10 +1393,6 @@ body.dark .sales-custom-menu,
 
         });
 
-        /*
-         * Keep custom dropdown updated if native select changes.
-         */
-
         select.addEventListener('change', function () {
 
             refreshDropdown(dropdown);
@@ -1515,16 +1407,14 @@ body.dark .sales-custom-menu,
 
     /*
     |--------------------------------------------------------------------------
-    | CLOSE DROPDOWNS WHEN CLICKING OUTSIDE
+    | CLOSE WHEN CLICKING OUTSIDE
     |--------------------------------------------------------------------------
     */
 
     document.addEventListener('click', function (event) {
 
         if (!event.target.closest('.sales-custom-select')) {
-
             closeAllDropdowns();
-
         }
 
     });
@@ -1545,10 +1435,6 @@ body.dark .sales-custom-menu,
 
         if (!active) return;
 
-        /*
-         * Escape closes dropdown.
-         */
-
         if (event.key === 'Escape') {
 
             closeDropdown(active.wrapper);
@@ -1558,10 +1444,6 @@ body.dark .sales-custom-menu,
             return;
 
         }
-
-        /*
-         * Arrow navigation.
-         */
 
         if (
             event.key === 'ArrowDown' ||
@@ -1610,10 +1492,6 @@ body.dark .sales-custom-menu,
 
             next.focus();
 
-            /*
-             * Keep the focused item visible while scrolling.
-             */
-
             next.scrollIntoView({
                 block: 'nearest'
             });
@@ -1624,21 +1502,15 @@ body.dark .sales-custom-menu,
 
     /*
     |--------------------------------------------------------------------------
-    | DATE PRESET HANDLING
+    | DATE PRESETS
     |--------------------------------------------------------------------------
     */
 
-    const preset = form.querySelector(
-        '[name="date_preset"]'
-    );
+    const preset = form.querySelector('[name="date_preset"]');
 
-    const from = form.querySelector(
-        '[name="from"]'
-    );
+    const from = form.querySelector('[name="from"]');
 
-    const to = form.querySelector(
-        '[name="to"]'
-    );
+    const to = form.querySelector('[name="to"]');
 
     function dateString(date) {
 
@@ -1666,10 +1538,6 @@ body.dark .sales-custom-menu,
 
             let end = null;
 
-            /*
-             * TODAY
-             */
-
             if (preset.value === 'today') {
 
                 start = new Date(
@@ -1680,13 +1548,7 @@ body.dark .sales-custom-menu,
 
                 end = new Date(start);
 
-            }
-
-            /*
-             * YESTERDAY
-             */
-
-            else if (preset.value === 'yesterday') {
+            } else if (preset.value === 'yesterday') {
 
                 start = new Date(
                     now.getFullYear(),
@@ -1696,14 +1558,7 @@ body.dark .sales-custom-menu,
 
                 end = new Date(start);
 
-            }
-
-            /*
-             * THIS WEEK
-             * Monday is the first day.
-             */
-
-            else if (preset.value === 'this_week') {
+            } else if (preset.value === 'this_week') {
 
                 const day = (now.getDay() + 6) % 7;
 
@@ -1719,13 +1574,7 @@ body.dark .sales-custom-menu,
                     now.getDate()
                 );
 
-            }
-
-            /*
-             * THIS MONTH
-             */
-
-            else if (preset.value === 'this_month') {
+            } else if (preset.value === 'this_month') {
 
                 start = new Date(
                     now.getFullYear(),
@@ -1741,34 +1590,19 @@ body.dark .sales-custom-menu,
 
             }
 
-            /*
-             * APPLY DATE VALUES
-             */
-
             if (start && end) {
 
                 from.value = dateString(start);
 
                 to.value = dateString(end);
 
-            }
-
-            /*
-             * ALL TIME
-             */
-
-            else if (preset.value === 'all') {
+            } else if (preset.value === 'all') {
 
                 from.value = '';
 
                 to.value = '';
 
             }
-
-            /*
-             * CUSTOM RANGE:
-             * Keep manually entered dates unchanged.
-             */
 
         });
 

@@ -1,10 +1,29 @@
-
+```blade
 @extends('layouts.app')
 
 @section('title', 'Edit Employee')
 @section('page-heading', 'Edit Employee')
 
 @section('content')
+
+@php
+    $user = auth()->user();
+
+    $branches = $branches ?? collect();
+    $employeeBranches = $employee->branches ?? collect();
+
+    $currentBranchId = old(
+        'branch_id',
+        $employeeBranches->first()?->id ?? ''
+    );
+
+    $isCompanyOwner = $user->isCompanyOwner();
+
+    $currentRole = old(
+        'role',
+        $employee->roles->first()?->name ?? $employee->role
+    );
+@endphp
 
 <div class="edit-staff-page">
 
@@ -41,6 +60,7 @@
 
                 <div class="section-heading">
                     <h2>Employee information</h2>
+                    <p>Update employee details, branch assignment and access permissions.</p>
                 </div>
 
                 <form method="POST"
@@ -54,6 +74,7 @@
 
                         <div class="edit-field">
                             <label for="name">Full name <span>*</span></label>
+
                             <input type="text"
                                    id="name"
                                    name="name"
@@ -61,6 +82,7 @@
                                    maxlength="255"
                                    placeholder="Enter employee's full name"
                                    required>
+
                             @error('name')
                                 <small>{{ $message }}</small>
                             @enderror
@@ -68,6 +90,7 @@
 
                         <div class="edit-field">
                             <label for="email">Email address <span>*</span></label>
+
                             <input type="email"
                                    id="email"
                                    name="email"
@@ -75,25 +98,20 @@
                                    maxlength="255"
                                    placeholder="employee@example.com"
                                    required>
+
                             @error('email')
                                 <small>{{ $message }}</small>
                             @enderror
                         </div>
 
-                        @php
-                            $currentRole = old(
-                                'role',
-                                $employee->roles->first()?->name ?? $employee->role
-                            );
-                        @endphp
-
-                        <div class="edit-field full-width">
+                        <div class="edit-field">
                             <label for="role">Employee role <span>*</span></label>
 
                             <select id="role"
                                     name="role"
                                     class="custom-select-source"
                                     required>
+
                                 <option value="">Select employee role</option>
 
                                 @foreach($roles as $role)
@@ -102,11 +120,62 @@
                                         {{ $role->name }}
                                     </option>
                                 @endforeach
+
                             </select>
 
                             @error('role')
                                 <small>{{ $message }}</small>
                             @enderror
+                        </div>
+
+                        <div class="edit-field">
+                            <label for="branch_id">
+                                Assigned branch <span>*</span>
+                            </label>
+
+                            @if($branches->isNotEmpty())
+
+                                <select id="branch_id"
+                                        name="branch_id"
+                                        class="custom-select-source"
+                                        required>
+
+                                    <option value="">Select branch</option>
+
+                                    @foreach($branches as $branch)
+                                        <option value="{{ $branch->id }}"
+                                            @selected((string) $currentBranchId === (string) $branch->id)>
+                                            {{ $branch->name }}
+                                            @if($branch->is_main)
+                                                (Main Branch)
+                                            @endif
+                                        </option>
+                                    @endforeach
+
+                                </select>
+
+                                @error('branch_id')
+                                    <small>{{ $message }}</small>
+                                @enderror
+
+                                <span class="field-hint">
+                                    @if($isCompanyOwner)
+                                        You can transfer this employee to another active branch.
+                                    @else
+                                        Employees are assigned within your accessible branch.
+                                    @endif
+                                </span>
+
+                            @else
+
+                                <div class="branch-unavailable">
+                                    <strong>No active branch available.</strong>
+                                    <span>
+                                        Ask the Company Owner to create or assign an active branch.
+                                    </span>
+                                </div>
+
+                            @endif
                         </div>
 
                     </div>
@@ -118,10 +187,15 @@
                             <div class="permission-panel-header">
                                 <div>
                                     <h3>Individual Permission Overrides</h3>
-                                    <p>Customize this employee's access independently of their assigned role.</p>
+                                    <p>
+                                        Customize this employee's access independently
+                                        of their assigned role.
+                                    </p>
                                 </div>
 
-                                <span class="permission-owner-label">OWNER ACCESS</span>
+                                <span class="permission-owner-label">
+                                    OWNER ACCESS
+                                </span>
                             </div>
 
                             <div class="permission-legend">
@@ -178,6 +252,7 @@
                                                     name="permission_overrides[{{ $permission->id }}]"
                                                     class="custom-select-source permission-select {{ $selectedOverride }}"
                                                 >
+
                                                     <option value="inherit"
                                                         @selected($selectedOverride === 'inherit')>
                                                         Inherit role
@@ -192,6 +267,7 @@
                                                         @selected($selectedOverride === 'deny')>
                                                         Deny
                                                     </option>
+
                                                 </select>
 
                                                 @error('permission_overrides.' . $permission->id)
@@ -217,7 +293,10 @@
                     @endif
 
                     <div class="pin-notice">
-                        <div class="pin-notice-title">Existing sign-in PIN</div>
+                        <div class="pin-notice-title">
+                            Existing sign-in PIN
+                        </div>
+
                         <p>
                             This employee's current PIN will remain unchanged.
                             Saving these details will not reset their login credentials.
@@ -225,13 +304,17 @@
                     </div>
 
                     <div class="form-footer">
+
                         <a href="{{ route('staff.index') }}" class="cancel-button">
                             Cancel
                         </a>
 
-                        <button type="submit" class="save-button">
+                        <button type="submit"
+                                class="save-button"
+                                @disabled($branches->isEmpty())>
                             Save changes
                         </button>
+
                     </div>
 
                 </form>
@@ -241,11 +324,13 @@
         <aside class="edit-sidebar">
 
             <div class="profile-card">
+
                 <div class="profile-avatar">
                     {{ strtoupper(substr($employee->name, 0, 1)) }}
                 </div>
 
                 <h3>{{ $employee->name }}</h3>
+
                 <p>{{ $employee->email }}</p>
 
                 <div class="profile-status">
@@ -257,9 +342,11 @@
                         Inactive account
                     @endif
                 </div>
+
             </div>
 
             <div class="information-card">
+
                 <h3>Account information</h3>
 
                 <div class="information-row">
@@ -281,6 +368,26 @@
                     <span>Account status</span>
                     <strong>{{ $employee->active ? 'Active' : 'Inactive' }}</strong>
                 </div>
+
+                <div class="information-row">
+                    <span>Assigned branch</span>
+                    <strong>
+                        {{ $employeeBranches->first()?->name ?? 'Not assigned' }}
+                    </strong>
+                </div>
+
+            </div>
+
+            <div class="branch-info-card">
+                <div class="branch-info-icon">⌖</div>
+
+                <div>
+                    <h3>Branch assignment</h3>
+                    <p>
+                        Employee access and reporting should follow the branch
+                        assigned to this account.
+                    </p>
+                </div>
             </div>
 
         </aside>
@@ -292,7 +399,11 @@
 @push('styles')
 <style>
 .edit-staff-page {
-    width:100%;
+    width:calc(100% + 16px);
+    margin:0 0 0 -8px !important;
+    padding:0 !important;
+    max-width:none;
+    min-width:0;
     color:var(--text, #172b24);
     font-family:Inter, "Segoe UI", Arial, sans-serif;
     font-size:13px;
@@ -303,7 +414,7 @@
     align-items:center;
     justify-content:space-between;
     gap:20px;
-    margin-bottom:25px;
+    margin-bottom:20px;
 }
 
 .eyebrow {
@@ -311,50 +422,57 @@
     font-size:10px;
     font-weight:800;
     letter-spacing:1.2px;
-    margin-bottom:8px;
+    margin-bottom:7px;
 }
 
 .edit-header h1 {
-    font-size:26px;
+    font-size:22px;
     line-height:1.2;
     font-weight:780;
-    letter-spacing:-.6px;
+    letter-spacing:-.5px;
     margin:0;
 }
 
 .back-button {
     display:inline-flex;
     align-items:center;
-    padding:10px 14px;
+    padding:9px 13px;
     border:1px solid var(--border, #e5eee8);
-    border-radius:8px;
+    border-radius:7px;
     color:var(--text, #34483c);
     background:var(--surface, #fff);
     font-size:11px;
     font-weight:700;
     text-decoration:none;
     white-space:nowrap;
+    transition:background .2s ease, color .2s ease, border-color .2s ease;
 }
 
 .back-button:hover {
     background:var(--surface-2, #f8faf9);
+    border-color:#15803d;
     color:#166534;
 }
 
 .edit-layout {
     display:grid;
-    grid-template-columns:minmax(0,1fr) 285px;
-    gap:20px;
+    grid-template-columns:minmax(0,1fr) 270px;
+    gap:16px;
     align-items:start;
+}
+
+.edit-main {
+    min-width:0;
 }
 
 .edit-card,
 .profile-card,
-.information-card {
+.information-card,
+.branch-info-card {
     background:var(--surface, #fff);
     border:1px solid var(--border, #e5eee8);
-    border-radius:12px;
-    box-shadow:0 2px 8px rgba(15,50,30,.025);
+    border-radius:10px;
+    box-shadow:none;
 }
 
 .edit-card {
@@ -362,35 +480,39 @@
 }
 
 .section-heading {
-    padding:21px 23px;
+    padding:17px 19px;
     border-bottom:1px solid var(--border, #edf2ee);
 }
 
 .section-heading h2 {
-    font-size:14px;
+    font-size:13px;
     font-weight:750;
     margin:0;
+    color:var(--text, #172b24);
+}
+
+.section-heading p {
+    margin:5px 0 0;
+    color:var(--text-2, #718078);
+    font-size:10px;
+    line-height:1.5;
 }
 
 .edit-form {
-    padding:23px;
+    padding:19px;
 }
 
 .edit-form-grid {
     display:grid;
     grid-template-columns:repeat(2,minmax(0,1fr));
-    gap:21px;
+    gap:18px;
 }
 
 .edit-field {
     display:flex;
     flex-direction:column;
-    gap:8px;
+    gap:7px;
     min-width:0;
-}
-
-.edit-field.full-width {
-    grid-column:1 / -1;
 }
 
 .edit-field > label {
@@ -405,25 +527,31 @@
 
 .edit-field input {
     width:100%;
-    height:43px;
+    height:40px;
     border:1px solid var(--border, #dfe8e2);
     border-radius:7px;
-    padding:0 12px;
+    padding:0 11px;
     background:var(--surface, #fff);
     color:var(--text, #172b24);
     font-family:inherit;
-    font-size:12px;
+    font-size:11px;
     outline:none;
-    transition:.2s ease;
+    box-shadow:none;
+    transition:border-color .18s ease;
+}
+
+.edit-field input:hover {
+    border-color:var(--border-strong, #b8c9bd);
 }
 
 .edit-field input:focus {
-    border-color:#16a34a;
-    box-shadow:0 0 0 3px rgba(22,163,74,.09);
+    border:1px solid #15803d;
+    outline:none;
+    box-shadow:none;
 }
 
 .edit-field input::placeholder {
-    color:#a0aaa3;
+    color:#9aa69e;
 }
 
 .edit-field small,
@@ -432,7 +560,29 @@
     font-size:10px;
 }
 
-/* HIDDEN ORIGINAL SELECTS */
+.field-hint {
+    color:var(--text-2, #718078);
+    font-size:10px;
+    line-height:1.5;
+}
+
+.branch-unavailable {
+    display:flex;
+    flex-direction:column;
+    gap:5px;
+    padding:11px;
+    border:1px solid #fecaca;
+    border-radius:7px;
+    background:#fff7f7;
+    color:#991b1b;
+    font-size:10px;
+}
+
+.branch-unavailable span {
+    line-height:1.5;
+}
+
+/* CUSTOM SELECTS */
 
 .custom-select-source {
     position:absolute!important;
@@ -447,8 +597,6 @@
     border:0!important;
 }
 
-/* SAME CUSTOM DROPDOWN AS STAFF INDEX */
-
 .custom-dropdown {
     position:relative;
     width:100%;
@@ -457,37 +605,39 @@
 
 .custom-dropdown-trigger {
     width:100%;
-    height:43px;
+    height:40px;
     display:flex;
     align-items:center;
     justify-content:space-between;
     gap:12px;
-    padding:0 12px;
+    padding:0 11px;
     border:1px solid var(--border, #dfe8e2);
     border-radius:7px;
     background:var(--surface, #fff);
     color:var(--text, #172b24);
     font-family:inherit;
-    font-size:12px;
+    font-size:11px;
     font-weight:600;
     text-align:left;
     cursor:pointer;
     outline:none;
-    transition:border-color .2s, box-shadow .2s;
+    box-shadow:none;
+    transition:border-color .18s ease;
 }
 
-.custom-dropdown-trigger:hover,
-.custom-dropdown.open .custom-dropdown-trigger {
-    border-color:#16a34a;
+.custom-dropdown-trigger:hover {
+    border-color:var(--border-strong, #b8c9bd);
 }
 
 .custom-dropdown.open .custom-dropdown-trigger,
 .custom-dropdown-trigger:focus-visible {
-    box-shadow:0 0 0 3px rgba(22,163,74,.09);
+    border:1px solid #15803d;
+    outline:none;
+    box-shadow:none;
 }
 
 .dropdown-placeholder {
-    color:#a0aaa3;
+    color:#9aa69e;
 }
 
 .dropdown-value {
@@ -509,21 +659,21 @@
 
 .dropdown-menu {
     position:absolute;
-    top:calc(100% + 7px);
+    top:calc(100% + 6px);
     left:0;
     right:0;
     z-index:1000;
     padding:5px;
     background:var(--surface, #fff);
     border:1px solid var(--border, #e1eae4);
-    border-radius:9px;
-    box-shadow:0 12px 30px rgba(15,50,30,.12);
+    border-radius:8px;
+    box-shadow:none;
     max-height:235px;
     overflow-y:auto;
     opacity:0;
     visibility:hidden;
     pointer-events:none;
-    transform:translateY(-6px);
+    transform:translateY(-4px);
     transition:opacity .16s ease, transform .16s ease, visibility .16s ease;
 }
 
@@ -536,19 +686,19 @@
 
 .dropdown-option {
     width:100%;
-    min-height:36px;
+    min-height:34px;
     display:flex;
     align-items:center;
     justify-content:space-between;
     gap:10px;
-    padding:8px 10px;
+    padding:7px 9px;
     border:0;
     border-radius:6px;
     background:transparent;
     color:var(--text, #34483c);
     text-align:left;
     font-family:inherit;
-    font-size:11px;
+    font-size:10px;
     font-weight:600;
     cursor:pointer;
     transition:background .15s ease, color .15s ease;
@@ -567,34 +717,30 @@
 }
 
 .dropdown-option svg {
-    width:15px;
-    height:15px;
+    width:14px;
+    height:14px;
     flex-shrink:0;
     color:#15803d;
 }
 
 .dropdown-option:focus-visible {
-    outline:2px solid #16a34a;
-    outline-offset:-2px;
+    outline:1px solid #15803d;
+    outline-offset:-1px;
 }
 
 .dropdown-empty {
     padding:12px;
     text-align:center;
     color:var(--text-3, #87938c);
-    font-size:11px;
-}
-
-.role-select-wrap .custom-dropdown-trigger {
-    height:45px;
+    font-size:10px;
 }
 
 /* PERMISSION OVERRIDES */
 
 .permission-panel {
-    margin-top:25px;
+    margin-top:22px;
     border:1px solid var(--border, #e5eee8);
-    border-radius:10px;
+    border-radius:9px;
     overflow:visible;
     background:var(--surface, #fff);
 }
@@ -604,16 +750,16 @@
     align-items:flex-start;
     justify-content:space-between;
     gap:15px;
-    padding:18px;
+    padding:15px 16px;
     background:var(--surface-2, #f8faf9);
     border-bottom:1px solid var(--border, #e5eee8);
-    border-radius:10px 10px 0 0;
+    border-radius:9px 9px 0 0;
 }
 
 .permission-panel-header h3 {
     margin:0;
     color:var(--text, #172b24);
-    font-size:13px;
+    font-size:12px;
     font-weight:800;
 }
 
@@ -626,7 +772,7 @@
 
 .permission-owner-label {
     flex-shrink:0;
-    padding:6px 9px;
+    padding:5px 8px;
     border-radius:20px;
     background:#dcfce7;
     color:#166534;
@@ -637,8 +783,8 @@
 .permission-legend {
     display:flex;
     flex-wrap:wrap;
-    gap:14px;
-    padding:13px 18px;
+    gap:13px;
+    padding:11px 16px;
     border-bottom:1px solid var(--border, #edf2ee);
 }
 
@@ -662,7 +808,7 @@
 .deny-dot { background:#dc2626; }
 
 .permission-list {
-    padding:0 18px;
+    padding:0 16px;
 }
 
 .permission-row {
@@ -670,7 +816,7 @@
     align-items:center;
     justify-content:space-between;
     gap:15px;
-    padding:13px 0;
+    padding:11px 0;
     border-bottom:1px solid var(--border, #edf2ee);
 }
 
@@ -684,35 +830,13 @@
 
 .permission-name {
     color:var(--text, #34483c);
-    font-size:11px;
+    font-size:10px;
     font-weight:750;
 }
 
 .permission-control {
-    width:155px;
+    width:150px;
     flex-shrink:0;
-}
-
-.permission-select-wrap .custom-dropdown-trigger {
-    height:36px;
-    padding:0 9px;
-    font-size:10px;
-}
-
-.permission-select-wrap .dropdown-menu {
-    min-width:130px;
-}
-
-.permission-select.allow + .custom-dropdown-trigger {
-    color:#166534;
-}
-
-.permission-select.deny + .custom-dropdown-trigger {
-    color:#b91c1c;
-}
-
-.permission-select.inherit + .custom-dropdown-trigger {
-    color:#475569;
 }
 
 .permission-control small {
@@ -721,9 +845,9 @@
 }
 
 .no-permissions {
-    padding:20px 18px;
+    padding:18px 16px;
     color:var(--text-2, #718078);
-    font-size:11px;
+    font-size:10px;
 }
 
 .visually-hidden {
@@ -741,24 +865,24 @@
 /* PIN NOTICE */
 
 .pin-notice {
-    margin-top:24px;
-    padding:15px 16px;
-    border:1px solid #dcfce7;
+    margin-top:20px;
+    padding:13px 14px;
+    border:1px solid #bbf7d0;
     border-radius:8px;
     background:#f0fdf4;
 }
 
 .pin-notice-title {
-    font-size:11px;
+    font-size:10px;
     color:#166534;
-    font-weight:750;
+    font-weight:800;
 }
 
 .pin-notice p {
     color:#53715d;
-    font-size:11px;
+    font-size:10px;
     line-height:1.6;
-    margin:6px 0 0;
+    margin:5px 0 0;
 }
 
 /* FORM ACTIONS */
@@ -767,10 +891,10 @@
     display:flex;
     align-items:center;
     justify-content:flex-end;
-    gap:10px;
+    gap:9px;
     border-top:1px solid var(--border, #edf2ee);
-    margin-top:25px;
-    padding-top:19px;
+    margin-top:21px;
+    padding-top:16px;
 }
 
 .cancel-button,
@@ -778,15 +902,15 @@
     display:inline-flex;
     align-items:center;
     justify-content:center;
-    min-height:39px;
-    padding:0 17px;
+    min-height:36px;
+    padding:0 15px;
     border-radius:7px;
     font-family:inherit;
-    font-size:11px;
+    font-size:10px;
     font-weight:750;
     text-decoration:none;
     cursor:pointer;
-    transition:.2s ease;
+    transition:background .2s ease, color .2s ease, border-color .2s ease;
 }
 
 .cancel-button {
@@ -795,14 +919,26 @@
     border:1px solid var(--border, #dfe8e2);
 }
 
+.cancel-button:hover {
+    border-color:#15803d;
+    color:#166534;
+    background:var(--surface-2, #f8faf9);
+}
+
 .save-button {
-    border:1px solid #166534;
-    background:#166534;
+    border:1px solid #15803d;
+    background:#15803d;
     color:#fff;
 }
 
-.save-button:hover {
-    background:#14532d;
+.save-button:hover:not(:disabled) {
+    background:#166534;
+    border-color:#166534;
+}
+
+.save-button:disabled {
+    opacity:.5;
+    cursor:not-allowed;
 }
 
 /* SIDEBAR */
@@ -810,30 +946,31 @@
 .edit-sidebar {
     display:flex;
     flex-direction:column;
-    gap:15px;
+    gap:13px;
+    min-width:0;
 }
 
 .profile-card {
-    padding:24px 17px;
+    padding:20px 15px;
     text-align:center;
 }
 
 .profile-avatar {
-    width:58px;
-    height:58px;
-    margin:0 auto 13px;
+    width:52px;
+    height:52px;
+    margin:0 auto 11px;
     display:grid;
     place-items:center;
-    border-radius:15px;
+    border-radius:12px;
     background:#dcfce7;
     color:#166534;
-    font-size:23px;
+    font-size:21px;
     font-weight:800;
 }
 
 .profile-card h3 {
     color:var(--text, #172b24);
-    font-size:14px;
+    font-size:13px;
     font-weight:750;
     margin:0;
 }
@@ -841,7 +978,7 @@
 .profile-card > p {
     color:var(--text-2, #849188);
     font-size:10px;
-    margin:6px 0 15px;
+    margin:5px 0 13px;
     overflow-wrap:anywhere;
 }
 
@@ -849,11 +986,11 @@
     display:inline-flex;
     align-items:center;
     gap:7px;
-    padding:7px 11px;
+    padding:6px 10px;
     border-radius:20px;
     background:var(--surface-2, #f8faf9);
     color:var(--text-2, #64756b);
-    font-size:10px;
+    font-size:9px;
     font-weight:700;
 }
 
@@ -867,22 +1004,22 @@
 .status-dot.inactive { background:#94a3a8; }
 
 .information-card {
-    padding:19px;
+    padding:16px;
 }
 
 .information-card h3 {
-    font-size:12px;
-    font-weight:750;
-    margin:0 0 15px;
+    font-size:11px;
+    font-weight:800;
+    margin:0 0 12px;
     color:var(--text, #172b24);
 }
 
 .information-row {
     display:flex;
-    align-items:center;
+    align-items:flex-start;
     justify-content:space-between;
-    gap:12px;
-    padding:11px 0;
+    gap:10px;
+    padding:9px 0;
     border-bottom:1px solid var(--border, #edf2ee);
 }
 
@@ -893,24 +1030,58 @@
 
 .information-row span {
     color:var(--text-2, #849188);
-    font-size:10px;
+    font-size:9px;
 }
 
 .information-row strong {
     color:var(--text, #34483c);
-    font-size:10px;
+    font-size:9px;
     font-weight:700;
     text-align:right;
+    overflow-wrap:anywhere;
+}
+
+.branch-info-card {
+    display:flex;
+    align-items:flex-start;
+    gap:10px;
+    padding:14px;
+}
+
+.branch-info-icon {
+    width:32px;
+    height:32px;
+    flex-shrink:0;
+    display:grid;
+    place-items:center;
+    border-radius:8px;
+    background:#dcfce7;
+    color:#166534;
+    font-size:19px;
+}
+
+.branch-info-card h3 {
+    margin:0 0 5px;
+    color:var(--text, #172b24);
+    font-size:10px;
+    font-weight:800;
+}
+
+.branch-info-card p {
+    margin:0;
+    color:var(--text-2, #718078);
+    font-size:9px;
+    line-height:1.6;
 }
 
 /* ALERTS */
 
 .edit-alert,
 .edit-success {
-    padding:13px 16px;
+    padding:11px 14px;
     border-radius:8px;
-    margin-bottom:17px;
-    font-size:12px;
+    margin-bottom:14px;
+    font-size:11px;
 }
 
 .edit-alert {
@@ -932,53 +1103,142 @@
 
 /* DARK MODE */
 
-.dark .edit-staff-page .custom-dropdown-trigger,
-.dark .edit-staff-page .dropdown-menu,
+.dark .edit-staff-page,
+[data-theme="dark"] .edit-staff-page {
+    color:#e5eee8;
+}
+
 .dark .edit-staff-page .edit-card,
 .dark .edit-staff-page .profile-card,
 .dark .edit-staff-page .information-card,
+.dark .edit-staff-page .branch-info-card,
+.dark .edit-staff-page .custom-dropdown-trigger,
+.dark .edit-staff-page .dropdown-menu,
+[data-theme="dark"] .edit-staff-page .edit-card,
+[data-theme="dark"] .edit-staff-page .profile-card,
+[data-theme="dark"] .edit-staff-page .information-card,
+[data-theme="dark"] .edit-staff-page .branch-info-card,
 [data-theme="dark"] .edit-staff-page .custom-dropdown-trigger,
 [data-theme="dark"] .edit-staff-page .dropdown-menu {
-    background:#1e293b;
-    border-color:#334155;
-    color:#e2e8f0;
+    background:#17231b;
+    border-color:#2b3b30;
+    color:#e5eee8;
+}
+
+.dark .edit-staff-page .edit-field input,
+[data-theme="dark"] .edit-staff-page .edit-field input {
+    background:#17231b;
+    border-color:#405346;
+    color:#e5eee8;
+}
+
+.dark .edit-staff-page .edit-field input:focus,
+[data-theme="dark"] .edit-staff-page .edit-field input:focus {
+    border-color:#4ade80;
+}
+
+.dark .edit-staff-page .custom-dropdown.open .custom-dropdown-trigger,
+.dark .edit-staff-page .custom-dropdown-trigger:focus-visible,
+[data-theme="dark"] .edit-staff-page .custom-dropdown.open .custom-dropdown-trigger,
+[data-theme="dark"] .edit-staff-page .custom-dropdown-trigger:focus-visible {
+    border-color:#4ade80;
 }
 
 .dark .edit-staff-page .dropdown-option,
 [data-theme="dark"] .edit-staff-page .dropdown-option {
-    color:#e2e8f0;
+    color:#e5eee8;
 }
 
 .dark .edit-staff-page .dropdown-option:hover,
+.dark .edit-staff-page .dropdown-option.highlighted,
 .dark .edit-staff-page .dropdown-option.selected,
 [data-theme="dark"] .edit-staff-page .dropdown-option:hover,
+[data-theme="dark"] .edit-staff-page .dropdown-option.highlighted,
 [data-theme="dark"] .edit-staff-page .dropdown-option.selected {
-    background:#14532d;
-    color:#dcfce7;
+    background:#1c3023;
+    color:#4ade80;
+}
+
+.dark .edit-staff-page .section-heading,
+.dark .edit-staff-page .permission-panel,
+.dark .edit-staff-page .permission-panel-header,
+.dark .edit-staff-page .permission-row,
+.dark .edit-staff-page .information-row,
+[data-theme="dark"] .edit-staff-page .section-heading,
+[data-theme="dark"] .edit-staff-page .permission-panel,
+[data-theme="dark"] .edit-staff-page .permission-panel-header,
+[data-theme="dark"] .edit-staff-page .permission-row,
+[data-theme="dark"] .edit-staff-page .information-row {
+    border-color:#2b3b30;
 }
 
 .dark .edit-staff-page .permission-panel,
 .dark .edit-staff-page .permission-panel-header,
 [data-theme="dark"] .edit-staff-page .permission-panel,
 [data-theme="dark"] .edit-staff-page .permission-panel-header {
-    background:#172033;
-    border-color:#334155;
+    background:#17231b;
+}
+
+.dark .edit-staff-page .permission-owner-label,
+.dark .edit-staff-page .profile-avatar,
+.dark .edit-staff-page .branch-info-icon,
+[data-theme="dark"] .edit-staff-page .permission-owner-label,
+[data-theme="dark"] .edit-staff-page .profile-avatar,
+[data-theme="dark"] .edit-staff-page .branch-info-icon {
+    background:#1c3023;
+    color:#4ade80;
 }
 
 .dark .edit-staff-page .pin-notice,
 [data-theme="dark"] .edit-staff-page .pin-notice {
-    background:rgba(22,163,74,.10);
-    border-color:#166534;
+    background:#1c3023;
+    border-color:#31583b;
 }
 
 .dark .edit-staff-page .pin-notice-title,
 [data-theme="dark"] .edit-staff-page .pin-notice-title {
-    color:#86efac;
+    color:#4ade80;
 }
 
 .dark .edit-staff-page .pin-notice p,
 [data-theme="dark"] .edit-staff-page .pin-notice p {
-    color:#bbd8c2;
+    color:#b7d7c0;
+}
+
+.dark .edit-staff-page .back-button,
+.dark .edit-staff-page .cancel-button,
+[data-theme="dark"] .edit-staff-page .back-button,
+[data-theme="dark"] .edit-staff-page .cancel-button {
+    background:#17231b;
+    border-color:#405346;
+    color:#e5eee8;
+}
+
+.dark .edit-staff-page .profile-status,
+[data-theme="dark"] .edit-staff-page .profile-status {
+    background:#1c3023;
+    color:#b7d7c0;
+}
+
+.dark .edit-staff-page .edit-alert,
+[data-theme="dark"] .edit-staff-page .edit-alert {
+    background:#321d1d;
+    border-color:#713333;
+    color:#fecaca;
+}
+
+.dark .edit-staff-page .edit-success,
+[data-theme="dark"] .edit-staff-page .edit-success {
+    background:#1c3023;
+    border-color:#31583b;
+    color:#4ade80;
+}
+
+.dark .edit-staff-page .branch-unavailable,
+[data-theme="dark"] .edit-staff-page .branch-unavailable {
+    background:#321d1d;
+    border-color:#713333;
+    color:#fecaca;
 }
 
 /* RESPONSIVE */
@@ -995,26 +1255,31 @@
 }
 
 @media(max-width:600px) {
+    .edit-staff-page {
+        width:100%;
+        margin:0 !important;
+        padding:0 !important;
+    }
+
     .edit-header {
         align-items:flex-start;
         flex-direction:column;
+        gap:12px;
+        margin-bottom:16px;
     }
 
     .edit-header h1 {
-        font-size:23px;
+        font-size:20px;
     }
 
     .edit-form-grid {
         grid-template-columns:1fr;
-    }
-
-    .edit-field.full-width {
-        grid-column:auto;
+        gap:15px;
     }
 
     .edit-form,
     .section-heading {
-        padding:17px;
+        padding:15px;
     }
 
     .edit-sidebar {
@@ -1110,6 +1375,10 @@ document.addEventListener('DOMContentLoaded', function () {
 
         const wrapper = document.createElement('div');
         wrapper.className = 'custom-dropdown';
+
+        if (select.classList.contains('permission-select')) {
+            wrapper.classList.add('permission-select-wrap');
+        }
 
         const trigger = document.createElement('button');
         trigger.type = 'button';
@@ -1377,17 +1646,7 @@ document.addEventListener('DOMContentLoaded', function () {
             }
         });
 
-        select.addEventListener('change', function () {
-            renderOptions();
-
-            if (select.classList.contains('permission-select')) {
-                const triggerText = wrapper.querySelector('.dropdown-value');
-
-                if (triggerText) {
-                    triggerText.dataset.permission = select.value;
-                }
-            }
-        });
+        select.addEventListener('change', renderOptions);
 
         renderOptions();
     });
@@ -1416,3 +1675,4 @@ document.addEventListener('DOMContentLoaded', function () {
 });
 </script>
 @endpush
+```

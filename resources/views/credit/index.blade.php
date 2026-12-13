@@ -5,29 +5,44 @@
 @section('page-heading', 'Credit & Debtors')
 
 @section('content')
-
 @php
+    $accounts = $accounts ?? collect();
+
     $totalOutstanding = $accounts->sum('balance');
     $activeAccounts = $accounts->where('status', 'active')->count();
     $inactiveAccounts = $accounts->count() - $activeAccounts;
     $totalCreditLimit = $accounts->sum('credit_limit');
 
     $totalAvailable = $accounts->sum(function ($account) {
-        return max(0, (float) $account->credit_limit - (float) $account->balance);
+        return max(
+            0,
+            (float) $account->credit_limit - (float) $account->balance
+        );
     });
 @endphp
 
 <style>
     .credit-page {
         --cr-green: #15803d;
-        --cr-green-dark: #166534;
-        --cr-bg: #f5f8f6;
-        --cr-card: #ffffff;
-        --cr-border: #e4ebe6;
-        --cr-text: #1f2937;
-        --cr-muted: #6b7280;
+        --cr-green-dark: #14532d;
+        --cr-bg: var(--surface-soft, #f5f8f6);
+        --cr-card: var(--surface, #fff);
+        --cr-border: var(--border, #e4ebe6);
+        --cr-text: var(--text, #1f2937);
+        --cr-muted: var(--muted, #6b7280);
 
+        width: calc(100% + 16px);
+        margin: 0 0 0 -8px !important;
+        padding: 0 !important;
+        max-width: none;
+        min-width: 0;
         color: var(--cr-text);
+    }
+
+    .credit-page *,
+    .credit-page *::before,
+    .credit-page *::after {
+        box-sizing: border-box;
     }
 
     .credit-page .cr-header {
@@ -35,20 +50,20 @@
         justify-content: space-between;
         align-items: center;
         flex-wrap: wrap;
-        gap: 15px;
-        margin-bottom: 22px;
+        gap: 12px;
+        margin-bottom: 16px;
     }
 
     .credit-page .cr-title {
-        font-size: 24px;
+        font-size: 20px;
         font-weight: 800;
-        margin: 0 0 5px;
+        margin: 0 0 4px;
         letter-spacing: -.5px;
     }
 
     .credit-page .cr-subtitle {
         color: var(--cr-muted);
-        font-size: 13px;
+        font-size: 12px;
         margin: 0;
     }
 
@@ -56,40 +71,40 @@
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        gap: 8px;
-        padding: 10px 16px;
-        border-radius: 9px;
-        font-size: 13px;
+        gap: 7px;
+        padding: 8px 12px;
+        border-radius: 6px;
+        font-size: 12px;
         font-weight: 700;
         text-decoration: none;
-        transition: .2s ease;
         cursor: pointer;
+        border: 1px solid transparent;
     }
 
     .credit-page .cr-btn-primary {
         background: var(--cr-green);
-        border: 1px solid var(--cr-green);
+        border-color: var(--cr-green);
         color: #fff;
     }
 
     .credit-page .cr-btn-primary:hover {
         background: var(--cr-green-dark);
+        border-color: var(--cr-green-dark);
         color: #fff;
     }
 
     .credit-page .cr-grid {
         display: grid;
         grid-template-columns: repeat(4, minmax(0, 1fr));
-        gap: 16px;
-        margin-bottom: 22px;
+        gap: 12px;
+        margin-bottom: 14px;
     }
 
     .credit-page .cr-metric {
         background: var(--cr-card);
         border: 1px solid var(--cr-border);
-        border-radius: 14px;
-        padding: 19px;
-        box-shadow: 0 2px 8px rgba(22, 101, 52, .035);
+        border-radius: 8px;
+        padding: 14px 15px;
         min-width: 0;
     }
 
@@ -98,23 +113,23 @@
         align-items: center;
         justify-content: space-between;
         gap: 10px;
-        margin-bottom: 15px;
+        margin-bottom: 11px;
     }
 
     .credit-page .cr-metric-label {
         color: var(--cr-muted);
-        font-size: 12px;
+        font-size: 11px;
         font-weight: 700;
     }
 
     .credit-page .cr-metric-icon {
-        width: 38px;
-        height: 38px;
+        width: 32px;
+        height: 32px;
         display: flex;
         align-items: center;
         justify-content: center;
-        border-radius: 10px;
-        font-size: 15px;
+        border-radius: 6px;
+        font-size: 13px;
         flex-shrink: 0;
     }
 
@@ -139,9 +154,9 @@
     }
 
     .credit-page .cr-metric-value {
-        font-size: 23px;
+        font-size: 20px;
         font-weight: 800;
-        letter-spacing: -.6px;
+        letter-spacing: -.5px;
         margin: 0;
         line-height: 1.3;
         overflow-wrap: anywhere;
@@ -149,62 +164,81 @@
 
     .credit-page .cr-metric-note {
         color: var(--cr-muted);
-        font-size: 11px;
-        margin-top: 7px;
+        font-size: 10px;
+        margin-top: 5px;
     }
 
     .credit-page .cr-panel {
         background: var(--cr-card);
         border: 1px solid var(--cr-border);
-        border-radius: 15px;
+        border-radius: 8px;
         overflow: hidden;
-        box-shadow: 0 2px 8px rgba(22, 101, 52, .035);
-        margin-bottom: 20px;
+        margin-bottom: 16px;
+        min-width: 0;
     }
 
     .credit-page .cr-panel-header {
-        padding: 18px 21px;
+        padding: 13px 16px;
         border-bottom: 1px solid var(--cr-border);
         display: flex;
         align-items: center;
         justify-content: space-between;
         flex-wrap: wrap;
-        gap: 12px;
+        gap: 10px;
     }
 
     .credit-page .cr-panel-title {
-        font-size: 15px;
+        font-size: 14px;
         font-weight: 800;
         margin: 0;
     }
 
     .credit-page .cr-panel-subtitle {
-        font-size: 12px;
+        font-size: 11px;
         color: var(--cr-muted);
-        margin: 4px 0 0;
+        margin: 3px 0 0;
+    }
+
+    .credit-page .cr-account-count {
+        display: inline-flex;
+        align-items: center;
+        padding: 5px 9px;
+        border: 1px solid var(--cr-border);
+        border-radius: 4px;
+        background: var(--cr-bg);
+        color: var(--cr-muted);
+        font-size: 10px;
+        font-weight: 700;
+        white-space: nowrap;
+    }
+
+    .credit-page .cr-table-wrap {
+        width: 100%;
+        overflow-x: auto;
     }
 
     .credit-page .cr-table {
         width: 100%;
         border-collapse: collapse;
         margin: 0;
+        min-width: 760px;
     }
 
     .credit-page .cr-table thead th {
         background: var(--cr-bg);
         color: var(--cr-muted);
-        font-size: 11px;
+        font-size: 10px;
         font-weight: 800;
         text-transform: uppercase;
         letter-spacing: .4px;
-        padding: 14px 17px;
+        padding: 10px 14px;
         white-space: nowrap;
         border-bottom: 1px solid var(--cr-border);
     }
 
     .credit-page .cr-table tbody td {
-        padding: 15px 17px;
-        font-size: 13px;
+        padding: 11px 14px;
+        font-size: 12px;
         border-bottom: 1px solid var(--cr-border);
         vertical-align: middle;
         white-space: nowrap;
@@ -214,27 +248,23 @@
         border-bottom: none;
     }
 
-    .credit-page .cr-table tbody tr:hover {
-        background: #f8fcf9;
-    }
-
     .credit-page .cr-customer {
         display: flex;
         align-items: center;
-        gap: 10px;
+        gap: 9px;
     }
 
     .credit-page .cr-avatar {
-        width: 36px;
-        height: 36px;
-        border-radius: 9px;
+        width: 32px;
+        height: 32px;
+        border-radius: 6px;
         display: flex;
         align-items: center;
         justify-content: center;
         background: #dcfce7;
         color: #166534;
         font-weight: 800;
-        font-size: 13px;
+        font-size: 12px;
         flex-shrink: 0;
     }
 
@@ -244,9 +274,9 @@
     }
 
     .credit-page .cr-customer-info {
-        font-size: 11px;
+        font-size: 10px;
         color: var(--cr-muted);
-        margin-top: 3px;
+        margin-top: 2px;
     }
 
     .credit-page .cr-amount {
@@ -257,10 +287,10 @@
     .credit-page .cr-status {
         display: inline-flex;
         align-items: center;
-        gap: 6px;
-        padding: 6px 10px;
-        border-radius: 20px;
-        font-size: 11px;
+        gap: 5px;
+        padding: 4px 8px;
+        border-radius: 4px;
+        font-size: 10px;
         font-weight: 700;
     }
 
@@ -270,23 +300,22 @@
     }
 
     .credit-page .cr-status-inactive {
-        background: #f3f4f6;
-        color: #6b7280;
+        background: var(--cr-bg);
+        color: var(--cr-muted);
     }
 
     .credit-page .cr-view {
         display: inline-flex;
         align-items: center;
-        gap: 6px;
-        padding: 7px 11px;
+        gap: 5px;
+        padding: 6px 9px;
         border: 1px solid #bbf7d0;
-        border-radius: 7px;
+        border-radius: 6px;
         background: #f0fdf4;
         color: #15803d;
         text-decoration: none;
-        font-size: 11px;
+        font-size: 10px;
         font-weight: 700;
-        transition: .2s;
     }
 
     .credit-page .cr-view:hover {
@@ -296,71 +325,86 @@
     }
 
     .credit-page .cr-empty {
-        padding: 55px 20px;
+        padding: 35px 16px;
         text-align: center;
     }
 
     .credit-page .cr-empty-icon {
-        font-size: 30px;
-        color: #15803d;
-        margin-bottom: 14px;
+        font-size: 27px;
+        color: var(--cr-green);
+        margin-bottom: 10px;
     }
 
     .credit-page .cr-secondary-grid {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 16px;
-        margin-bottom: 22px;
+        gap: 12px;
+        margin-bottom: 14px;
     }
 
     .credit-page .cr-secondary {
         background: var(--cr-card);
         border: 1px solid var(--cr-border);
-        border-radius: 12px;
-        padding: 17px 20px;
+        border-radius: 8px;
+        padding: 13px 15px;
+        min-width: 0;
     }
 
     .credit-page .cr-secondary-label {
         color: var(--cr-muted);
-        font-size: 12px;
+        font-size: 11px;
         font-weight: 600;
-        margin-bottom: 8px;
+        margin-bottom: 6px;
     }
 
     .credit-page .cr-secondary-value {
-        font-size: 19px;
+        font-size: 17px;
         font-weight: 800;
         margin: 0;
+        overflow-wrap: anywhere;
     }
 
     .credit-page .alert {
-        border-radius: 9px;
-        font-size: 13px;
+        border-radius: 6px;
+        font-size: 12px;
+        padding: 10px 12px;
     }
 
-    @media(max-width: 1100px) {
+    .credit-page .btn-close {
+        font-size: 10px;
+    }
+
+    @media (max-width: 1100px) {
         .credit-page .cr-grid {
             grid-template-columns: repeat(2, minmax(0, 1fr));
         }
     }
 
-    @media(max-width: 600px) {
+    @media (max-width: 650px) {
+        .credit-page {
+            width: 100%;
+            margin: 0 !important;
+            padding: 0 !important;
+        }
+    }
+
+    @media (max-width: 560px) {
         .credit-page .cr-grid {
-            grid-template-columns: 1fr 1fr;
-            gap: 10px;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 9px;
         }
 
         .credit-page .cr-metric {
-            padding: 13px;
+            padding: 11px;
         }
 
         .credit-page .cr-metric-value {
-            font-size: 17px;
+            font-size: 16px;
         }
 
         .credit-page .cr-metric-icon {
-            width: 32px;
-            height: 32px;
+            width: 29px;
+            height: 29px;
         }
 
         .credit-page .cr-title {
@@ -369,6 +413,7 @@
 
         .credit-page .cr-secondary-grid {
             grid-template-columns: 1fr;
+            gap: 9px;
         }
 
         .credit-page .cr-header {
@@ -376,12 +421,16 @@
         }
 
         .credit-page .cr-btn {
-            padding: 9px 12px;
+            padding: 8px 10px;
+        }
+
+        .credit-page .cr-panel-header {
+            padding: 12px;
         }
     }
 </style>
 
-<div class="container-fluid credit-page">
+<div class="credit-page">
 
     {{-- Notifications --}}
     @if(session('success'))
@@ -403,11 +452,10 @@
     {{-- Page Header --}}
     <div class="cr-header">
         <div>
-            
+            <h2 class="cr-title">Credit & Debtors</h2>
         </div>
 
         <a href="{{ route('credit.create') }}" class="cr-btn cr-btn-primary">
-            
             New Credit Account
         </a>
     </div>
@@ -418,34 +466,28 @@
         <div class="cr-metric">
             <div class="cr-metric-top">
                 <span class="cr-metric-label">Total Outstanding</span>
-                
             </div>
             <h4 class="cr-metric-value text-danger">
                 KES {{ number_format($totalOutstanding, 2) }}
             </h4>
-           
         </div>
 
         <div class="cr-metric">
             <div class="cr-metric-top">
                 <span class="cr-metric-label">Credit Accounts</span>
-                
             </div>
             <h4 class="cr-metric-value">
                 {{ number_format($accounts->count()) }}
             </h4>
-            
         </div>
 
         <div class="cr-metric">
             <div class="cr-metric-top">
                 <span class="cr-metric-label">Active Accounts</span>
-                
             </div>
             <h4 class="cr-metric-value text-success">
                 {{ number_format($activeAccounts) }}
             </h4>
-            
         </div>
 
         <div class="cr-metric">
@@ -455,7 +497,6 @@
             <h4 class="cr-metric-value">
                 KES {{ number_format($totalAvailable, 2) }}
             </h4>
-            
         </div>
 
     </div>
@@ -493,17 +534,14 @@
                 <h6 class="cr-panel-title">
                     Customer Credit Register
                 </h6>
-                <p class="cr-panel-subtitle">
-                    All registered customer credit accounts and their current balances.
-                </p>
             </div>
 
-            <span class="badge bg-light text-dark border px-3 py-2">
+            <span class="cr-account-count">
                 {{ $accounts->count() }} Accounts
             </span>
         </div>
 
-        <div class="table-responsive">
+        <div class="cr-table-wrap">
             <table class="cr-table">
 
                 <thead>
@@ -519,7 +557,6 @@
                 </thead>
 
                 <tbody>
-
                     @forelse($accounts as $account)
 
                         @php
@@ -527,16 +564,19 @@
                             $limit = (float) $account->credit_limit;
                             $available = max(0, $limit - $balance);
                             $isActive = $account->status === 'active';
-                            $initial = strtoupper(substr(trim($account->name), 0, 1));
+
+                            $initial = strtoupper(
+                                substr(trim($account->name), 0, 1)
+                            );
                         @endphp
 
                         <tr>
-
                             <td>
                                 <div class="cr-customer">
                                     <div class="cr-avatar">
                                         {{ $initial }}
                                     </div>
+
                                     <div>
                                         <div class="cr-customer-name">
                                             {{ $account->name }}
@@ -582,11 +622,9 @@
                                     View Account
                                 </a>
                             </td>
-
                         </tr>
 
                     @empty
-
                         <tr>
                             <td colspan="7">
                                 <div class="cr-empty">
@@ -596,28 +634,25 @@
 
                                     <h6 class="fw-bold">No Credit Accounts Found</h6>
 
-                                    
+                                    <p class="text-muted small mb-3">
+                                        Create a customer credit account to start managing outstanding balances.
+                                    </p>
 
                                     <a href="{{ route('credit.create') }}"
                                        class="cr-btn cr-btn-primary">
-                                        
+                                        <i class="fas fa-plus"></i>
                                         Create Credit Account
                                     </a>
                                 </div>
                             </td>
                         </tr>
-
                     @endforelse
-
                 </tbody>
 
             </table>
         </div>
 
-        
-
     </div>
 
 </div>
-
 @endsection

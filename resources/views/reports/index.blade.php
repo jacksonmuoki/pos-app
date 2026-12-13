@@ -1,4 +1,4 @@
-
+```blade
 @extends('layouts.app')
 
 @section('title', 'Reports & Analytics')
@@ -21,6 +21,9 @@
     $topProduct = $insights['top_product'] ?? null;
     $topCashier = $insights['top_cashier'] ?? null;
     $topPayment = $insights['top_payment'] ?? null;
+
+    $branches = $branches ?? collect();
+    $selectedBranchId = $selectedBranchId ?? request('branch_id');
 @endphp
 
 <link rel="stylesheet"
@@ -33,6 +36,7 @@
     --rp-text: #17251d;
     --rp-muted: #718078;
     --rp-border: #e4ebe6;
+    --rp-strong-border: #cbd8ce;
     --rp-soft: #eff7f1;
     --rp-green: #15803d;
     --rp-green-dark: #166534;
@@ -40,29 +44,35 @@
     --rp-orange: #d97706;
 
     color: var(--rp-text);
-    width: 100%;
+    width: calc(100% + 16px);
+    margin: 0 0 0 -8px !important;
+    padding: 0 !important;
+    max-width: none;
     min-width: 0;
 }
 
 [data-theme="dark"] .reports-page,
 .dark .reports-page {
-    --rp-bg: #101a14;
+    --rp-bg: #111a14;
     --rp-card: #17231b;
     --rp-text: #e5eee8;
     --rp-muted: #9aaba0;
-    --rp-border: #2a3a30;
-    --rp-soft: #1d3325;
+    --rp-border: #2b3b30;
+    --rp-strong-border: #405346;
+    --rp-soft: #1c3023;
     --rp-green: #4ade80;
     --rp-green-dark: #22c55e;
     --rp-red: #f87171;
     --rp-orange: #fbbf24;
 }
 
-.reports-page * {
+.reports-page *,
+.reports-page *::before,
+.reports-page *::after {
     box-sizing: border-box;
 }
 
-/* REPORT BUTTONS */
+/* BUTTONS */
 
 .rp-btn {
     display: inline-flex;
@@ -79,12 +89,13 @@
     font-weight: 700;
     cursor: pointer;
     text-decoration: none;
-    transition: .2s ease;
+    transition: background .2s ease, border-color .2s ease, color .2s ease;
 }
 
 .rp-btn:hover {
     background: var(--rp-soft);
     border-color: var(--rp-green);
+    color: var(--rp-green);
 }
 
 .rp-btn-primary {
@@ -95,6 +106,7 @@
 
 .rp-btn-primary:hover {
     background: var(--rp-green-dark);
+    border-color: var(--rp-green-dark);
     color: #fff;
 }
 
@@ -111,8 +123,8 @@
 
 .rp-section-heading h3 {
     margin: 0;
-    font-size: 18px;
-    font-weight: 900;
+    font-size: 17px;
+    font-weight: 850;
 }
 
 .rp-section-heading p {
@@ -142,18 +154,16 @@
 }
 
 .rp-kpi {
-    position: relative;
     min-width: 0;
-    padding: 17px;
+    padding: 16px;
     border: 1px solid var(--rp-border);
-    border-radius: 13px;
+    border-radius: 12px;
     background: var(--rp-card);
-    transition: transform .2s, box-shadow .2s;
+    transition: border-color .2s ease;
 }
 
 .rp-kpi:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 7px 20px rgba(0,0,0,.045);
+    border-color: var(--rp-strong-border);
 }
 
 .rp-kpi-top {
@@ -165,27 +175,27 @@
 
 .rp-kpi-label {
     color: var(--rp-muted);
-    font-size: 12px;
-    font-weight: 650;
+    font-size: 11px;
+    font-weight: 700;
 }
 
 .rp-kpi-icon {
     display: flex;
     justify-content: center;
     align-items: center;
-    width: 37px;
-    height: 37px;
-    border-radius: 10px;
+    width: 35px;
+    height: 35px;
+    border-radius: 9px;
     background: var(--rp-soft);
     color: var(--rp-green);
-    font-size: 16px;
+    font-size: 15px;
 }
 
 .rp-kpi-value {
-    margin-top: 14px;
-    font-size: clamp(19px, 2vw, 25px);
+    margin-top: 13px;
+    font-size: clamp(18px, 2vw, 24px);
     font-weight: 850;
-    letter-spacing: -.7px;
+    letter-spacing: -.6px;
     overflow-wrap: anywhere;
 }
 
@@ -200,15 +210,15 @@
 .rp-grid-two {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 15px;
+    gap: 14px;
 }
 
 .rp-card {
     min-width: 0;
-    margin-bottom: 15px;
+    margin-top: 14px;
     overflow: hidden;
     border: 1px solid var(--rp-border);
-    border-radius: 14px;
+    border-radius: 12px;
     background: var(--rp-card);
 }
 
@@ -217,23 +227,28 @@
     justify-content: space-between;
     align-items: center;
     gap: 12px;
-    padding: 16px 18px;
+    padding: 14px 16px;
     border-bottom: 1px solid var(--rp-border);
 }
 
 .rp-card-header h3 {
     margin: 0;
-    font-size: 13px;
+    font-size: 12px;
     font-weight: 800;
+}
+
+.rp-card-header h3 i {
+    margin-right: 6px;
+    color: var(--rp-green);
 }
 
 .rp-card-header span {
     color: var(--rp-muted);
-    font-size: 11px;
+    font-size: 10px;
 }
 
 .rp-card-body {
-    padding: 17px 18px;
+    padding: 16px;
 }
 
 /* CHARTS */
@@ -241,11 +256,11 @@
 .rp-chart-area {
     position: relative;
     width: 100%;
-    height: 290px;
+    height: 280px;
 }
 
 .rp-chart-area.rp-chart-small {
-    height: 260px;
+    height: 250px;
 }
 
 .rp-chart-area canvas {
@@ -266,20 +281,20 @@
 }
 
 .rp-table th {
-    padding: 12px 15px;
+    padding: 11px 14px;
     border-bottom: 1px solid var(--rp-border);
     background: var(--rp-bg);
     color: var(--rp-muted);
     font-size: 10px;
     font-weight: 800;
-    letter-spacing: .5px;
+    letter-spacing: .4px;
     text-align: left;
     text-transform: uppercase;
     white-space: nowrap;
 }
 
 .rp-table td {
-    padding: 13px 15px;
+    padding: 12px 14px;
     border-bottom: 1px solid var(--rp-border);
     font-size: 12px;
     vertical-align: middle;
@@ -311,12 +326,12 @@
     display: inline-flex;
     justify-content: center;
     align-items: center;
-    width: 26px;
-    height: 26px;
-    border-radius: 8px;
+    width: 25px;
+    height: 25px;
+    border-radius: 7px;
     background: var(--rp-soft);
     color: var(--rp-green);
-    font-size: 11px;
+    font-size: 10px;
     font-weight: 800;
 }
 
@@ -379,7 +394,7 @@
 .rp-method-list {
     display: flex;
     flex-direction: column;
-    gap: 18px;
+    gap: 17px;
 }
 
 .rp-method-top {
@@ -400,7 +415,7 @@
 }
 
 .rp-method-track {
-    height: 8px;
+    height: 7px;
     margin-top: 8px;
     overflow: hidden;
     border-radius: 20px;
@@ -429,28 +444,28 @@
 }
 
 .rp-insight {
-    padding: 16px;
+    padding: 15px;
     border: 1px solid var(--rp-border);
-    border-radius: 12px;
+    border-radius: 11px;
     background: var(--rp-card);
     min-width: 0;
 }
 
 .rp-insight-icon {
-    margin-bottom: 12px;
+    margin-bottom: 11px;
     color: var(--rp-green);
-    font-size: 18px;
+    font-size: 17px;
 }
 
 .rp-insight-label {
     color: var(--rp-muted);
-    font-size: 11px;
-    font-weight: 700;
+    font-size: 10px;
+    font-weight: 750;
 }
 
 .rp-insight-value {
     margin-top: 6px;
-    font-size: 14px;
+    font-size: 13px;
     font-weight: 800;
     overflow-wrap: anywhere;
 }
@@ -464,7 +479,7 @@
 /* EMPTY STATES */
 
 .rp-empty {
-    padding: 28px 15px !important;
+    padding: 27px 15px !important;
     color: var(--rp-muted);
     text-align: center;
 }
@@ -472,7 +487,7 @@
 .rp-empty i {
     display: block;
     margin-bottom: 9px;
-    font-size: 22px;
+    font-size: 21px;
 }
 
 /* SUMMARY FOOTER */
@@ -482,7 +497,7 @@
     justify-content: space-between;
     align-items: center;
     gap: 10px;
-    padding: 13px 18px;
+    padding: 12px 16px;
     border-top: 1px solid var(--rp-border);
     color: var(--rp-muted);
     font-size: 11px;
@@ -492,16 +507,14 @@
     color: var(--rp-text);
 }
 
-
 /* REPORT BROWSER */
 
 .rb-panel {
     background: var(--rp-card);
     border: 1px solid var(--rp-border);
-    border-radius: 16px;
-    padding: 22px;
-    margin-bottom: 24px;
-    box-shadow: 0 4px 15px rgba(20, 60, 35, .045);
+    border-radius: 13px;
+    padding: 19px;
+    margin-bottom: 20px;
 }
 
 .rb-heading {
@@ -510,13 +523,13 @@
     align-items: center;
     flex-wrap: wrap;
     gap: 12px;
-    margin-bottom: 22px;
+    margin-bottom: 18px;
 }
 
 .rb-heading h3 {
     margin: 0;
-    font-size: 19px;
-    font-weight: 800;
+    font-size: 16px;
+    font-weight: 850;
     color: var(--rp-text);
 }
 
@@ -526,9 +539,9 @@
 }
 
 .rb-heading p {
-    margin: 6px 0 0;
+    margin: 5px 0 0;
     color: var(--rp-muted);
-    font-size: 13px;
+    font-size: 11px;
 }
 
 .rb-heading-tag {
@@ -538,95 +551,76 @@
     color: var(--rp-green);
     font-size: 10px;
     font-weight: 800;
-    letter-spacing: .6px;
+    letter-spacing: .4px;
 }
 
 .rb-grid {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 15px;
+    gap: 14px;
 }
 
 .rb-field {
+    position: relative;
     min-width: 0;
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: 7px;
 }
 
 .rb-field label {
     color: var(--rp-text);
-    font-size: 12px;
+    font-size: 11px;
     font-weight: 750;
 }
 
-/* DROPDOWN AND DATE INPUT BASE STYLE */
+/* NATIVE SELECTS AND DATE INPUTS */
 
 .rb-field select,
 .rb-field input {
     display: block;
     width: 100%;
     min-width: 0;
-    min-height: 46px;
-    padding: 11px 14px;
+    min-height: 43px;
+    padding: 10px 13px;
     border: 1px solid var(--rp-border);
-    border-radius: 10px;
+    border-radius: 9px;
     background-color: var(--rp-bg);
     color: var(--rp-text);
     font-family: inherit;
-    font-size: 13px;
+    font-size: 12px;
     font-weight: 600;
     outline: none;
-    transition:
-        border-color .2s ease,
-        box-shadow .2s ease,
-        background-color .2s ease;
+    transition: border-color .2s ease, background-color .2s ease;
 }
-
-/* CUSTOM DROPDOWN ARROW */
 
 .rb-field select {
     appearance: none;
     -webkit-appearance: none;
     -moz-appearance: none;
-    padding-right: 42px;
+    padding-right: 40px;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23718078' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
     background-repeat: no-repeat;
-    background-position: right 14px center;
-    background-size: 16px;
+    background-position: right 13px center;
+    background-size: 15px;
     cursor: pointer;
 }
 
-/* HOVER */
-
-.rb-field select:hover,
-.rb-field input:hover {
-    border-color: var(--rp-green);
-}
-
-/* FOCUS */
-
 .rb-field select:focus,
 .rb-field input:focus {
-    border-color: var(--rp-green);
+    border: 1px solid var(--rp-green);
+    outline: none;
+    box-shadow: none;
     background-color: var(--rp-card);
-    box-shadow: 0 0 0 3px rgba(21, 128, 61, .12);
 }
-
-/* DROPDOWN OPTIONS */
 
 .rb-field select option {
-    padding: 12px;
+    padding: 11px;
     background: var(--rp-card);
     color: var(--rp-text);
-    font-weight: 600;
 }
 
-/* CUSTOM REPORT DROPDOWNS */
-
-.rb-field {
-    position: relative;
-}
+/* CUSTOM DROPDOWNS */
 
 .rb-select-control {
     position: relative;
@@ -653,35 +647,36 @@
     justify-content: space-between;
     gap: 12px;
     width: 100%;
-    min-height: 46px;
-    padding: 11px 14px;
+    min-height: 43px;
+    padding: 10px 13px;
     border: 1px solid var(--rp-border);
-    border-radius: 10px;
+    border-radius: 9px;
     background: var(--rp-bg);
     color: var(--rp-text);
     font-family: inherit;
-    font-size: 13px;
+    font-size: 12px;
     font-weight: 650;
     text-align: left;
     cursor: pointer;
-    transition: border-color .2s, box-shadow .2s, background .2s;
+    transition: border-color .2s ease, background .2s ease;
 }
 
-.rb-select-trigger:hover,
-.rb-select-control.is-open .rb-select-trigger {
-    border-color: var(--rp-green);
-    background: var(--rp-card);
+.rb-select-trigger:hover {
+    border-color: var(--rp-strong-border);
 }
 
+.rb-select-control.is-open .rb-select-trigger,
+.rb-select-trigger:focus,
 .rb-select-trigger:focus-visible {
     outline: none;
-    border-color: var(--rp-green);
-    box-shadow: 0 0 0 3px rgba(21, 128, 61, .13);
+    border: 1px solid var(--rp-green);
+    background: var(--rp-card);
+    box-shadow: none;
 }
 
 .rb-select-trigger i {
     color: var(--rp-muted);
-    font-size: 12px;
+    font-size: 11px;
     transition: transform .2s ease;
 }
 
@@ -691,18 +686,18 @@
 
 .rb-select-menu {
     position: absolute;
-    top: calc(100% + 7px);
+    top: calc(100% + 6px);
     left: 0;
     right: 0;
     z-index: 1000;
     display: none;
-    max-height: 260px;
-    padding: 6px;
+    max-height: 250px;
+    padding: 5px;
     overflow-y: auto;
     border: 1px solid var(--rp-border);
-    border-radius: 12px;
+    border-radius: 10px;
     background: var(--rp-card);
-    box-shadow: 0 12px 30px rgba(0, 0, 0, .13);
+    box-shadow: none;
     animation: rbDropdownOpen .16s ease;
 }
 
@@ -713,7 +708,7 @@
 @keyframes rbDropdownOpen {
     from {
         opacity: 0;
-        transform: translateY(-5px);
+        transform: translateY(-4px);
     }
     to {
         opacity: 1;
@@ -726,18 +721,18 @@
     align-items: center;
     justify-content: space-between;
     width: 100%;
-    min-height: 38px;
-    padding: 9px 11px;
+    min-height: 36px;
+    padding: 8px 10px;
     border: 0;
     border-radius: 7px;
     background: transparent;
     color: var(--rp-text);
     font-family: inherit;
-    font-size: 13px;
+    font-size: 12px;
     font-weight: 550;
     text-align: left;
     cursor: pointer;
-    transition: background .15s, color .15s;
+    transition: background .15s ease, color .15s ease;
 }
 
 .rb-select-option:hover,
@@ -755,25 +750,17 @@
 
 .rb-select-option .fa-check {
     color: var(--rp-green);
-    font-size: 11px;
+    font-size: 10px;
 }
 
 .rb-select-menu::-webkit-scrollbar {
-    width: 6px;
+    width: 5px;
 }
 
 .rb-select-menu::-webkit-scrollbar-thumb {
     border-radius: 10px;
     background: var(--rp-border);
 }
-
-[data-theme="dark"] .rb-select-menu,
-.dark .rb-select-menu {
-    box-shadow: 0 12px 30px rgba(0, 0, 0, .35);
-}
-
-
-/* DISABLED INPUTS */
 
 .rb-field select:disabled,
 .rb-field input:disabled {
@@ -786,8 +773,8 @@
 .rb-custom-dates {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 15px;
-    margin-top: 17px;
+    gap: 14px;
+    margin-top: 16px;
 }
 
 .rb-custom-dates[hidden] {
@@ -802,20 +789,47 @@
     align-items: center;
     flex-wrap: wrap;
     gap: 14px;
-    margin-top: 22px;
-    padding-top: 17px;
+    margin-top: 19px;
+    padding-top: 15px;
     border-top: 1px solid var(--rp-border);
 }
 
 .rb-footer p {
     margin: 0;
     color: var(--rp-muted);
-    font-size: 12px;
+    font-size: 11px;
 }
 
 .rb-footer p i {
     color: var(--rp-green);
     margin-right: 5px;
+}
+
+/* BRANCH FILTER */
+
+.rp-branch-filter {
+    display: flex;
+    align-items: end;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 13px;
+    padding: 14px 16px;
+    margin-bottom: 17px;
+    border: 1px solid var(--rp-border);
+    border-radius: 11px;
+    background: var(--rp-card);
+}
+
+.rp-branch-filter .rb-field {
+    width: min(100%, 340px);
+}
+
+.rp-branch-filter .rp-btn {
+    min-width: 120px;
+}
+
+.rp-branch-filter .rb-select-trigger {
+    min-height: 41px;
 }
 
 /* DARK MODE */
@@ -827,41 +841,19 @@
     color-scheme: dark;
 }
 
-[data-theme="dark"] .rb-field select:focus,
-[data-theme="dark"] .rb-field input:focus,
-.dark .rb-field select:focus,
-.dark .rb-field input:focus {
-    background-color: var(--rp-card);
+[data-theme="dark"] .rb-select-menu,
+.dark .rb-select-menu {
+    background: var(--rp-card);
+    border-color: var(--rp-border);
 }
 
-/* RESPONSIVE */
-
-@media(max-width: 900px) {
-    .rb-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
+[data-theme="dark"] .rb-select-option:hover,
+[data-theme="dark"] .rb-select-option.is-selected,
+.dark .rb-select-option:hover,
+.dark .rb-select-option.is-selected {
+    background: var(--rp-soft);
+    color: var(--rp-green);
 }
-
-@media(max-width: 560px) {
-    .rb-panel {
-        padding: 16px;
-    }
-
-    .rb-grid,
-    .rb-custom-dates {
-        grid-template-columns: 1fr;
-    }
-
-    .rb-footer {
-        align-items: stretch;
-        flex-direction: column;
-    }
-
-    .rb-footer .rp-btn {
-        width: 100%;
-    }
-}
-
 
 /* RESPONSIVE */
 
@@ -873,9 +865,7 @@
     .rp-insights {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
-}
 
-@media(max-width: 900px) {
     .rb-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
@@ -892,8 +882,27 @@
 }
 
 @media(max-width: 560px) {
+    .reports-page {
+        width: 100%;
+        margin: 0 !important;
+        padding: 0 !important;
+    }
+
+    .rp-branch-filter {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .rp-branch-filter .rb-field {
+        width: 100%;
+    }
+
+    .rp-branch-filter .rp-btn {
+        width: 100%;
+    }
+
     .rb-panel {
-        padding: 16px;
+        padding: 15px;
     }
 
     .rb-grid,
@@ -909,6 +918,11 @@
     .rb-footer .rp-btn {
         width: 100%;
     }
+
+    .rp-summary-footer {
+        align-items: flex-start;
+        flex-direction: column;
+    }
 }
 
 @media(max-width: 480px) {
@@ -917,20 +931,72 @@
     }
 
     .rp-kpi {
-        padding: 13px;
+        padding: 12px;
     }
 
     .rp-kpi-value {
-        font-size: 18px;
+        font-size: 17px;
     }
 
     .rp-insights {
         grid-template-columns: 1fr;
     }
+
+    .rp-section-heading h3 {
+        font-size: 15px;
+    }
+
+    .rp-card-header {
+        padding: 12px;
+    }
+
+    .rp-card-body {
+        padding: 13px;
+    }
 }
 </style>
 
 <div class="reports-page">
+
+    {{-- MAIN DASHBOARD BRANCH FILTER --}}
+
+    <form method="GET"
+          action="{{ route('reports.index') }}"
+          class="rp-branch-filter">
+
+        <input type="hidden"
+               name="from"
+               value="{{ $from->toDateString() }}">
+
+        <input type="hidden"
+               name="to"
+               value="{{ $to->toDateString() }}">
+
+        <div class="rb-field">
+            <label for="dashboardBranch">Filter Reports by Branch</label>
+
+            <select name="branch_id"
+                    id="dashboardBranch"
+                    onchange="this.form.submit()">
+
+                <option value="">All Branches</option>
+
+                @foreach($branches as $branch)
+                    <option value="{{ $branch->id }}"
+                        @selected((string) $selectedBranchId === (string) $branch->id)>
+                        {{ $branch->name }}
+                    </option>
+                @endforeach
+
+            </select>
+        </div>
+
+        <button type="submit" class="rp-btn rp-btn-primary">
+            <i class="fa-solid fa-filter"></i>
+            Apply Filter
+        </button>
+
+    </form>
 
     {{-- REPORT BROWSER --}}
 
@@ -938,10 +1004,7 @@
 
         <div class="rb-heading">
             <div>
-                <h3>
-                    Report Browser
-                </h3>
-
+                <h3>Report Browser</h3>
             </div>
         </div>
 
@@ -954,6 +1017,23 @@
                    name="date_preset"
                    id="rbDatePreset"
                    value="today">
+
+            <div class="rb-field" style="max-width:340px;margin-bottom:16px;">
+                <label for="rbBranch">Report Branch</label>
+
+                <select name="branch_id" id="rbBranch">
+
+                    <option value="">All Branches</option>
+
+                    @foreach($branches as $branch)
+                        <option value="{{ $branch->id }}"
+                            @selected((string) $selectedBranchId === (string) $branch->id)>
+                            {{ $branch->name }}
+                        </option>
+                    @endforeach
+
+                </select>
+            </div>
 
             <div class="rb-grid">
 
@@ -1019,9 +1099,7 @@
 
             <div class="rb-footer">
 
-                <p>
-
-                </p>
+                <p></p>
 
                 <button type="submit" class="rp-btn rp-btn-primary">
                     <i class="fa-solid fa-chart-column"></i>
@@ -1033,7 +1111,6 @@
         </form>
 
     </div>
-
 
     {{-- SALES OVERVIEW --}}
 
@@ -1053,7 +1130,6 @@
         <div class="rp-kpi">
             <div class="rp-kpi-top">
                 <span class="rp-kpi-label">Paid Orders</span>
-
             </div>
             <div class="rp-kpi-value">{{ number_format($orders) }}</div>
         </div>
@@ -1175,72 +1251,6 @@
 
     </div>
 
-    {{-- BUSINESS INSIGHTS --}}
-
-    <div class="rp-section-heading">
-        <div>
-            <h3>Business Insights</h3>
-        </div>
-    </div>
-
-    <div class="rp-insights">
-
-        <div class="rp-insight">
-
-            <div class="rp-insight-label">Top Revenue Product</div>
-
-            <div class="rp-insight-value">
-                {{ $topProduct->name ?? 'No product sales' }}
-            </div>
-
-            <div class="rp-insight-note">
-                @if($topProduct)
-                    {{ number_format((float) $topProduct->qty) }} units sold
-                    · {{ $currency }} {{ $formatMoney($topProduct->revenue) }}
-                @else
-                    No product sales in this period.
-                @endif
-            </div>
-        </div>
-
-        <div class="rp-insight">
-
-            <div class="rp-insight-label">Highest Revenue Cashier</div>
-
-            <div class="rp-insight-value">
-                {{ $topCashier->name ?? 'No cashier sales' }}
-            </div>
-
-            <div class="rp-insight-note">
-                @if($topCashier)
-                    {{ number_format($topCashier->orders) }} orders
-                    · {{ $currency }} {{ $formatMoney($topCashier->revenue) }}
-                @else
-                    No cashier sales in this period.
-                @endif
-            </div>
-        </div>
-
-        <div class="rp-insight">
-
-            <div class="rp-insight-label">Leading Payment Method</div>
-
-            <div class="rp-insight-value">
-                {{ $topPayment ? ucfirst(str_replace('_', ' ', $topPayment->method)) : 'No payment data' }}
-            </div>
-
-            <div class="rp-insight-note">
-                @if($topPayment)
-                    {{ number_format($topPayment->payments) }} payments
-                    · {{ $currency }} {{ $formatMoney($topPayment->total) }}
-                @else
-                    No successful payments in this period.
-                @endif
-            </div>
-        </div>
-
-    </div>
-
     {{-- PRODUCT AND CASHIER TABLES --}}
 
     <div class="rp-section-heading">
@@ -1272,9 +1282,7 @@
                         @forelse($byProduct as $row)
                             <tr>
                                 <td>
-                                    <span class="rp-rank">
-                                        {{ $loop->iteration }}
-                                    </span>
+                                    <span class="rp-rank">{{ $loop->iteration }}</span>
                                 </td>
 
                                 <td class="rp-name">{{ $row->name }}</td>
@@ -1369,13 +1377,9 @@
             </div>
 
             <div class="rp-card-body">
-
                 @if($byPayment->isNotEmpty())
-
                     <div class="rp-method-list">
-
                         @foreach($byPayment as $row)
-
                             @php
                                 $percentage = $paymentTotal > 0
                                     ? min(100, max(0, ((float) $row->total / $paymentTotal) * 100))
@@ -1383,7 +1387,6 @@
                             @endphp
 
                             <div>
-
                                 <div class="rp-method-top">
                                     <span class="rp-method-name">
                                         {{ ucfirst(str_replace('_', ' ', $row->method)) }}
@@ -1402,22 +1405,15 @@
                                     {{ number_format($row->payments) }} payments
                                     · {{ number_format($percentage, 1) }}%
                                 </div>
-
                             </div>
-
                         @endforeach
-
                     </div>
-
                 @else
-
                     <div class="rp-empty">
                         <i class="fa-solid fa-credit-card"></i>
                         No successful payments in this period.
                     </div>
-
                 @endif
-
             </div>
 
             <div class="rp-summary-footer">
@@ -1497,7 +1493,6 @@
     </div>
 
     <div class="rp-card">
-
         <div class="rp-card-header">
             <h3>Low Stock Products</h3>
             <span>Current inventory levels</span>
@@ -1505,7 +1500,6 @@
 
         <div class="rp-table-wrap">
             <table class="rp-table" id="lowStockTable">
-
                 <thead>
                     <tr>
                         <th>Product</th>
@@ -1516,9 +1510,7 @@
                 </thead>
 
                 <tbody>
-
                     @forelse($lowStock as $product)
-
                         @php
                             $stock = (float) $product->stock;
                             $reorder = (float) $product->reorder_level;
@@ -1548,23 +1540,17 @@
                                 @endif
                             </td>
                         </tr>
-
                     @empty
-
                         <tr>
                             <td colspan="4" class="rp-empty">
                                 <i class="fa-solid fa-circle-check"></i>
                                 No low-stock products found.
                             </td>
                         </tr>
-
                     @endforelse
-
                 </tbody>
-
             </table>
         </div>
-
     </div>
 
     {{-- PROFITABILITY ANALYSIS --}}
@@ -1573,7 +1559,6 @@
         <div>
             <h3>Profitability Analysis</h3>
         </div>
-
     </div>
 
     <div class="rp-kpis">
@@ -1581,13 +1566,11 @@
         <div class="rp-kpi">
             <div class="rp-kpi-top">
                 <span class="rp-kpi-label">Estimated Gross Profit</span>
-
             </div>
 
             <div class="rp-kpi-value">
                 {{ $currency }} {{ $formatMoney($estimatedGrossProfit) }}
             </div>
-
         </div>
 
         <div class="rp-kpi">
@@ -1608,31 +1591,17 @@
             <div class="rp-kpi-value">
                 {{ $currency }} {{ $formatMoney($summary->discounts) }}
             </div>
-
-        </div>
-
-        <div class="rp-kpi">
-            <div class="rp-kpi-top">
-                <span class="rp-kpi-label">Tax Collected</span>
-            </div>
-
-            <div class="rp-kpi-value">
-                {{ $currency }} {{ $formatMoney($summary->tax) }}
-            </div>
         </div>
 
     </div>
 
     <div class="rp-card">
-
         <div class="rp-card-header">
             <h3>Product Profitability</h3>
         </div>
 
         <div class="rp-table-wrap">
-
             <table class="rp-table" id="profitabilityTable">
-
                 <thead>
                     <tr>
                         <th>Product</th>
@@ -1644,9 +1613,7 @@
                 </thead>
 
                 <tbody>
-
                     @forelse($productProfitability as $row)
-
                         <tr>
                             <td class="rp-name">{{ $row->name }}</td>
 
@@ -1664,21 +1631,15 @@
                                 {{ $currency }} {{ $formatMoney($row->estimated_profit) }}
                             </td>
                         </tr>
-
                     @empty
-
                         <tr>
                             <td colspan="5" class="rp-empty">
                                 No product profitability data available.
                             </td>
                         </tr>
-
                     @endforelse
-
                 </tbody>
-
             </table>
-
         </div>
 
         <div class="rp-summary-footer">
@@ -1687,7 +1648,6 @@
                 {{ $currency }} {{ $formatMoney($estimatedGrossProfit) }}
             </strong>
         </div>
-
     </div>
 
     {{-- CUSTOMER ANALYTICS --}}
@@ -1718,7 +1678,6 @@
             <div class="rp-kpi-value">
                 {{ number_format($newCustomers) }}
             </div>
-
         </div>
 
         <div class="rp-kpi">
@@ -1744,16 +1703,13 @@
     </div>
 
     <div class="rp-card">
-
         <div class="rp-card-header">
             <h3>Top Customers</h3>
             <span>Ranked by spending</span>
         </div>
 
         <div class="rp-table-wrap">
-
             <table class="rp-table" id="customersTable">
-
                 <thead>
                     <tr>
                         <th>#</th>
@@ -1765,19 +1721,13 @@
                 </thead>
 
                 <tbody>
-
                     @forelse($topCustomers as $customer)
-
                         <tr>
                             <td>
-                                <span class="rp-rank">
-                                    {{ $loop->iteration }}
-                                </span>
+                                <span class="rp-rank">{{ $loop->iteration }}</span>
                             </td>
 
-                            <td class="rp-name">
-                                {{ $customer->name }}
-                            </td>
+                            <td class="rp-name">{{ $customer->name }}</td>
 
                             <td>{{ $customer->phone ?: '—' }}</td>
 
@@ -1787,21 +1737,15 @@
                                 {{ $currency }} {{ $formatMoney($customer->spending) }}
                             </td>
                         </tr>
-
                     @empty
-
                         <tr>
                             <td colspan="5" class="rp-empty">
                                 No customer purchases found in this period.
                             </td>
                         </tr>
-
                     @endforelse
-
                 </tbody>
-
             </table>
-
         </div>
 
         <div class="rp-summary-footer">
@@ -1810,269 +1754,16 @@
                 {{ $currency }} {{ $formatMoney($customerAverageSpend) }}
             </strong>
         </div>
-
     </div>
-
-    {{-- PURCHASE AND SUPPLIER ANALYTICS --}}
-
-    <div class="rp-section-heading">
-        <div>
-            <h3>Purchases & Suppliers</h3>
-        </div>
-    </div>
-
-    <div class="rp-kpis">
-
-        <div class="rp-kpi">
-            <div class="rp-kpi-top">
-                <span class="rp-kpi-label">Total Purchases</span>
-            </div>
-
-            <div class="rp-kpi-value">
-                {{ number_format($purchaseSummary->purchases ?? 0) }}
-            </div>
-        </div>
-
-        <div class="rp-kpi">
-            <div class="rp-kpi-top">
-                <span class="rp-kpi-label">Purchase Expenditure</span>
-            </div>
-
-            <div class="rp-kpi-value">
-                {{ $currency }} {{ $formatMoney($purchaseSummary->total ?? 0) }}
-            </div>
-        </div>
-
-    </div>
-
-    <div class="rp-card">
-
-        <div class="rp-card-header">
-            <h3>Purchases by Supplier</h3>
-            <span>{{ $purchasesBySupplier->count() }} suppliers</span>
-        </div>
-
-        <div class="rp-table-wrap">
-
-            <table class="rp-table" id="suppliersTable">
-
-                <thead>
-                    <tr>
-                        <th>Supplier</th>
-                        <th>Purchases</th>
-                        <th>Total Expenditure</th>
-                    </tr>
-                </thead>
-
-                <tbody>
-
-                    @forelse($purchasesBySupplier as $supplier)
-
-                        <tr>
-                            <td class="rp-name">{{ $supplier->supplier }}</td>
-
-                            <td>{{ number_format($supplier->purchases) }}</td>
-
-                            <td class="rp-money">
-                                {{ $currency }} {{ $formatMoney($supplier->total) }}
-                            </td>
-                        </tr>
-
-                    @empty
-
-                        <tr>
-                            <td colspan="3" class="rp-empty">
-                                No purchases found in this period.
-                            </td>
-                        </tr>
-
-                    @endforelse
-
-                </tbody>
-
-            </table>
-
-        </div>
-
-    </div>
-
-    {{-- INVENTORY VALUATION --}}
-
-    <div class="rp-section-heading">
-        <div>
-            <h3>Inventory Valuation & Stock Movement</h3>
-        </div>
-    </div>
-
-    <div class="rp-kpis">
-
-        <div class="rp-kpi">
-            <div class="rp-kpi-top">
-                <span class="rp-kpi-label">Total Products</span>
-            </div>
-
-            <div class="rp-kpi-value">
-                {{ number_format($inventorySummary->products ?? 0) }}
-            </div>
-
-
-        </div>
-
-        <div class="rp-kpi">
-            <div class="rp-kpi-top">
-                <span class="rp-kpi-label">Units in Stock</span>
-            </div>
-
-            <div class="rp-kpi-value">
-                {{ number_format($inventorySummary->units_in_stock ?? 0) }}
-            </div>
-
-
-        </div>
-
-        <div class="rp-kpi">
-            <div class="rp-kpi-top">
-                <span class="rp-kpi-label">Inventory Cost Value</span>
-            </div>
-
-            <div class="rp-kpi-value">
-                {{ $currency }} {{ $formatMoney($inventorySummary->stock_value ?? 0) }}
-            </div>
-
-
-        </div>
-
-        <div class="rp-kpi">
-            <div class="rp-kpi-top">
-                <span class="rp-kpi-label">Out of Stock</span>
-            </div>
-
-            <div class="rp-kpi-value">
-                {{ number_format($inventorySummary->out_of_stock ?? 0) }}
-            </div>
-
-
-        </div>
-
-    </div>
-
-    <div class="rp-grid-two">
-
-        <div class="rp-card">
-
-            <div class="rp-card-header">
-                <h3>Out-of-Stock Products</h3>
-                <span>{{ $outOfStockProducts->count() }} shown</span>
-            </div>
-
-            <div class="rp-table-wrap">
-
-                <table class="rp-table" id="outOfStockTable">
-
-                    <thead>
-                        <tr>
-                            <th>Product</th>
-                            <th>Stock</th>
-                            <th>Price</th>
-                        </tr>
-                    </thead>
-
-                    <tbody>
-
-                        @forelse($outOfStockProducts as $product)
-
-                            <tr>
-                                <td class="rp-name">{{ $product->name }}</td>
-
-                                <td>{{ number_format($product->stock, 2) }}</td>
-
-                                <td>
-                                    {{ $currency }} {{ $formatMoney($product->price) }}
-                                </td>
-                            </tr>
-
-                        @empty
-
-                            <tr>
-                                <td colspan="3" class="rp-empty">
-                                    No out-of-stock products found.
-                                </td>
-                            </tr>
-
-                        @endforelse
-
-                    </tbody>
-
-                </table>
-
-            </div>
-
-        </div>
-
-        <div class="rp-card">
-
-            <div class="rp-card-header">
-                <h3>Products Without Sales</h3>
-                <span>Selected reporting period</span>
-            </div>
-
-            <div class="rp-table-wrap">
-
-                <table class="rp-table" id="noSalesTable">
-
-                    <thead>
-                        <tr>
-                            <th>Product</th>
-                            <th>Stock</th>
-                            <th>Price</th>
-                        </tr>
-                    </thead>
-
-                    <tbody>
-
-                        @forelse($noSalesProducts as $product)
-
-                            <tr>
-                                <td class="rp-name">{{ $product->name }}</td>
-
-                                <td>{{ number_format($product->stock, 2) }}</td>
-
-                                <td>
-                                    {{ $currency }} {{ $formatMoney($product->price) }}
-                                </td>
-                            </tr>
-
-                        @empty
-
-                            <tr>
-                                <td colspan="3" class="rp-empty">
-                                    All products have recorded sales, or no products exist.
-                                </td>
-                            </tr>
-
-                        @endforelse
-
-                    </tbody>
-
-                </table>
-
-            </div>
-
-        </div>
-
-    </div>
-
     {{-- STOCK ADJUSTMENT SUMMARY --}}
 
     <div class="rp-card">
-
         <div class="rp-card-header">
             <h3>Stock Adjustment Summary</h3>
             <span>Selected reporting period</span>
         </div>
 
-        <div class="rp-kpis" style="padding:16px">
-
+        <div class="rp-kpis" style="padding:15px">
             <div class="rp-kpi">
                 <div class="rp-kpi-label">Adjustments</div>
                 <div class="rp-kpi-value">
@@ -2100,9 +1791,7 @@
                     {{ number_format($stockAdjustmentSummary->net_change ?? 0) }}
                 </div>
             </div>
-
         </div>
-
     </div>
 
     {{-- TRANSACTION STATUS ANALYSIS --}}
@@ -2116,16 +1805,13 @@
     <div class="rp-grid-two">
 
         <div class="rp-card">
-
             <div class="rp-card-header">
                 <h3>Orders by Status</h3>
                 <span>{{ $ordersByStatus->sum('orders') }} orders</span>
             </div>
 
             <div class="rp-table-wrap">
-
                 <table class="rp-table" id="orderStatusTable">
-
                     <thead>
                         <tr>
                             <th>Status</th>
@@ -2135,9 +1821,7 @@
                     </thead>
 
                     <tbody>
-
                         @forelse($ordersByStatus as $row)
-
                             <tr>
                                 <td class="rp-name">
                                     {{ ucfirst(str_replace('_', ' ', $row->status)) }}
@@ -2149,36 +1833,26 @@
                                     {{ $currency }} {{ $formatMoney($row->total) }}
                                 </td>
                             </tr>
-
                         @empty
-
                             <tr>
                                 <td colspan="3" class="rp-empty">
                                     No orders found.
                                 </td>
                             </tr>
-
                         @endforelse
-
                     </tbody>
-
                 </table>
-
             </div>
-
         </div>
 
         <div class="rp-card">
-
             <div class="rp-card-header">
                 <h3>Payments by Status</h3>
                 <span>{{ $paymentStatuses->sum('payments') }} records</span>
             </div>
 
             <div class="rp-table-wrap">
-
                 <table class="rp-table" id="paymentStatusTable">
-
                     <thead>
                         <tr>
                             <th>Status</th>
@@ -2188,9 +1862,7 @@
                     </thead>
 
                     <tbody>
-
                         @forelse($paymentStatuses as $row)
-
                             <tr>
                                 <td class="rp-name">
                                     {{ ucfirst(str_replace('_', ' ', $row->status)) }}
@@ -2202,23 +1874,16 @@
                                     {{ $currency }} {{ $formatMoney($row->total) }}
                                 </td>
                             </tr>
-
                         @empty
-
                             <tr>
                                 <td colspan="3" class="rp-empty">
                                     No payment records found.
                                 </td>
                             </tr>
-
                         @endforelse
-
                     </tbody>
-
                 </table>
-
             </div>
-
         </div>
 
     </div>
@@ -2232,7 +1897,6 @@
     </div>
 
     <div class="rp-card">
-
         <div class="rp-card-header">
             <h3>Sales Performance Comparison</h3>
 
@@ -2243,9 +1907,7 @@
         </div>
 
         <div class="rp-table-wrap">
-
             <table class="rp-table" id="comparisonTable">
-
                 <thead>
                     <tr>
                         <th>Metric</th>
@@ -2256,7 +1918,6 @@
                 </thead>
 
                 <tbody>
-
                     <tr>
                         <td class="rp-name">Revenue</td>
 
@@ -2288,20 +1949,14 @@
                             {{ $ordersChange === null ? 'N/A' : number_format($ordersChange, 1) . '%' }}
                         </td>
                     </tr>
-
                 </tbody>
-
             </table>
-
         </div>
-
     </div>
 
     {{-- FOOTER --}}
 
-    <div class="rp-summary-footer"
-         style="padding:14px 2px;border:0">
-
+    <div class="rp-summary-footer" style="padding:13px 2px;border:0">
         <span>
             Report period:
             {{ $from->toDateString() }} to {{ $to->toDateString() }}
@@ -2310,7 +1965,6 @@
         <span>
             Generated {{ now()->format('d M Y, H:i') }}
         </span>
-
     </div>
 
 </div>
@@ -2369,9 +2023,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     };
 
-    // ------------------------------------------------
     // CUSTOM DROPDOWN SYSTEM
-    // ------------------------------------------------
 
     const customDropdowns = new Map();
 
@@ -2401,12 +2053,14 @@ document.addEventListener('DOMContentLoaded', function () {
             item.setAttribute('aria-selected', selected ? 'true' : 'false');
 
             if (selected) {
+
                 item.classList.add('is-selected');
 
                 const check = document.createElement('i');
                 check.className = 'fa-solid fa-check';
 
                 item.appendChild(check);
+
             }
 
             item.addEventListener('click', function () {
@@ -2452,6 +2106,8 @@ document.addEventListener('DOMContentLoaded', function () {
 
     function buildCustomSelect(select) {
 
+        if (customDropdowns.has(select)) return;
+
         const wrapper = document.createElement('div');
 
         wrapper.className = 'rb-select-control';
@@ -2466,7 +2122,6 @@ document.addEventListener('DOMContentLoaded', function () {
         const label = document.createElement('span');
 
         const arrow = document.createElement('i');
-
         arrow.className = 'fa-solid fa-chevron-down';
 
         trigger.appendChild(label);
@@ -2476,7 +2131,6 @@ document.addEventListener('DOMContentLoaded', function () {
 
         menu.className = 'rb-select-menu';
         menu.setAttribute('role', 'listbox');
-        menu.hidden = true;
 
         wrapper.appendChild(trigger);
         wrapper.appendChild(menu);
@@ -2505,6 +2159,7 @@ document.addEventListener('DOMContentLoaded', function () {
             if (!isOpen) {
 
                 wrapper.classList.add('is-open');
+
                 trigger.setAttribute('aria-expanded', 'true');
 
             }
@@ -2524,6 +2179,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 closeAllDropdowns();
 
                 wrapper.classList.add('is-open');
+
                 trigger.setAttribute('aria-expanded', 'true');
 
                 const firstOption = menu.querySelector('.rb-select-option');
@@ -2577,15 +2233,14 @@ document.addEventListener('DOMContentLoaded', function () {
 
     }
 
-    // Build custom controls for all four dropdowns.
+    // Build custom dropdowns for all report-page selects,
+    // including both branch selectors.
 
-    form.querySelectorAll('select').forEach(function (select) {
+    document.querySelectorAll('.reports-page select').forEach(function (select) {
         buildCustomSelect(select);
     });
 
-    // ------------------------------------------------
     // CATEGORY OPTIONS
-    // ------------------------------------------------
 
     function updateMinorOptions() {
 
@@ -2610,9 +2265,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     }
 
-    // ------------------------------------------------
     // REPORT URL
-    // ------------------------------------------------
 
     const baseAction = form.action;
 
@@ -2630,9 +2283,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     }
 
-    // ------------------------------------------------
     // DATE FIELDS
-    // ------------------------------------------------
 
     function updateDateFields() {
 
@@ -2650,9 +2301,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     }
 
-    // ------------------------------------------------
     // EVENTS
-    // ------------------------------------------------
 
     major.addEventListener('change', updateMinorOptions);
 
@@ -2706,7 +2355,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     });
 
-    // Initial setup
+    // INITIAL SETUP
 
     updateMinorOptions();
 
@@ -2715,17 +2364,12 @@ document.addEventListener('DOMContentLoaded', function () {
 });
 </script>
 
-
 {{-- CHART.JS --}}
 
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
 
 <script>
 document.addEventListener('DOMContentLoaded', function () {
-
-    // ---------------------------------------
-    // CHART DATA FROM LARAVEL
-    // ---------------------------------------
 
     const salesLabels = @json($salesTrend['labels']);
     const salesRevenue = @json($salesTrend['revenue']);
@@ -2748,9 +2392,7 @@ document.addEventListener('DOMContentLoaded', function () {
         document.querySelector('.dark .reports-page') !== null;
 
     const textColor = darkMode ? '#cbd5ce' : '#64736a';
-    const gridColor = darkMode ? '#2a3a30' : '#e8eee9';
-
-    // Shared chart defaults
+    const gridColor = darkMode ? '#2b3b30' : '#e8eee9';
 
     Chart.defaults.font.family = 'Inter, system-ui, sans-serif';
     Chart.defaults.color = textColor;
@@ -2767,9 +2409,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     };
 
-    // ---------------------------------------
-    // 1. DAILY SALES TREND
-    // ---------------------------------------
+    // DAILY SALES TREND
 
     const salesCanvas = document.getElementById('salesTrendChart');
 
@@ -2909,9 +2549,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     }
 
-    // ---------------------------------------
-    // 2. PAYMENT DISTRIBUTION
-    // ---------------------------------------
+    // PAYMENT DISTRIBUTION
 
     const paymentCanvas = document.getElementById('paymentChart');
 
@@ -2988,9 +2626,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     }
 
-    // ---------------------------------------
-    // 3. TOP SELLING PRODUCTS
-    // ---------------------------------------
+    // TOP SELLING PRODUCTS
 
     const productCanvas = document.getElementById('productChart');
 
@@ -3069,9 +2705,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     }
 
-    // ---------------------------------------
-    // 4. CASHIER PERFORMANCE
-    // ---------------------------------------
+    // CASHIER PERFORMANCE
 
     const cashierCanvas = document.getElementById('cashierChart');
 
@@ -3157,3 +2791,4 @@ document.addEventListener('DOMContentLoaded', function () {
 </script>
 
 @endsection
+```

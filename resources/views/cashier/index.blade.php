@@ -34,7 +34,7 @@ CSS;
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#111827">
+<meta name="theme-color" content="#15803d">
 <title>Point of Sale | {{ $shop }}</title>
 <style>
 :root{
@@ -137,8 +137,45 @@ button:disabled{cursor:not-allowed}
 .tile:hover{border-color:var(--brand-l);box-shadow:var(--sh2)}
 .tile:active{transform:scale(.985)}
 .tile:disabled{opacity:.5;transform:none}
-.t-image{height:122px;width:100%;position:relative;overflow:hidden;flex:none;display:flex;align-items:center;justify-content:center;background:#f6f7f9;border-radius:10px;padding:10px}
-.t-image img{width:100%;height:100%;object-fit:contain;object-position:center;display:block;mix-blend-mode:multiply}
+
+.t-image {
+    height: 122px;
+    width: 100%;
+    position: relative;
+    overflow: hidden;
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #f6f7f9;
+    border-radius: 10px;
+    padding: 10px;
+}
+
+.t-image img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    object-position: center;
+    display: block;
+    mix-blend-mode: multiply;
+}
+
+.t-placeholder {
+    width: 100%;
+    height: 100%;
+    display: grid;
+    place-items: center;
+    color: var(--faint);
+    background: #f6f7f9;
+    border-radius: 8px;
+}
+
+.t-placeholder svg {
+    width: 38px;
+    height: 38px;
+}
+
 .t-placeholder{width:38px;height:38px;display:grid;place-items:center;border-radius:10px;background:var(--card);border:1px solid var(--line);color:var(--faint)}
 .t-placeholder svg{width:18px;height:18px}
 .t-sku{position:absolute;top:7px;left:7px;max-width:68%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:1px 6px;border-radius:6px;background:rgba(255,255,255,.85);color:var(--mut);font:600 .6rem var(--mono)}
@@ -256,6 +293,22 @@ button:disabled{cursor:not-allowed}
 .chg.short strong{color:var(--red)}
 .hint{font-size:.78rem;color:var(--mut);margin-top:.45rem}
 .credit-note{padding:.7rem .85rem;border:1px solid var(--line);border-radius:var(--r-s);background:var(--soft);font-size:.8rem;color:var(--mut)}
+
+/* Credit customer dropdown — styled to match the POS custom dropdowns */
+.credit-customer-dropdown{position:relative;width:100%}
+.credit-customer-source{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;clip-path:inset(50%)!important;white-space:nowrap!important;border:0!important;opacity:0!important;pointer-events:none!important}
+.credit-customer-trigger{width:100%;min-height:46px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;border:1px solid #d1d5db;border-radius:9px;background:var(--card);color:var(--text);text-align:left;font-size:14px;cursor:pointer;transition:border-color .15s,box-shadow .15s}
+.credit-customer-trigger:hover,.credit-customer-dropdown.is-open .credit-customer-trigger{border-color:#16a34a}
+.credit-customer-dropdown.is-open .credit-customer-trigger{box-shadow:0 0 0 3px rgba(22,163,74,.10)}
+.credit-customer-arrow{width:18px;height:18px;flex:none;color:var(--mut);transition:transform .15s}
+.credit-customer-dropdown.is-open .credit-customer-arrow{transform:rotate(180deg)}
+.credit-customer-menu{position:absolute;top:calc(100% + 6px);left:0;right:0;z-index:80;max-height:235px;overflow-y:auto;padding:5px;background:var(--card);border:1px solid var(--line);border-radius:9px;box-shadow:0 12px 28px rgba(15,23,42,.14)}
+.credit-customer-option{width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 11px;border:0;border-radius:7px;background:transparent;color:var(--text);text-align:left;font-size:13px;cursor:pointer}
+.credit-customer-option:hover,.credit-customer-option.highlighted{background:#f0fdf4;color:#166534}
+.credit-customer-option.selected{background:#dcfce7;color:#166534;font-weight:650}
+.credit-customer-option:disabled{opacity:.55;cursor:not-allowed}
+.credit-customer-option svg{width:16px;height:16px;flex:none}
+.credit-customer-empty{padding:12px;color:var(--mut);text-align:center;font-size:13px}
 .check{display:flex;gap:.5rem;align-items:center;font-size:.88rem;color:var(--mut)}
 .check input{width:18px;height:18px;accent-color:var(--ink)}
 .pf{display:grid;grid-template-columns:1fr 2fr;gap:.55rem}
@@ -370,6 +423,139 @@ button:disabled{cursor:not-allowed}
 @media (hover:none){.tile:hover{border-color:var(--line);box-shadow:var(--sh)}.btn:hover{background:var(--card)}.btn.primary:hover{background:var(--ink)}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
 
+/* Green POS theme overrides: compact surfaces, no shadows or hover lift */
+:root{
+  --bg:#f5f8f6;
+  --card:#ffffff;
+  --text:#1f2937;
+  --ink:#1f2937;
+  --mut:#6b7280;
+  --faint:#9ca3af;
+  --line:#e4ebe6;
+  --soft:#f8fcf9;
+  --fill:#f0fdf4;
+  --brand:#15803d;
+  --brand-d:#14532d;
+  --brand-s:#dcfce7;
+  --brand-l:#bbf7d0;
+  --ok:#15803d;
+  --ok-s:#dcfce7;
+  --amb:#a16207;
+  --amb-s:#fef3c7;
+  --red:#b91c1c;
+  --red-s:#fee2e2;
+  --r:8px;
+  --r-s:6px;
+  --sh:none;
+  --sh2:none;
+}
+*,
+*::before,
+*::after{
+  box-shadow:none !important;
+}
+.input:focus,
+.credit-customer-dropdown.is-open .credit-customer-trigger{
+  box-shadow:none !important;
+  border-color:var(--brand);
+}
+.btn,
+.signout,
+.salesbtn,
+.newo,
+.chip,
+.search .input,
+.right,
+.tile,
+.dlg,
+.overlay .dlg,
+.credit-customer-menu,
+.mbar{
+  box-shadow:none !important;
+}
+.btn,
+.signout,
+.credit-customer-trigger,
+.input{
+  border-radius:6px;
+}
+.right,
+.tile,
+.dlg,
+.newo,
+.chip,
+.salesbtn,
+.mbar,
+.rc-stage{
+  border-radius:8px;
+}
+.btn.primary,
+.mbar button,
+.logo,
+.cat.on,
+.t-qty{
+  background:var(--brand) !important;
+  border-color:var(--brand) !important;
+  color:#fff !important;
+}
+.btn.primary:hover,
+.mbar button:hover{
+  background:var(--brand-d) !important;
+  border-color:var(--brand-d) !important;
+}
+.btn:hover,
+.tile:hover,
+.chip:hover,
+.salesbtn:hover,
+.signout:hover,
+.credit-customer-trigger:hover{
+  box-shadow:none !important;
+}
+.tile:hover{
+  border-color:var(--brand-l);
+}
+.tile:active,
+.tile:hover:active{
+  transform:none !important;
+}
+.chip.on{
+  border-color:var(--brand);
+  outline:1px solid var(--brand);
+}
+.chip.held.on{
+  border-color:var(--amb);
+  outline:1px solid var(--amb);
+}
+.view button.on,
+.seg a.on{
+  color:var(--brand);
+  border-color:var(--brand-l);
+}
+.cat:hover{
+  color:var(--brand-d);
+  background:#f0fdf4;
+}
+.btn.amber{
+  color:#854d0e;
+  background:#fef3c7;
+  border-color:#fde68a;
+}
+.btn.danger{
+  color:#b91c1c;
+}
+.t-stock.good,
+.pill.paid,
+.chip.held{
+  background:var(--ok-s);
+  color:var(--brand-d);
+}
+#ticket .rc{
+  box-shadow:none !important;
+}
+.toast{
+  box-shadow:none !important;
+}
+
 /* Print: only the receipt prints */
 @page{margin:0;size:{{ $paper }}mm auto}
 @media print{
@@ -470,17 +656,58 @@ button:disabled{cursor:not-allowed}
             <input type="hidden" name="product_id" value="{{ $p->id }}">
 
             <button class="tile" type="submit" aria-label="Add {{ $p->name }}" {{ $editLocked ? 'disabled' : '' }}>
-              <span class="t-image">
-                @if($p->image_path)
-                  <img src="{{ asset($p->image_path) }}" alt="{{ $p->name }}" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='grid';">
-                @endif
-                <span class="t-placeholder" style="{{ $p->image_path ? 'display:none' : '' }}">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
-                </span>
-                <span class="t-sku">{{ $p->sku ?: 'NO SKU' }}</span>
-                <span class="t-stock {{ $stockClass }}">{{ $stockLabel }}</span>
-                @if($qIn)<span class="t-qty">×{{ $qIn }}</span>@endif
-              </span>
+              
+
+<span class="t-image">
+    @php
+    $productImageUrl = !empty($p->image_path)
+        ? route('tenant.product-image', [
+            'filename' => basename($p->image_path),
+        ])
+        : null;
+@endphp
+
+    @if($productImageUrl)
+    <img
+    src="{{ $productImageUrl }}?v=1"
+    alt="{{ $p->name }}"
+    loading="eager"
+    decoding="async"
+    onerror="this.onerror=null;this.hidden=true;this.parentElement.querySelector('.t-placeholder')?.style.setProperty('display','grid');"
+>
+@endif
+
+    <span
+        class="t-placeholder"
+        style="{{ $productImageUrl ? 'display:none' : 'display:grid' }}"
+        aria-hidden="true"
+    >
+        <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.7"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+        >
+            <rect x="3" y="3" width="18" height="18" rx="3"/>
+            <circle cx="8.5" cy="8.5" r="1.5"/>
+            <path d="m21 15-5-5L5 21"/>
+        </svg>
+    </span>
+
+    <span class="t-sku">{{ $p->sku ?: 'NO SKU' }}</span>
+
+    <span class="t-stock {{ $stockClass }}">
+        {{ $stockLabel }}
+    </span>
+
+    @if($qIn)
+        <span class="t-qty">×{{ $qIn }}</span>
+    @endif
+</span>
+
+
               <span class="t-content">
                 <span class="t-cat">{{ $p->category }}</span>
                 <span class="t-name">{{ $p->name }}</span>
@@ -839,14 +1066,27 @@ button:disabled{cursor:not-allowed}
 
       <div data-pane="credit" hidden>
         <label class="lbl" for="creditCustomer">Select customer</label>
-        <select class="input" id="creditCustomer" name="customer_id">
-          <option value="">Choose a customer</option>
-          @foreach($checkoutCreditCustomers as $customer)
-            <option value="{{ $customer->id }}">
-              {{ $customer->name }}{{ $customer->phone ? ' · ' . $customer->phone : '' }}
-            </option>
-          @endforeach
-        </select>
+        <div class="credit-customer-dropdown" id="creditCustomerDropdown">
+          <select class="credit-customer-source" id="creditCustomer" name="customer_id" aria-hidden="true" tabindex="-1">
+            <option value="">Choose a customer</option>
+            @foreach($checkoutCreditCustomers as $customer)
+              <option value="{{ $customer->id }}">
+                {{ $customer->name }}{{ $customer->phone ? ' · ' . $customer->phone : '' }}
+              </option>
+            @endforeach
+          </select>
+
+          <button class="credit-customer-trigger" id="creditCustomerTrigger" type="button"
+                  aria-haspopup="listbox" aria-expanded="false" aria-controls="creditCustomerMenu">
+            <span id="creditCustomerValue">Choose a customer</span>
+            <svg class="credit-customer-arrow" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <path d="m5 7.5 5 5 5-5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </button>
+
+          <div class="credit-customer-menu" id="creditCustomerMenu" role="listbox"
+               aria-label="Credit customers" tabindex="-1" hidden></div>
+        </div>
 
         <label class="lbl" for="creditDueDate" style="margin-top:.7rem">Repayment due date (optional)</label>
         <input class="input" id="creditDueDate" name="due_date" type="date" min="{{ now()->format('Y-m-d') }}">
@@ -953,6 +1193,142 @@ button:disabled{cursor:not-allowed}
     const phone = $('#phone_number');
     const creditCustomer = $('#creditCustomer');
     const creditDueDate = $('#creditDueDate');
+    const customerDropdown = $('#creditCustomerDropdown');
+    const customerTrigger = $('#creditCustomerTrigger');
+    const customerValue = $('#creditCustomerValue');
+    const customerMenu = $('#creditCustomerMenu');
+    let customerHighlight = -1;
+
+    function closeCustomerDropdown() {
+      if (!customerDropdown || !customerTrigger || !customerMenu) return;
+      customerDropdown.classList.remove('is-open');
+      customerTrigger.setAttribute('aria-expanded', 'false');
+      customerMenu.hidden = true;
+      customerHighlight = -1;
+    }
+
+    function updateCustomerDropdown() {
+      if (!creditCustomer || !customerValue || !customerMenu) return;
+      const selected = creditCustomer.options[creditCustomer.selectedIndex];
+      customerValue.textContent = selected ? selected.textContent.trim() : 'Choose a customer';
+      customerMenu.querySelectorAll('.credit-customer-option').forEach(option => {
+        const isSelected = option.dataset.value === creditCustomer.value;
+        option.classList.toggle('selected', isSelected);
+        option.setAttribute('aria-selected', isSelected ? 'true' : 'false');
+        const mark = option.querySelector('.credit-customer-check');
+        if (mark) mark.hidden = !isSelected;
+      });
+    }
+
+    function renderCustomerOptions() {
+      if (!creditCustomer || !customerMenu) return;
+      customerMenu.replaceChildren();
+      const options = Array.from(creditCustomer.options).filter(option => option.value !== '');
+      if (!options.length) {
+        const empty = document.createElement('div');
+        empty.className = 'credit-customer-empty';
+        empty.textContent = 'No credit customers available';
+        customerMenu.appendChild(empty);
+        return;
+      }
+      options.forEach(option => {
+        const item = document.createElement('button');
+        item.type = 'button';
+        item.className = 'credit-customer-option';
+        item.dataset.value = option.value;
+        item.setAttribute('role', 'option');
+        item.setAttribute('aria-selected', 'false');
+        const label = document.createElement('span');
+        label.textContent = option.textContent.trim();
+        const check = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        check.setAttribute('viewBox', '0 0 20 20');
+        check.setAttribute('fill', 'none');
+        check.setAttribute('aria-hidden', 'true');
+        check.classList.add('credit-customer-check');
+        const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        path.setAttribute('d', 'm4 10 4 4 8-8');
+        path.setAttribute('stroke', 'currentColor');
+        path.setAttribute('stroke-width', '2');
+        path.setAttribute('stroke-linecap', 'round');
+        path.setAttribute('stroke-linejoin', 'round');
+        check.appendChild(path);
+        check.hidden = true;
+        item.append(label, check);
+        item.addEventListener('click', () => {
+          creditCustomer.value = option.value;
+          creditCustomer.dispatchEvent(new Event('change', { bubbles: true }));
+          updateCustomerDropdown();
+          closeCustomerDropdown();
+          clearErr();
+          customerTrigger.focus();
+        });
+        customerMenu.appendChild(item);
+      });
+      updateCustomerDropdown();
+    }
+
+    function openCustomerDropdown() {
+      if (!customerDropdown || !customerTrigger || !customerMenu || customerTrigger.disabled) return;
+      renderCustomerOptions();
+      customerDropdown.classList.add('is-open');
+      customerTrigger.setAttribute('aria-expanded', 'true');
+      customerMenu.hidden = false;
+      const selectedIndex = Array.from(customerMenu.querySelectorAll('.credit-customer-option')).findIndex(option => option.dataset.value === creditCustomer.value);
+      customerHighlight = selectedIndex >= 0 ? selectedIndex : 0;
+      highlightCustomerOption();
+    }
+
+    function highlightCustomerOption() {
+      if (!customerMenu) return;
+      const options = Array.from(customerMenu.querySelectorAll('.credit-customer-option'));
+      options.forEach((option, index) => {
+        option.classList.toggle('highlighted', index === customerHighlight);
+      });
+      if (options[customerHighlight]) options[customerHighlight].scrollIntoView({ block: 'nearest' });
+    }
+
+    if (customerTrigger && customerMenu && creditCustomer) {
+      renderCustomerOptions();
+      customerTrigger.addEventListener('click', () => {
+        if (customerMenu.hidden) openCustomerDropdown();
+        else closeCustomerDropdown();
+      });
+      customerTrigger.addEventListener('keydown', event => {
+        const options = Array.from(customerMenu.querySelectorAll('.credit-customer-option'));
+        if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+          event.preventDefault();
+          if (customerMenu.hidden) openCustomerDropdown();
+          else if (options.length) {
+            customerHighlight = (customerHighlight + (event.key === 'ArrowDown' ? 1 : -1) + options.length) % options.length;
+            highlightCustomerOption();
+          }
+        } else if ((event.key === 'Enter' || event.key === ' ') && !customerMenu.hidden) {
+          event.preventDefault();
+          if (options[customerHighlight]) options[customerHighlight].click();
+        } else if (event.key === 'Escape') {
+          closeCustomerDropdown();
+        }
+      });
+      customerMenu.addEventListener('keydown', event => {
+        const options = Array.from(customerMenu.querySelectorAll('.credit-customer-option'));
+        if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+          event.preventDefault();
+          customerHighlight = (customerHighlight + (event.key === 'ArrowDown' ? 1 : -1) + options.length) % options.length;
+          highlightCustomerOption();
+        } else if (event.key === 'Enter' && options[customerHighlight]) {
+          event.preventDefault();
+          options[customerHighlight].click();
+        } else if (event.key === 'Escape') {
+          event.preventDefault();
+          closeCustomerDropdown();
+          customerTrigger.focus();
+        }
+      });
+      document.addEventListener('click', event => {
+        if (!customerDropdown.contains(event.target)) closeCustomerDropdown();
+      });
+      creditCustomer.addEventListener('change', updateCustomerDropdown);
+    }
 
     const errBox = $('#payErr');
     const submit = $('#paySubmit');
@@ -1004,7 +1380,7 @@ button:disabled{cursor:not-allowed}
       if (focus) {
         if (m === 'cash') tend.focus();
         else if (m === 'mpesa') phone.focus();
-        else if (m === 'credit' && creditCustomer) creditCustomer.focus();
+        else if (m === 'credit' && customerTrigger) customerTrigger.focus();
       }
     }
 
@@ -1095,7 +1471,7 @@ button:disabled{cursor:not-allowed}
       } else if (m === 'credit') {
         if (!creditCustomer || !creditCustomer.value) {
           e.preventDefault();
-          if (creditCustomer) creditCustomer.focus();
+          if (customerTrigger) customerTrigger.focus();
           return showErr('Select a customer for this credit sale.');
         }
 

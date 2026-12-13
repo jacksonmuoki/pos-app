@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\Tenant\BranchController;
+use App\Http\Controllers\Tenant\BranchContextController;
+use App\Http\Middleware\EnsureBranchContext;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\CashierController;
@@ -23,15 +25,14 @@ use App\Http\Controllers\ActivityLogController;
 use App\Http\Controllers\SalesController;
 use App\Http\Controllers\TransactionController;
 use App\Http\Controllers\ReceiptController;
-
+use App\Http\Controllers\PayHeroCallbackController;
 use App\Http\Middleware\EnsureCompanyPermission;
 use App\Http\Middleware\BlockSuspendedCompany;
-
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
-
 use Stancl\Tenancy\Middleware\InitializeTenancyByDomain;
 use Stancl\Tenancy\Middleware\PreventAccessFromCentralDomains;
-use App\Http\Controllers\PayHeroCallbackController;
 
 /*
 |--------------------------------------------------------------------------
@@ -47,6 +48,64 @@ Route::middleware([
     'maintenance',
     'company.tz',
 ])->group(function () {
+
+    /*
+    |--------------------------------------------------------------------------
+    | Tenant Product Images
+    |--------------------------------------------------------------------------
+    */
+
+    Route::get('/tenant-product-images/{filename}', function (string $filename) {
+
+        abort_unless(
+            preg_match('/\A[A-Za-z0-9][A-Za-z0-9._-]*\z/', $filename) === 1,
+            404
+        );
+
+        $path = 'products/' . $filename;
+        $disk = Storage::disk('public');
+
+        abort_unless($disk->exists($path), 404);
+
+        $contents = $disk->get($path);
+
+        $jpegPosition = strpos($contents, "\xFF\xD8\xFF");
+
+        if ($jpegPosition !== false && $jpegPosition <= 4) {
+            $contents = substr($contents, $jpegPosition);
+        }
+
+        $mimeType = $disk->mimeType($path) ?: 'application/octet-stream';
+
+        if (ob_get_level() > 0) {
+            $bufferedOutput = ob_get_contents();
+
+            if (
+                is_string($bufferedOutput) &&
+                trim($bufferedOutput) === ''
+            ) {
+                ob_clean();
+            } elseif (
+                is_string($bufferedOutput) &&
+                $bufferedOutput !== ''
+            ) {
+                Log::warning('Unexpected output before tenant image response.', [
+                    'filename' => $filename,
+                    'buffer_length' => strlen($bufferedOutput),
+                    'buffer_hex' => bin2hex(substr($bufferedOutput, 0, 32)),
+                ]);
+            }
+        }
+
+        return response($contents, 200, [
+            'Content-Type' => $mimeType,
+            'Content-Length' => (string) strlen($contents),
+            'Cache-Control' => 'no-cache, no-store, must-revalidate',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+
+    })->name('tenant.product-image');
+
 
     /*
     |--------------------------------------------------------------------------
@@ -74,18 +133,19 @@ Route::middleware([
         }
 
         abort(403, 'You do not have permission to access the company workspace.');
+
     });
 
-    /*
-|--------------------------------------------------------------------------
-| PayHero M-Pesa Callback
-|--------------------------------------------------------------------------
-| Public endpoint called by PayHero. Tenant context is initialized by
-| the outer tenant middleware group. Do not put this route inside auth.
-*/
 
-Route::post('/payhero/callback', [PayHeroCallbackController::class, 'handle'])
-    ->name('payhero.callback');
+    /*
+    |--------------------------------------------------------------------------
+    | PayHero M-Pesa Callback
+    |--------------------------------------------------------------------------
+    */
+
+    Route::post('/payhero/callback', [PayHeroCallbackController::class, 'handle'])
+        ->name('payhero.callback');
+
 
     /*
     |--------------------------------------------------------------------------
@@ -104,13 +164,35 @@ Route::post('/payhero/callback', [PayHeroCallbackController::class, 'handle'])
         ->name('logout')
         ->middleware('auth');
 
+
     /*
     |--------------------------------------------------------------------------
     | Authenticated Company Workspace
     |--------------------------------------------------------------------------
     */
 
-    Route::middleware('auth')->group(function () {
+    Route::middleware([
+    'auth',
+    EnsureBranchContext::class,
+])->group(function () {
+
+        /*
+        |--------------------------------------------------------------------------
+        | Global Branch Context Switcher
+        |--------------------------------------------------------------------------
+        |
+        | Company Owner and Admin can select All Branches or any active branch.
+        | Other employees can select only branches assigned to them.
+        | The selected branch affects operational views and new operations.
+        | Historical transactions remain attached to their original branch.
+        |
+        */
+
+        Route::post('/branch/switch', [
+            BranchContextController::class,
+            'switch',
+        ])->name('branch.switch');
+
 
         /*
         |--------------------------------------------------------------------------
@@ -128,7 +210,7 @@ Route::post('/payhero/callback', [PayHeroCallbackController::class, 'handle'])
                     ->name('settings.update');
 
             });
-            
+
 
         /*
         |--------------------------------------------------------------------------
@@ -175,6 +257,7 @@ Route::post('/payhero/callback', [PayHeroCallbackController::class, 'handle'])
 
             });
 
+
         /*
         |--------------------------------------------------------------------------
         | Customer Management
@@ -200,6 +283,7 @@ Route::post('/payhero/callback', [PayHeroCallbackController::class, 'handle'])
 
             });
 
+
         /*
         |--------------------------------------------------------------------------
         | Trade - Sales
@@ -224,6 +308,7 @@ Route::post('/payhero/callback', [PayHeroCallbackController::class, 'handle'])
 
             });
 
+
         /*
         |--------------------------------------------------------------------------
         | Transactions
@@ -244,6 +329,7 @@ Route::post('/payhero/callback', [PayHeroCallbackController::class, 'handle'])
                     ->name('transactions.export.pdf');
 
             });
+
 
         /*
         |--------------------------------------------------------------------------
@@ -266,50 +352,51 @@ Route::post('/payhero/callback', [PayHeroCallbackController::class, 'handle'])
 
             });
 
+
         /*
         |--------------------------------------------------------------------------
         | Business Intelligence
         |--------------------------------------------------------------------------
         */
 
-        Route::prefix('business')
-            ->group(function () {
+        Route::prefix('business')->group(function () {
 
-                Route::middleware(EnsureCompanyPermission::class . ':view reports')
-                    ->group(function () {
+            Route::middleware(EnsureCompanyPermission::class . ':view reports')
+                ->group(function () {
 
-                        Route::get('/reports', [ReportController::class, 'index'])
-                            ->name('reports.index');
+                    Route::get('/reports', [ReportController::class, 'index'])
+                        ->name('reports.index');
 
-                        Route::get('/reports/{section}', [ReportController::class, 'show'])
-                            ->where(
-                                'section',
-                                'business-overview|sales-performance|business-insights|sales-breakdown|payment-analysis|inventory-alerts|profitability-analysis|customer-analytics|purchases-suppliers|inventory-stock-movement|transaction-status|period-comparison'
-                            )
-                            ->name('reports.show');
+                    Route::get('/reports/{section}', [ReportController::class, 'show'])
+                        ->where(
+                            'section',
+                            'business-overview|sales-performance|business-insights|sales-breakdown|payment-analysis|inventory-alerts|profitability-analysis|customer-analytics|purchases-suppliers|inventory-stock-movement|transaction-status|period-comparison'
+                        )
+                        ->name('reports.show');
 
-                    });
+                });
 
-                Route::middleware(EnsureCompanyPermission::class . ':export reports')
-                    ->group(function () {
+            Route::middleware(EnsureCompanyPermission::class . ':export reports')
+                ->group(function () {
 
-                        Route::get('/reports/{section}/export/csv', [ReportController::class, 'exportCsv'])
-                            ->where(
-                                'section',
-                                'business-overview|sales-performance|business-insights|sales-breakdown|payment-analysis|inventory-alerts|profitability-analysis|customer-analytics|purchases-suppliers|inventory-stock-movement|transaction-status|period-comparison'
-                            )
-                            ->name('reports.export.csv');
+                    Route::get('/reports/{section}/export/csv', [ReportController::class, 'exportCsv'])
+                        ->where(
+                            'section',
+                            'business-overview|sales-performance|business-insights|sales-breakdown|payment-analysis|inventory-alerts|profitability-analysis|customer-analytics|purchases-suppliers|inventory-stock-movement|transaction-status|period-comparison'
+                        )
+                        ->name('reports.export.csv');
 
-                        Route::get('/reports/{section}/export/pdf', [ReportController::class, 'exportPdf'])
-                            ->where(
-                                'section',
-                                'business-overview|sales-performance|business-insights|sales-breakdown|payment-analysis|inventory-alerts|profitability-analysis|customer-analytics|purchases-suppliers|inventory-stock-movement|transaction-status|period-comparison'
-                            )
-                            ->name('reports.export.pdf');
+                    Route::get('/reports/{section}/export/pdf', [ReportController::class, 'exportPdf'])
+                        ->where(
+                            'section',
+                            'business-overview|sales-performance|business-insights|sales-breakdown|payment-analysis|inventory-alerts|profitability-analysis|customer-analytics|purchases-suppliers|inventory-stock-movement|transaction-status|period-comparison'
+                        )
+                        ->name('reports.export.pdf');
 
-                    });
+                });
 
-            });
+        });
+
 
         /*
         |--------------------------------------------------------------------------
@@ -326,6 +413,7 @@ Route::post('/payhero/callback', [PayHeroCallbackController::class, 'handle'])
 
             });
 
+
         /*
         |--------------------------------------------------------------------------
         | Dashboard
@@ -335,6 +423,7 @@ Route::post('/payhero/callback', [PayHeroCallbackController::class, 'handle'])
         Route::get('/dashboard', [HomeController::class, 'index'])
             ->middleware(EnsureCompanyPermission::class . ':view dashboard')
             ->name('dashboard');
+
 
         /*
         |--------------------------------------------------------------------------
@@ -358,81 +447,84 @@ Route::post('/payhero/callback', [PayHeroCallbackController::class, 'handle'])
 
             });
 
+
         /*
         |--------------------------------------------------------------------------
         | Inventory - Stock
         |--------------------------------------------------------------------------
         */
 
-        Route::prefix('inventory')
-            ->group(function () {
+        Route::prefix('inventory')->group(function () {
 
-                Route::middleware(EnsureCompanyPermission::class . ':view inventory')
-                    ->group(function () {
+            Route::middleware(EnsureCompanyPermission::class . ':view inventory')
+                ->group(function () {
 
-                        Route::get('/stock', [StockController::class, 'index'])
-                            ->name('stock.index');
+                    Route::get('/stock', [StockController::class, 'index'])
+                        ->name('stock.index');
 
-                        Route::get('/adjustments', [StockAdjustmentController::class, 'index'])
-                            ->name('adjustments.index');
+                    Route::get('/adjustments', [StockAdjustmentController::class, 'index'])
+                        ->name('adjustments.index');
 
-                    });
+                });
 
-                Route::middleware(EnsureCompanyPermission::class . ':adjust stock')
-                    ->group(function () {
+            Route::middleware(EnsureCompanyPermission::class . ':adjust stock')
+                ->group(function () {
 
-                        Route::get('/adjustments/create', [StockAdjustmentController::class, 'create'])
-                            ->name('adjustments.create');
+                    Route::get('/adjustments/create', [StockAdjustmentController::class, 'create'])
+                        ->name('adjustments.create');
 
-                        Route::post('/adjustments', [StockAdjustmentController::class, 'store'])
-                            ->name('adjustments.store');
+                    Route::post('/adjustments', [StockAdjustmentController::class, 'store'])
+                        ->name('adjustments.store');
 
-                    });
+                });
 
-                /*
-                |--------------------------------------------------------------------------
-                | Suppliers
-                |--------------------------------------------------------------------------
-                */
 
-                Route::middleware(EnsureCompanyPermission::class . ':manage suppliers')
-                    ->group(function () {
+            /*
+            |--------------------------------------------------------------------------
+            | Suppliers
+            |--------------------------------------------------------------------------
+            */
 
-                        Route::get('/suppliers', [SupplierController::class, 'index'])
-                            ->name('suppliers.index');
+            Route::middleware(EnsureCompanyPermission::class . ':manage suppliers')
+                ->group(function () {
 
-                        Route::post('/suppliers', [SupplierController::class, 'store'])
-                            ->name('suppliers.store');
+                    Route::get('/suppliers', [SupplierController::class, 'index'])
+                        ->name('suppliers.index');
 
-                        Route::patch('/suppliers/{supplier}/toggle', [SupplierController::class, 'toggle'])
-                            ->name('suppliers.toggle');
+                    Route::post('/suppliers', [SupplierController::class, 'store'])
+                        ->name('suppliers.store');
 
-                    });
+                    Route::patch('/suppliers/{supplier}/toggle', [SupplierController::class, 'toggle'])
+                        ->name('suppliers.toggle');
 
-                /*
-                |--------------------------------------------------------------------------
-                | Purchases
-                |--------------------------------------------------------------------------
-                */
+                });
 
-                Route::middleware(EnsureCompanyPermission::class . ':manage purchases')
-                    ->group(function () {
 
-                        Route::get('/purchases', [PurchaseController::class, 'index'])
-                            ->name('purchases.index');
+            /*
+            |--------------------------------------------------------------------------
+            | Purchases
+            |--------------------------------------------------------------------------
+            */
 
-                        Route::get('/purchases/create', [PurchaseController::class, 'create'])
-                            ->name('purchases.create');
+            Route::middleware(EnsureCompanyPermission::class . ':manage purchases')
+                ->group(function () {
 
-                        Route::post('/purchases', [PurchaseController::class, 'store'])
-                            ->name('purchases.store');
+                    Route::get('/purchases', [PurchaseController::class, 'index'])
+                        ->name('purchases.index');
 
-                        Route::get('/purchases/{purchase}', [PurchaseController::class, 'show'])
-                            ->name('purchases.show');
+                    Route::get('/purchases/create', [PurchaseController::class, 'create'])
+                        ->name('purchases.create');
 
-                    });
+                    Route::post('/purchases', [PurchaseController::class, 'store'])
+                        ->name('purchases.store');
 
-            });
+                    Route::get('/purchases/{purchase}', [PurchaseController::class, 'show'])
+                        ->name('purchases.show');
+
+                });
+
+        });
+
 
         /*
         |--------------------------------------------------------------------------
@@ -473,6 +565,7 @@ Route::post('/payhero/callback', [PayHeroCallbackController::class, 'handle'])
 
             });
 
+
         /*
         |--------------------------------------------------------------------------
         | Product, Category and Brand Management
@@ -497,6 +590,7 @@ Route::post('/payhero/callback', [PayHeroCallbackController::class, 'handle'])
                     });
 
             });
+
 
         /*
         |--------------------------------------------------------------------------
@@ -523,6 +617,19 @@ Route::post('/payhero/callback', [PayHeroCallbackController::class, 'handle'])
 
             });
                 /*
+        |--------------------------------------------------------------------------
+        | Branch Management
+        |--------------------------------------------------------------------------
+        */
+
+        Route::prefix('business/branches')
+            ->name('branches.')
+            ->middleware(EnsureCompanyPermission::class . ':manage branches')
+            ->controller(BranchController::class)
+            ->group(function () {
+
+
+        /*
         |--------------------------------------------------------------------------
         | Branch Management
         |--------------------------------------------------------------------------
@@ -561,7 +668,10 @@ Route::post('/payhero/callback', [PayHeroCallbackController::class, 'handle'])
                 Route::delete('/{branch}', 'destroy')
                     ->whereNumber('branch')
                     ->name('destroy');
+
             });
+
+
         /*
         |--------------------------------------------------------------------------
         | Admin Area
