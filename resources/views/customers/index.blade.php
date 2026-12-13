@@ -10,6 +10,19 @@
         --customer-green: #15803d;
         --customer-dark: #14532d;
         --customer-muted: #64746a;
+
+        width: calc(100% + 16px);
+        margin: 0 0 0 -8px !important;
+        padding: 0 !important;
+        max-width: none;
+        min-width: 0;
+        color: var(--text);
+        overflow-x: clip;
+    }
+
+    .customers-page,
+    .customers-page * {
+        box-sizing: border-box;
     }
 
     .customers-page .page-header {
@@ -45,15 +58,15 @@
         background: var(--customer-green);
         color: #fff;
         font-weight: 700;
-        border: 0;
+        border: 1px solid var(--customer-green);
         text-decoration: none;
-        transition: .2s ease;
+        transition: background-color .18s ease, border-color .18s ease;
     }
 
     .customers-page .add-customer-btn:hover {
         background: var(--customer-dark);
+        border-color: var(--customer-dark);
         color: #fff;
-        transform: translateY(-1px);
     }
 
     .customers-page .customer-summary {
@@ -67,7 +80,7 @@
         background: var(--surface);
         border: 1px solid var(--border);
         border-radius: 14px;
-        box-shadow: var(--shadow);
+        box-shadow: none;
     }
 
     .customers-page .summary-label {
@@ -106,6 +119,10 @@
     .customers-page .customers-panel {
         padding: 0;
         overflow: hidden;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        box-shadow: none;
     }
 
     .customers-page .panel-header {
@@ -164,9 +181,11 @@
         left: 14px;
         transform: translateY(-50%);
         color: var(--muted);
+        pointer-events: none;
     }
 
     .customers-page .search-input {
+        display: block;
         width: 100%;
         height: 43px;
         padding: 0 14px 0 40px;
@@ -175,11 +194,21 @@
         border: 1px solid var(--border);
         border-radius: 9px;
         outline: none;
+        box-shadow: none;
+        font-size: 12px;
+        transition: border-color .18s ease, background-color .18s ease;
     }
 
-    .customers-page .search-input:focus {
-        border-color: var(--primary);
-        box-shadow: 0 0 0 3px rgba(21, 128, 61, .09);
+    .customers-page .search-input::placeholder {
+        color: var(--muted);
+        opacity: .85;
+    }
+
+    .customers-page .search-input:focus,
+    .customers-page .search-input:focus-visible {
+        border: 1px solid var(--primary);
+        outline: none;
+        box-shadow: none;
     }
 
     .customers-page .search-btn,
@@ -195,6 +224,7 @@
         font-size: 12px;
         text-decoration: none;
         cursor: pointer;
+        transition: background-color .18s ease, border-color .18s ease, color .18s ease;
     }
 
     .customers-page .search-btn {
@@ -205,6 +235,7 @@
 
     .customers-page .search-btn:hover {
         background: var(--customer-green);
+        border-color: var(--customer-green);
     }
 
     .customers-page .clear-btn {
@@ -215,7 +246,15 @@
 
     .customers-page .clear-btn:hover {
         background: var(--surface-soft);
+        border-color: var(--primary);
         color: var(--text);
+    }
+
+    .customers-page .search-btn:focus-visible,
+    .customers-page .clear-btn:focus-visible,
+    .customers-page .add-customer-btn:focus-visible {
+        outline: 2px solid var(--primary);
+        outline-offset: 2px;
     }
 
     .customers-page .table-responsive {
@@ -352,11 +391,131 @@
         font-size: 11px;
     }
 
+    .customers-page .pagination-area a,
+    .customers-page .pagination-area span {
+        transition: background-color .18s ease, color .18s ease, border-color .18s ease;
+    }
+
     .customers-page .alert {
         margin-bottom: 20px;
     }
 
+    /* Dark mode */
+    .dark .customers-page,
+    [data-theme="dark"] .customers-page,
+    html.dark .customers-page,
+    body.dark .customers-page,
+    [data-bs-theme="dark"] .customers-page {
+        --customer-green: #22c55e;
+        --customer-dark: #166534;
+        --customer-muted: #9aaba0;
+    }
+
+    .dark .customers-page .customer-summary,
+    [data-theme="dark"] .customers-page .customer-summary,
+    html.dark .customers-page .customer-summary,
+    body.dark .customers-page .customer-summary,
+    [data-bs-theme="dark"] .customers-page .customer-summary {
+        background: #17231b;
+        border-color: #2b3b30;
+        box-shadow: none;
+    }
+
+    .dark .customers-page .customers-panel,
+    [data-theme="dark"] .customers-page .customers-panel,
+    html.dark .customers-page .customers-panel,
+    body.dark .customers-page .customers-panel,
+    [data-bs-theme="dark"] .customers-page .customers-panel {
+        background: #17231b;
+        border-color: #2b3b30;
+        box-shadow: none;
+    }
+
+    .dark .customers-page .search-input,
+    [data-theme="dark"] .customers-page .search-input,
+    html.dark .customers-page .search-input,
+    body.dark .customers-page .search-input,
+    [data-bs-theme="dark"] .customers-page .search-input {
+        background: #111a14;
+        border-color: #405346;
+        color: #e5eee8;
+    }
+
+    .dark .customers-page .search-input:focus,
+    [data-theme="dark"] .customers-page .search-input:focus,
+    html.dark .customers-page .search-input:focus,
+    body.dark .customers-page .search-input:focus,
+    [data-bs-theme="dark"] .customers-page .search-input:focus {
+        border-color: #4ade80;
+        box-shadow: none;
+    }
+
+    .dark .customers-page .clear-btn,
+    [data-theme="dark"] .customers-page .clear-btn,
+    html.dark .customers-page .clear-btn,
+    body.dark .customers-page .clear-btn,
+    [data-bs-theme="dark"] .customers-page .clear-btn {
+        background: #17231b;
+        border-color: #405346;
+        color: #e5eee8;
+    }
+
+    .dark .customers-page .clear-btn:hover,
+    [data-theme="dark"] .customers-page .clear-btn:hover,
+    html.dark .customers-page .clear-btn:hover,
+    body.dark .customers-page .clear-btn:hover,
+    [data-bs-theme="dark"] .customers-page .clear-btn:hover {
+        background: #1c3023;
+        border-color: #4ade80;
+        color: #e5eee8;
+    }
+
+    .dark .customers-page .customers-table thead th,
+    [data-theme="dark"] .customers-page .customers-table thead th,
+    html.dark .customers-page .customers-table thead th,
+    body.dark .customers-page .customers-table thead th,
+    [data-bs-theme="dark"] .customers-page .customers-table thead th {
+        background: #1c3023;
+        border-color: #2b3b30;
+        color: #9aaba0;
+    }
+
+    .dark .customers-page .customers-table tbody td,
+    [data-theme="dark"] .customers-page .customers-table tbody td,
+    html.dark .customers-page .customers-table tbody td,
+    body.dark .customers-page .customers-table tbody td,
+    [data-bs-theme="dark"] .customers-page .customers-table tbody td {
+        border-color: #2b3b30;
+    }
+
+    .dark .customers-page .customers-table tbody tr:hover,
+    [data-theme="dark"] .customers-page .customers-table tbody tr:hover,
+    html.dark .customers-page .customers-table tbody tr:hover,
+    body.dark .customers-page .customers-table tbody tr:hover,
+    [data-bs-theme="dark"] .customers-page .customers-table tbody tr:hover {
+        background: #1c3023;
+    }
+
+    .dark .customers-page .panel-header,
+    [data-theme="dark"] .customers-page .panel-header,
+    html.dark .customers-page .panel-header,
+    body.dark .customers-page .panel-header,
+    [data-bs-theme="dark"] .customers-page .panel-header,
+    .dark .customers-page .pagination-area,
+    [data-theme="dark"] .customers-page .pagination-area,
+    html.dark .customers-page .pagination-area,
+    body.dark .customers-page .pagination-area,
+    [data-bs-theme="dark"] .customers-page .pagination-area {
+        border-color: #2b3b30;
+    }
+
     @media(max-width: 600px) {
+        .customers-page {
+            width: 100%;
+            margin: 0 !important;
+            padding: 0 !important;
+        }
+
         .customers-page .page-title {
             font-size: 21px;
         }
@@ -383,6 +542,11 @@
 
         .customers-page .customer-summary {
             padding: 18px;
+        }
+
+        .customers-page .pagination-area {
+            padding-left: 15px;
+            padding-right: 15px;
         }
     }
 </style>

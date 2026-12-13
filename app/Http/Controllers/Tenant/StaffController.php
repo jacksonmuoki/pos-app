@@ -28,13 +28,54 @@ class StaffController extends Controller
 
     public function index(Request $request): View
     {
+        $actor = $request->user();
+
+        abort_unless($actor && $actor->isActive(), 403);
+
+        $isOwner = $actor->isCompanyOwner();
+
         $search = trim((string) $request->query('search', ''));
         $selectedRole = trim((string) $request->query('role', ''));
         $status = trim((string) $request->query('status', ''));
 
+        $actorBranchId = $isOwner
+            ? null
+            : $this->actorBranchId($actor);
+
+        $branches = $this->accessibleBranches($actor);
+
+        $selectedBranchId = $isOwner
+            ? $request->query('branch_id')
+            : $actorBranchId;
+
+        if (
+            $isOwner &&
+            $selectedBranchId !== null &&
+            $selectedBranchId !== ''
+        ) {
+            $selectedBranchId = (int) $selectedBranchId;
+
+            abort_unless(
+                $branches->contains('id', $selectedBranchId),
+                403,
+                'You cannot view staff from an inactive or unavailable branch.'
+            );
+        }
+
         $staffQuery = User::query()
             ->with(['roles', 'branches'])
+            ->whereDoesntHave('roles', function ($query) {
+                $query->where('name', 'Company Owner')
+                    ->where('guard_name', 'web');
+            })
             ->orderByDesc('created_at');
+
+        $this->applyBranchScope(
+            $staffQuery,
+            $isOwner,
+            $selectedBranchId,
+            $actorBranchId
+        );
 
         if ($search !== '') {
             $staffQuery->where(function ($query) use ($search) {
@@ -44,8 +85,8 @@ class StaffController extends Controller
         }
 
         if ($selectedRole !== '') {
-            $staffQuery->whereHas('roles', function ($roleQuery) use ($selectedRole) {
-                $roleQuery->where('name', $selectedRole)
+            $staffQuery->whereHas('roles', function ($query) use ($selectedRole) {
+                $query->where('name', $selectedRole)
                     ->where('guard_name', 'web');
             });
         }
@@ -58,7 +99,7 @@ class StaffController extends Controller
 
         $staff = $staffQuery->paginate(15)->withQueryString();
 
-        $roles = $this->allowedRolesFor($request->user())
+        $roles = $this->allowedRolesFor($actor)
             ->get(['id', 'name']);
 
         $permissions = Permission::query()
@@ -66,18 +107,37 @@ class StaffController extends Controller
             ->orderBy('name')
             ->get();
 
+        $statisticsQuery = User::query()
+            ->whereDoesntHave('roles', function ($query) {
+                $query->where('name', 'Company Owner')
+                    ->where('guard_name', 'web');
+            });
+
+        $this->applyBranchScope(
+            $statisticsQuery,
+            $isOwner,
+            $selectedBranchId,
+            $actorBranchId
+        );
+
         return view('tenant.staff.index', [
-            'user' => $request->user(),
+            'user' => $actor,
             'staff' => $staff,
             'roles' => $roles,
             'permissions' => $permissions,
-            'canManageIndividualPermissions' => $request->user()->isCompanyOwner(),
+            'branches' => $branches,
+            'selectedBranchId' => $selectedBranchId,
+            'canManageIndividualPermissions' => $isOwner,
             'search' => $search,
             'selectedRole' => $selectedRole,
             'status' => $status,
-            'totalStaff' => User::count(),
-            'activeStaff' => User::where('active', true)->count(),
-            'inactiveStaff' => User::where('active', false)->count(),
+            'totalStaff' => (clone $statisticsQuery)->count(),
+            'activeStaff' => (clone $statisticsQuery)
+                ->where('active', true)
+                ->count(),
+            'inactiveStaff' => (clone $statisticsQuery)
+                ->where('active', false)
+                ->count(),
         ]);
     }
 
@@ -104,7 +164,11 @@ class StaffController extends Controller
             ->all();
 
         $validated = $request->validate([
-            'name' => ['required', 'string', 'max:255'],
+            'name' => [
+                'required',
+                'string',
+                'max:255',
+            ],
 
             'email' => [
                 'required',
@@ -117,6 +181,15 @@ class StaffController extends Controller
                 'required',
                 'string',
                 Rule::in($allowedRoleNames),
+            ],
+
+            'branch_id' => [
+                'required',
+                'integer',
+                Rule::exists('branches', 'id')
+                    ->where(fn ($query) => $query
+                        ->where('is_active', true)
+                        ->whereNull('deleted_at')),
             ],
 
             'pin' => [
@@ -138,13 +211,21 @@ class StaffController extends Controller
         ], [
             'pin.regex' => 'The PIN must contain 4 to 6 digits.',
             'pin.confirmed' => 'The PIN confirmation does not match.',
+            'branch_id.required' => 'Please assign this employee to a branch.',
+            'branch_id.exists' => 'The selected branch is invalid or inactive.',
         ]);
+
+        $branch = $this->validateBranchAccess(
+            $actor,
+            (int) $validated['branch_id']
+        );
 
         $this->ensurePinIsUnique($validated['pin']);
 
         $employee = DB::transaction(function () use (
             $validated,
-            $hasPermissionOverrides
+            $hasPermissionOverrides,
+            $branch
         ) {
             $selectedRole = Role::findByName(
                 $validated['role'],
@@ -161,6 +242,9 @@ class StaffController extends Controller
 
             $employee->syncRoles([$selectedRole]);
 
+            // Every employee is assigned to exactly one branch.
+            $employee->branches()->sync([$branch->id]);
+
             if ($hasPermissionOverrides) {
                 $this->syncPermissionOverridesFromForm(
                     $employee,
@@ -173,7 +257,7 @@ class StaffController extends Controller
 
         $this->logActivity(
             'staff.created',
-            "Created staff account for {$employee->name}.",
+            "Created staff account for {$employee->name} at {$branch->name}.",
             $employee
         );
 
@@ -213,10 +297,9 @@ class StaffController extends Controller
         $roles = $this->allowedRolesFor($actor)
             ->get(['id', 'name']);
 
-        $branches = Branch::query()
-            ->where('is_active', true)
-            ->orderBy('name')
-            ->get();
+        $branches = $this->accessibleBranches($actor);
+
+        $selectedBranchId = $employee->branches->first()?->id;
 
         $permissions = Permission::query()
             ->where('guard_name', 'web')
@@ -237,6 +320,7 @@ class StaffController extends Controller
             'employee' => $employee,
             'roles' => $roles,
             'branches' => $branches,
+            'selectedBranchId' => $selectedBranchId,
             'permissions' => $permissions,
             'permissionOverrides' => $permissionOverrides,
             'canManageIndividualPermissions' => $actor->isCompanyOwner(),
@@ -245,7 +329,7 @@ class StaffController extends Controller
 
     /*
     |--------------------------------------------------------------------------
-    | Update employee details, role, overrides and optionally reset PIN
+    | Update employee
     |--------------------------------------------------------------------------
     */
 
@@ -270,7 +354,11 @@ class StaffController extends Controller
             ->all();
 
         $validated = $request->validate([
-            'name' => ['required', 'string', 'max:255'],
+            'name' => [
+                'required',
+                'string',
+                'max:255',
+            ],
 
             'email' => [
                 'required',
@@ -283,6 +371,15 @@ class StaffController extends Controller
                 'required',
                 'string',
                 Rule::in($allowedRoleNames),
+            ],
+
+            'branch_id' => [
+                'required',
+                'integer',
+                Rule::exists('branches', 'id')
+                    ->where(fn ($query) => $query
+                        ->where('is_active', true)
+                        ->whereNull('deleted_at')),
             ],
 
             'pin' => [
@@ -304,9 +401,16 @@ class StaffController extends Controller
         ], [
             'pin.regex' => 'The new PIN must contain 4 to 6 digits.',
             'pin.confirmed' => 'The PIN confirmation does not match.',
+            'branch_id.required' => 'Please select an employee branch.',
+            'branch_id.exists' => 'The selected branch is invalid or inactive.',
         ]);
 
-        $resetPin = ! empty($validated['pin']);
+        $branch = $this->validateBranchAccess(
+            $actor,
+            (int) $validated['branch_id']
+        );
+
+        $resetPin = !empty($validated['pin']);
 
         if ($resetPin) {
             $this->ensurePinIsUnique(
@@ -315,11 +419,14 @@ class StaffController extends Controller
             );
         }
 
+        $oldBranchName = $employee->branches()->first()?->name;
+
         DB::transaction(function () use (
             $employee,
             $validated,
             $resetPin,
-            $hasPermissionOverrides
+            $hasPermissionOverrides,
+            $branch
         ) {
             $selectedRole = Role::findByName(
                 $validated['role'],
@@ -340,6 +447,9 @@ class StaffController extends Controller
 
             $employee->syncRoles([$selectedRole]);
 
+            // Transfer employee to the selected branch.
+            $employee->branches()->sync([$branch->id]);
+
             if ($hasPermissionOverrides) {
                 $this->syncPermissionOverridesFromForm(
                     $employee,
@@ -353,6 +463,16 @@ class StaffController extends Controller
             "Updated staff account for {$employee->name}.",
             $employee
         );
+
+        if ($oldBranchName !== $branch->name) {
+            $this->logActivity(
+                'staff.branch_transferred',
+                "Transferred {$employee->name} from " .
+                ($oldBranchName ?? 'an unassigned branch') .
+                " to {$branch->name}.",
+                $employee
+            );
+        }
 
         if ($resetPin) {
             $this->logActivity(
@@ -375,8 +495,8 @@ class StaffController extends Controller
             ->with(
                 'success',
                 $resetPin
-                    ? 'Employee details, permissions and sign-in PIN updated successfully.'
-                    : 'Employee details and permissions updated successfully.'
+                    ? 'Employee details, branch, permissions and sign-in PIN updated successfully.'
+                    : 'Employee details, branch and permissions updated successfully.'
             );
     }
 
@@ -397,7 +517,7 @@ class StaffController extends Controller
         $this->authorizeStaffTarget($actor, $employee);
 
         $employee->update([
-            'active' => ! $employee->active,
+            'active' => !$employee->active,
         ]);
 
         $action = $employee->active
@@ -407,17 +527,18 @@ class StaffController extends Controller
         $this->logActivity(
             $action,
             "{$employee->name}'s staff account was " .
-                ($employee->active ? 'activated.' : 'deactivated.'),
+            ($employee->active ? 'activated.' : 'deactivated.'),
             $employee
         );
 
-        $message = $employee->active
-            ? 'Employee account activated successfully.'
-            : 'Employee account deactivated successfully.';
-
         return redirect()
             ->route('staff.index')
-            ->with('success', $message);
+            ->with(
+                'success',
+                $employee->active
+                    ? 'Employee account activated successfully.'
+                    : 'Employee account deactivated successfully.'
+            );
     }
 
     /*
@@ -470,7 +591,6 @@ class StaffController extends Controller
     |--------------------------------------------------------------------------
     | Role definitions
     |--------------------------------------------------------------------------
-    | Only the Company Owner can create, edit or delete role definitions.
     */
 
     public function rolesIndex(Request $request): View
@@ -511,7 +631,10 @@ class StaffController extends Controller
                 Rule::notIn(['Company Owner']),
             ],
 
-            'permissions' => ['nullable', 'array'],
+            'permissions' => [
+                'nullable',
+                'array',
+            ],
 
             'permissions.*' => [
                 'integer',
@@ -571,7 +694,10 @@ class StaffController extends Controller
                 Rule::notIn(['Company Owner']),
             ],
 
-            'permissions' => ['nullable', 'array'],
+            'permissions' => [
+                'nullable',
+                'array',
+            ],
 
             'permissions.*' => [
                 'integer',
@@ -703,6 +829,8 @@ class StaffController extends Controller
     |--------------------------------------------------------------------------
     | Branch assignment
     |--------------------------------------------------------------------------
+    | Each employee is assigned exactly one branch.
+    |--------------------------------------------------------------------------
     */
 
     public function updateBranches(
@@ -715,40 +843,69 @@ class StaffController extends Controller
 
         $this->authorizeStaffTarget($actor, $employee);
 
-        $validated = $request->validate([
-            'branches' => ['nullable', 'array'],
-
-            'branches.*' => [
-                'integer',
-                Rule::exists('branches', 'id'),
-            ],
-        ]);
-
-        $selectedBranchIds = $validated['branches'] ?? [];
-
-        $branchIds = Branch::query()
-            ->where('is_active', true)
-            ->whereIn('id', $selectedBranchIds)
-            ->pluck('id')
-            ->all();
-
-        if (count($branchIds) !== count($selectedBranchIds)) {
-            throw ValidationException::withMessages([
-                'branches' => 'One or more selected branches are invalid or inactive.',
+        if ($request->has('branch_id')) {
+            $validated = $request->validate([
+                'branch_id' => [
+                    'required',
+                    'integer',
+                    Rule::exists('branches', 'id')
+                        ->where(fn ($query) => $query
+                            ->where('is_active', true)
+                            ->whereNull('deleted_at')),
+                ],
             ]);
+
+            $branchId = (int) $validated['branch_id'];
+        } else {
+            $validated = $request->validate([
+                'branches' => [
+                    'required',
+                    'array',
+                    'size:1',
+                ],
+
+                'branches.*' => [
+                    'integer',
+                    Rule::exists('branches', 'id')
+                        ->where(fn ($query) => $query
+                            ->where('is_active', true)
+                            ->whereNull('deleted_at')),
+                ],
+            ]);
+
+            $branchId = (int) $validated['branches'][0];
         }
 
-        $employee->branches()->sync($branchIds);
+        $branch = $this->validateBranchAccess(
+            $actor,
+            $branchId
+        );
+
+        $oldBranchName = $employee->branches()->first()?->name;
+
+        DB::transaction(function () use ($employee, $branch) {
+            $employee->branches()->sync([$branch->id]);
+        });
 
         $this->logActivity(
             'staff.branches_updated',
-            "Updated branch access for {$employee->name}.",
+            "Updated branch assignment for {$employee->name} to {$branch->name}.",
             $employee
         );
 
+        if ($oldBranchName !== $branch->name) {
+            $this->logActivity(
+                'staff.branch_transferred',
+                "Transferred {$employee->name} from " .
+                ($oldBranchName ?? 'an unassigned branch') .
+                " to {$branch->name}.",
+                $employee
+            );
+        }
+
         return back()->with(
             'success',
-            'Staff branch assignments updated.'
+            'Staff branch assignment updated.'
         );
     }
 
@@ -756,8 +913,6 @@ class StaffController extends Controller
     |--------------------------------------------------------------------------
     | Individual permission overrides
     |--------------------------------------------------------------------------
-    | Only the Company Owner can grant, deny or reset individual
-    | employee permission overrides.
     */
 
     public function updatePermissionOverrides(
@@ -772,7 +927,10 @@ class StaffController extends Controller
         $this->authorizeStaffTarget($actor, $employee);
 
         $validated = $request->validate([
-            'overrides' => ['nullable', 'array'],
+            'overrides' => [
+                'nullable',
+                'array',
+            ],
 
             'overrides.*.permission_id' => [
                 'required',
@@ -817,43 +975,178 @@ class StaffController extends Controller
     |--------------------------------------------------------------------------
     */
 
-    public function activityIndex(): View
+    public function activityIndex(Request $request): View
     {
+        $actor = $request->user();
+
+        abort_unless($actor && $actor->isActive(), 403);
+
         $activities = TenantActivityLog::query()
             ->with('user')
             ->where(function ($query) {
                 $query->where('action', 'like', 'staff.%')
                     ->orWhere('action', 'like', 'role.%');
-            })
+            });
+
+        // Non-owners only see activity belonging to their branch staff.
+        if (!$actor->isCompanyOwner()) {
+            $branchId = $this->actorBranchId($actor);
+
+            $activities->whereHas('user.branches', function ($query) use ($branchId) {
+                $query->where('branches.id', $branchId)
+                    ->where('branches.is_active', true)
+                    ->whereNull('branches.deleted_at');
+            });
+        }
+
+        $activities = $activities
             ->latest()
-            ->paginate(25);
+            ->paginate(25)
+            ->withQueryString();
 
         return view('tenant.staff.activity', compact('activities'));
     }
 
     /*
     |--------------------------------------------------------------------------
-    | Private authorization helpers
+    | Branch access helpers
     |--------------------------------------------------------------------------
     */
 
     /**
-     * Return roles that may be assigned to employees.
-     * Company Owner is never assignable through staff management.
+     * Get the employee's assigned branch.
+     *
+     * Company Owners do not need an assigned branch.
+     * Every other employee must have exactly one active branch.
+     */
+    private function actorBranchId(User $actor): int
+    {
+        $branchIds = $actor->branches()
+            ->where('branches.is_active', true)
+            ->whereNull('branches.deleted_at')
+            ->pluck('branches.id')
+            ->map(fn ($id) => (int) $id)
+            ->all();
+
+        abort_unless(
+            count($branchIds) === 1,
+            403,
+            'Your account must be assigned to exactly one active branch.'
+        );
+
+        return $branchIds[0];
+    }
+
+    /**
+     * Return active branches accessible to the current employee.
+     */
+    private function accessibleBranches(User $actor)
+    {
+        $query = Branch::query()
+            ->where('is_active', true)
+            ->whereNull('deleted_at')
+            ->orderByDesc('is_main')
+            ->orderBy('name');
+
+        if (!$actor->isCompanyOwner()) {
+            $branchId = $this->actorBranchId($actor);
+
+            $query->where('id', $branchId);
+        }
+
+        return $query->get();
+    }
+
+    /**
+     * Apply the appropriate branch filter to a staff query.
+     */
+    private function applyBranchScope(
+        $query,
+        bool $isOwner,
+        $selectedBranchId,
+        ?int $actorBranchId
+    ): void {
+        if (!$isOwner) {
+            $query->whereHas('branches', function ($branchQuery) use ($actorBranchId) {
+                $branchQuery
+                    ->where('branches.id', $actorBranchId)
+                    ->where('branches.is_active', true)
+                    ->whereNull('branches.deleted_at');
+            });
+
+            return;
+        }
+
+        if ($selectedBranchId !== null && $selectedBranchId !== '') {
+            $query->whereHas('branches', function ($branchQuery) use ($selectedBranchId) {
+                $branchQuery
+                    ->where('branches.id', $selectedBranchId)
+                    ->where('branches.is_active', true)
+                    ->whereNull('branches.deleted_at');
+            });
+        }
+    }
+
+    /**
+     * Verify that a branch exists, is active and belongs to the
+     * current employee's permitted branch scope.
+     */
+    private function validateBranchAccess(
+        User $actor,
+        int $branchId
+    ): Branch {
+        $branch = Branch::query()
+            ->where('id', $branchId)
+            ->where('is_active', true)
+            ->whereNull('deleted_at')
+            ->first();
+
+        if (!$branch) {
+            throw ValidationException::withMessages([
+                'branch_id' => 'The selected branch does not exist or is inactive.',
+            ]);
+        }
+
+        if (!$actor->isCompanyOwner()) {
+            $actorBranchId = $this->actorBranchId($actor);
+
+            abort_unless(
+                (int) $branch->id === $actorBranchId,
+                403,
+                'You cannot assign staff to another branch.'
+            );
+        }
+
+        return $branch;
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Authorization helpers
+    |--------------------------------------------------------------------------
+    */
+
+    /**
+     * Return roles the current user is allowed to assign.
+     *
+     * Only the Company Owner can assign the Admin role.
+     * The Company Owner role itself is never assignable here.
      */
     private function allowedRolesFor(?User $actor)
     {
         abort_unless($actor && $actor->isActive(), 403);
 
-        return Role::query()
+        $query = Role::query()
             ->where('guard_name', 'web')
-            ->where('name', '!=', 'Company Owner')
-            ->orderBy('name');
+            ->where('name', '!=', 'Company Owner');
+
+        if (!$actor->isCompanyOwner()) {
+            $query->where('name', '!=', 'Admin');
+        }
+
+        return $query->orderBy('name');
     }
 
-    /**
-     * Only Company Owner may create, edit or delete role definitions.
-     */
     private function authorizeRoleDefinitionManagement(
         ?User $actor
     ): void {
@@ -866,9 +1159,6 @@ class StaffController extends Controller
         );
     }
 
-    /**
-     * Protect the Company Owner role from modification or deletion.
-     */
     private function authorizeRoleManagement(Role $role): void
     {
         abort_if(
@@ -880,8 +1170,7 @@ class StaffController extends Controller
     }
 
     /**
-     * Prevent employees from managing their own account here
-     * or managing the Company Owner account.
+     * Restrict non-owners to staff in their own branch.
      */
     private function authorizeStaffTarget(
         User $actor,
@@ -898,11 +1187,24 @@ class StaffController extends Controller
             403,
             'The Company Owner account cannot be managed from staff management.'
         );
+
+        if (!$actor->isCompanyOwner()) {
+            $branchId = $this->actorBranchId($actor);
+
+            $belongsToBranch = $employee->branches()
+                ->where('branches.id', $branchId)
+                ->where('branches.is_active', true)
+                ->whereNull('branches.deleted_at')
+                ->exists();
+
+            abort_unless(
+                $belongsToBranch,
+                403,
+                'You cannot manage staff assigned to another branch.'
+            );
+        }
     }
 
-    /**
-     * Only the Company Owner can manage individual permission overrides.
-     */
     private function authorizeEmployeePermissionManagement(
         ?User $actor
     ): void {
@@ -915,17 +1217,12 @@ class StaffController extends Controller
         );
     }
 
-    /**
-     * Save the permission checklist submitted by the Add/Edit Staff forms.
-     *
-     * Supported values:
-     * - inherit: remove the individual override and use the role permission.
-     * - allow: explicitly allow the permission.
-     * - deny: explicitly deny the permission.
-     *
-     * Input format:
-     * permission_overrides[PERMISSION_ID] = inherit|allow|deny
-     */
+    /*
+    |--------------------------------------------------------------------------
+    | Individual permission overrides
+    |--------------------------------------------------------------------------
+    */
+
     private function syncPermissionOverridesFromForm(
         User $employee,
         array $selections
@@ -933,9 +1230,15 @@ class StaffController extends Controller
         $permissionIds = [];
 
         foreach ($selections as $permissionId => $selection) {
-            if (! is_numeric($permissionId) || (int) $permissionId < 1) {
+            if (!is_numeric($permissionId) || (int) $permissionId < 1) {
                 throw ValidationException::withMessages([
                     'permission_overrides' => 'An invalid permission was submitted.',
+                ]);
+            }
+
+            if (!in_array($selection, ['inherit', 'allow', 'deny'], true)) {
+                throw ValidationException::withMessages([
+                    'permission_overrides' => 'An invalid permission setting was submitted.',
                 ]);
             }
 
@@ -1005,14 +1308,13 @@ class StaffController extends Controller
     |--------------------------------------------------------------------------
     | Legacy role compatibility
     |--------------------------------------------------------------------------
-    | The existing users.role enum only supports admin, manager and cashier.
     */
 
     private function legacyRole(string $role): string
     {
-        return match ($role) {
-            'Admin', 'Company Owner' => 'admin',
-            'Cashier' => 'cashier',
+        return match (strtolower($role)) {
+            'admin' => 'admin',
+            'cashier' => 'cashier',
             default => 'manager',
         };
     }

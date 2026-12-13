@@ -1,4 +1,3 @@
-
 @extends('layouts.app')
 
 @section('title', 'Company Settings')
@@ -31,7 +30,7 @@
         'company_name', 'company_email', 'company_phone', 'company_address',
         'currency', 'timezone', 'date_format',
         'receipt_size', 'receipt_footer', 'receipt_auto_print',
-        'allow_cash', 'allow_mpesa', 'allow_card',
+        'allow_cash', 'allow_mpesa', 'allow_card', 'allow_credit',
         'tax_enabled', 'tax_name', 'tax_rate',
         'allow_negative_stock', 'low_stock_threshold',
         'allow_discounts', 'require_customer', 'require_manager_void',
@@ -54,7 +53,7 @@
         'company' => ['company_name', 'company_email', 'company_phone', 'company_address'],
         'general' => ['currency', 'timezone', 'date_format'],
         'receipt' => ['receipt_size', 'receipt_footer', 'receipt_auto_print'],
-        'payments' => ['allow_cash', 'allow_mpesa', 'allow_card'],
+        'payments' => ['allow_cash', 'allow_mpesa', 'allow_card', 'allow_credit'],
         'tax' => ['tax_enabled', 'tax_name', 'tax_rate'],
         'inventory' => ['allow_negative_stock', 'low_stock_threshold'],
         'roles' => ['name', 'permissions'],
@@ -73,25 +72,34 @@
 
 @push('styles')
 <style>
+/* =========================================================
+   COMPANY SETTINGS — PAGE FOUNDATION
+========================================================= */
+
 .settings-page {
     --sp-bg: #f5f7f5;
-    --sp-card: #fff;
+    --sp-card: #ffffff;
     --sp-soft: #f8faf8;
     --sp-text: #18251e;
     --sp-muted: #78847c;
     --sp-border: #e3e9e4;
-    --sp-input: #fff;
-    --sp-primary: #176b3a;
-    --sp-primary-hover: #12572e;
+    --sp-strong-border: #cbd5ce;
+    --sp-input: #ffffff;
+    --sp-primary: #15803d;
+    --sp-primary-hover: #166534;
     --sp-primary-soft: #edf5ef;
     --sp-danger: #c43c3c;
     --sp-success: #237747;
-    --sp-radius: 12px;
+    --sp-radius: 10px;
 
-    width: 100%;
-    max-width: 100%;
+    width: calc(100% + 16px);
+    max-width: none;
     min-width: 0;
+    margin: 0 0 0 -8px !important;
+    padding: 0 !important;
+
     color: var(--sp-text);
+    font-family: Inter, "Segoe UI", Arial, sans-serif;
     font-size: 13px;
     overflow-x: clip;
 }
@@ -99,17 +107,20 @@
 html[data-theme="dark"] .settings-page,
 html.dark .settings-page,
 body.dark .settings-page,
+.dark .settings-page,
+[data-theme="dark"] .settings-page,
 [data-bs-theme="dark"] .settings-page {
     --sp-bg: #111a14;
-    --sp-card: #19251d;
-    --sp-soft: #202d24;
-    --sp-text: #e7eee8;
-    --sp-muted: #9aa99e;
-    --sp-border: #304137;
-    --sp-input: #131d16;
-    --sp-primary: #58a978;
-    --sp-primary-hover: #70ba8d;
-    --sp-primary-soft: #203a29;
+    --sp-card: #17231b;
+    --sp-soft: #1c3023;
+    --sp-text: #e5eee8;
+    --sp-muted: #9aaba0;
+    --sp-border: #2b3b30;
+    --sp-strong-border: #405346;
+    --sp-input: #111a14;
+    --sp-primary: #4ade80;
+    --sp-primary-hover: #22c55e;
+    --sp-primary-soft: #1c3023;
     --sp-danger: #f07878;
     --sp-success: #77c393;
 }
@@ -123,12 +134,16 @@ body.dark .settings-page,
 .settings-page input,
 .settings-page select,
 .settings-page textarea {
-    font: inherit;
+    font-family: inherit;
 }
 
 .settings-page button {
     cursor: pointer;
 }
+
+/* =========================================================
+   HEADER
+========================================================= */
 
 .settings-page .sp-header {
     display: flex;
@@ -136,7 +151,7 @@ body.dark .settings-page,
     justify-content: space-between;
     gap: 16px;
     flex-wrap: wrap;
-    margin-bottom: 24px;
+    margin-bottom: 20px;
 }
 
 .settings-page .sp-eyebrow {
@@ -144,16 +159,16 @@ body.dark .settings-page,
     font-size: 10px;
     font-weight: 800;
     text-transform: uppercase;
-    letter-spacing: 1.2px;
+    letter-spacing: 1.1px;
     margin-bottom: 7px;
 }
 
 .settings-page .sp-heading h1 {
-    font-size: clamp(23px, 3vw, 30px);
+    font-size: clamp(22px, 3vw, 27px);
     line-height: 1.2;
     font-weight: 800;
-    letter-spacing: -.8px;
-    margin: 0 0 7px;
+    letter-spacing: -.6px;
+    margin: 0 0 5px;
     color: var(--sp-text);
 }
 
@@ -161,7 +176,7 @@ body.dark .settings-page,
     color: var(--sp-muted);
     margin: 0;
     font-size: 12px;
-    line-height: 1.7;
+    line-height: 1.6;
 }
 
 .settings-page .sp-header-meta {
@@ -169,9 +184,9 @@ body.dark .settings-page,
     align-items: center;
     gap: 8px;
     border: 1px solid var(--sp-border);
-    border-radius: 8px;
+    border-radius: 7px;
     background: var(--sp-card);
-    padding: 9px 12px;
+    padding: 8px 11px;
     color: var(--sp-muted);
     font-size: 11px;
     font-weight: 700;
@@ -184,10 +199,14 @@ body.dark .settings-page,
     background: var(--sp-success);
 }
 
+/* =========================================================
+   MAIN LAYOUT
+========================================================= */
+
 .settings-page .sp-layout {
     display: grid;
-    grid-template-columns: 235px minmax(0, 1fr);
-    gap: 20px;
+    grid-template-columns: 225px minmax(0, 1fr);
+    gap: 16px;
     align-items: start;
     min-width: 0;
 }
@@ -198,16 +217,16 @@ body.dark .settings-page,
     background: var(--sp-card);
     border: 1px solid var(--sp-border);
     border-radius: var(--sp-radius);
-    padding: 9px;
+    padding: 8px;
     min-width: 0;
 }
 
 .settings-page .sp-nav-heading {
-    padding: 12px 11px 10px;
+    padding: 11px 10px 9px;
     color: var(--sp-muted);
     font-size: 9px;
     font-weight: 800;
-    letter-spacing: 1.1px;
+    letter-spacing: 1px;
     text-transform: uppercase;
 }
 
@@ -223,16 +242,16 @@ body.dark .settings-page,
     gap: 8px;
     width: 100%;
     min-width: 0;
-    min-height: 42px;
-    padding: 10px 11px;
+    min-height: 39px;
+    padding: 9px 10px;
     text-align: left;
-    border: 0;
+    border: 1px solid transparent;
     border-radius: 7px;
     background: transparent;
     color: var(--sp-muted);
     font-size: 11px;
     font-weight: 650;
-    transition: .18s ease;
+    transition: background-color .15s ease, color .15s ease;
 }
 
 .settings-page .sp-nav button:hover {
@@ -243,6 +262,7 @@ body.dark .settings-page,
 .settings-page .sp-nav button.active {
     color: var(--sp-primary);
     background: var(--sp-primary-soft);
+    border-color: transparent;
     font-weight: 800;
 }
 
@@ -269,16 +289,14 @@ body.dark .settings-page,
 
 .settings-page .sp-panel.active {
     display: block;
-    animation: spEnter .2s ease;
 }
 
-@keyframes spEnter {
-    from { opacity: .5; transform: translateY(4px); }
-    to { opacity: 1; transform: translateY(0); }
-}
+/* =========================================================
+   SECTION HEADINGS
+========================================================= */
 
 .settings-page .sp-section-heading {
-    margin: 0 0 16px;
+    margin: 0 0 15px;
 }
 
 .settings-page .sp-section-heading h2 {
@@ -296,13 +314,17 @@ body.dark .settings-page,
     margin: 0;
 }
 
+/* =========================================================
+   CARDS
+========================================================= */
+
 .settings-page .sp-card {
     min-width: 0;
     background: var(--sp-card);
     border: 1px solid var(--sp-border);
     border-radius: var(--sp-radius);
-    padding: 22px;
-    margin-bottom: 16px;
+    padding: 19px;
+    margin-bottom: 14px;
 }
 
 .settings-page .sp-card-top {
@@ -311,8 +333,8 @@ body.dark .settings-page,
     align-items: flex-start;
     gap: 12px;
     border-bottom: 1px solid var(--sp-border);
-    padding-bottom: 16px;
-    margin-bottom: 19px;
+    padding-bottom: 14px;
+    margin-bottom: 17px;
 }
 
 .settings-page .sp-card-top h3 {
@@ -332,7 +354,7 @@ body.dark .settings-page,
 .settings-page .sp-card-label {
     color: var(--sp-primary);
     background: var(--sp-primary-soft);
-    padding: 6px 9px;
+    padding: 5px 8px;
     border-radius: 5px;
     font-size: 9px;
     font-weight: 800;
@@ -341,10 +363,14 @@ body.dark .settings-page,
     white-space: nowrap;
 }
 
+/* =========================================================
+   FORM GRID AND FIELDS
+========================================================= */
+
 .settings-page .sp-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 18px;
+    gap: 16px;
 }
 
 .settings-page .sp-field {
@@ -355,40 +381,49 @@ body.dark .settings-page,
     grid-column: 1 / -1;
 }
 
-.settings-page .sp-field label {
+.settings-page .sp-field > label {
     display: block;
     color: var(--sp-text);
     font-size: 11px;
-    font-weight: 750;
+    font-weight: 700;
     margin-bottom: 7px;
 }
 
 .settings-page .sp-field input,
 .settings-page .sp-field select,
 .settings-page .sp-field textarea {
+    display: block;
     width: 100%;
     min-width: 0;
-    min-height: 42px;
-    padding: 10px 12px;
-    border: 1px solid var(--sp-border);
+    min-height: 40px;
+    padding: 9px 11px;
+    border: 1px solid var(--sp-strong-border);
     border-radius: 7px;
     background: var(--sp-input);
     color: var(--sp-text);
     outline: none;
+    box-shadow: none;
     font-size: 12px;
-    transition: border-color .18s, box-shadow .18s;
+    transition: border-color .15s ease;
 }
 
 .settings-page .sp-field textarea {
-    min-height: 88px;
+    min-height: 85px;
     resize: vertical;
+}
+
+.settings-page .sp-field input:hover,
+.settings-page .sp-field select:hover,
+.settings-page .sp-field textarea:hover {
+    border-color: var(--sp-strong-border);
 }
 
 .settings-page .sp-field input:focus,
 .settings-page .sp-field select:focus,
 .settings-page .sp-field textarea:focus {
-    border-color: var(--sp-primary);
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--sp-primary) 13%, transparent);
+    border: 1px solid var(--sp-primary);
+    outline: none;
+    box-shadow: none;
 }
 
 .settings-page .sp-field input::placeholder,
@@ -404,6 +439,201 @@ body.dark .settings-page,
     line-height: 1.6;
 }
 
+/* =========================================================
+   CUSTOM DROPDOWN SYSTEM
+========================================================= */
+
+.settings-page .sp-select-wrap {
+    position: relative;
+    width: 100%;
+    min-width: 0;
+}
+
+/* Keep the original select in the form and available for
+   submission, validation and JavaScript synchronization. */
+
+.settings-page .sp-native-select-hidden {
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    overflow: hidden !important;
+    clip: rect(0, 0, 0, 0) !important;
+    clip-path: inset(50%) !important;
+    white-space: nowrap !important;
+    border: 0 !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+}
+
+/* Custom trigger */
+
+.settings-page .sp-custom-select-trigger {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    width: 100%;
+    min-width: 0;
+    min-height: 40px;
+    padding: 9px 11px;
+    border: 1px solid var(--sp-strong-border);
+    border-radius: 7px;
+    background: var(--sp-input);
+    color: var(--sp-text);
+    text-align: left;
+    font-size: 12px;
+    font-weight: 500;
+    outline: none;
+    box-shadow: none;
+    transition: border-color .15s ease, background-color .15s ease;
+}
+
+.settings-page .sp-custom-select-trigger:hover {
+    border-color: var(--sp-strong-border);
+    background: var(--sp-soft);
+}
+
+.settings-page .sp-custom-select-trigger:focus,
+.settings-page .sp-select-wrap.open .sp-custom-select-trigger {
+    border: 1px solid var(--sp-primary);
+    outline: none;
+    box-shadow: none;
+}
+
+.settings-page .sp-custom-select-trigger[aria-invalid="true"] {
+    border-color: var(--sp-danger);
+}
+
+.settings-page .sp-custom-select-value {
+    display: block;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.settings-page .sp-custom-select-arrow {
+    width: 15px;
+    height: 15px;
+    flex: 0 0 15px;
+    color: var(--sp-primary);
+    transition: transform .18s ease;
+}
+
+.settings-page .sp-select-wrap.open .sp-custom-select-arrow {
+    transform: rotate(180deg);
+}
+
+/* Dropdown menu */
+
+.settings-page .sp-custom-select-menu {
+    position: absolute;
+    z-index: 1000;
+    top: calc(100% + 5px);
+    left: 0;
+    right: 0;
+    display: none;
+    max-height: 260px;
+    overflow-y: auto;
+    padding: 5px;
+    border: 1px solid var(--sp-border);
+    border-radius: 8px;
+    background: var(--sp-card);
+    box-shadow: 0 8px 22px rgba(15, 35, 22, .12);
+    scrollbar-width: thin;
+}
+
+.settings-page .sp-select-wrap.open .sp-custom-select-menu {
+    display: block;
+}
+
+.settings-page .sp-custom-select-option {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    width: 100%;
+    min-height: 35px;
+    padding: 8px 10px;
+    border: 1px solid transparent;
+    border-radius: 5px;
+    background: transparent;
+    color: var(--sp-text);
+    text-align: left;
+    font-size: 11px;
+    font-weight: 500;
+    transition: background-color .12s ease, color .12s ease;
+}
+
+.settings-page .sp-custom-select-option:hover,
+.settings-page .sp-custom-select-option.highlighted {
+    background: var(--sp-primary-soft);
+    color: var(--sp-primary);
+}
+
+.settings-page .sp-custom-select-option.selected {
+    background: var(--sp-primary-soft);
+    color: var(--sp-primary);
+    font-weight: 750;
+}
+
+.settings-page .sp-custom-select-option:disabled {
+    color: var(--sp-muted);
+    opacity: .55;
+    cursor: not-allowed;
+}
+
+.settings-page .sp-custom-select-check {
+    display: none;
+    flex: 0 0 auto;
+    color: var(--sp-primary);
+    font-size: 13px;
+    font-weight: 900;
+}
+
+.settings-page .sp-custom-select-option.selected .sp-custom-select-check {
+    display: inline-block;
+}
+
+/* Table dropdown sizing */
+
+.settings-page .sp-table .sp-select-wrap {
+    min-width: 125px;
+}
+
+.settings-page .sp-table .sp-custom-select-trigger {
+    min-height: 34px;
+    padding: 7px 8px;
+    border-radius: 6px;
+    font-size: 11px;
+}
+
+.settings-page .sp-table .sp-custom-select-menu {
+    min-width: 160px;
+}
+
+.settings-page .sp-table .sp-custom-select-option {
+    min-height: 32px;
+    font-size: 10px;
+}
+
+/* Dark dropdown menu */
+
+html[data-theme="dark"] .settings-page .sp-custom-select-menu,
+html.dark .settings-page .sp-custom-select-menu,
+body.dark .settings-page .sp-custom-select-menu,
+.dark .settings-page .sp-custom-select-menu,
+[data-theme="dark"] .settings-page .sp-custom-select-menu,
+[data-bs-theme="dark"] .settings-page .sp-custom-select-menu {
+    box-shadow: 0 8px 22px rgba(0, 0, 0, .3);
+}
+
+/* =========================================================
+   TOGGLE OPTIONS
+========================================================= */
+
 .settings-page .sp-options {
     display: grid;
     gap: 0;
@@ -414,7 +644,7 @@ body.dark .settings-page,
     justify-content: space-between;
     align-items: center;
     gap: 15px;
-    padding: 15px 0;
+    padding: 13px 0;
     border-bottom: 1px solid var(--sp-border);
     min-width: 0;
 }
@@ -467,7 +697,7 @@ body.dark .settings-page,
     inset: 0;
     background: #aab5ac;
     border-radius: 20px;
-    transition: .2s;
+    transition: background-color .2s ease;
 }
 
 .settings-page .sp-switch-track::after {
@@ -479,7 +709,7 @@ body.dark .settings-page,
     left: 3px;
     background: #fff;
     border-radius: 50%;
-    transition: .2s;
+    transition: transform .2s ease;
 }
 
 .settings-page .sp-switch input:checked + .sp-switch-track {
@@ -491,9 +721,13 @@ body.dark .settings-page,
 }
 
 .settings-page .sp-switch input:focus-visible + .sp-switch-track {
-    outline: 3px solid var(--sp-primary);
+    outline: 2px solid var(--sp-primary);
     outline-offset: 3px;
 }
+
+/* =========================================================
+   ACTION BUTTONS
+========================================================= */
 
 .settings-page .sp-actions {
     display: flex;
@@ -502,20 +736,20 @@ body.dark .settings-page,
     gap: 9px;
     flex-wrap: wrap;
     border-top: 1px solid var(--sp-border);
-    margin-top: 21px;
-    padding-top: 16px;
+    margin-top: 19px;
+    padding-top: 14px;
 }
 
 .settings-page .sp-btn {
-    min-height: 38px;
-    padding: 9px 14px;
+    min-height: 37px;
+    padding: 8px 13px;
     border: 1px solid var(--sp-border);
     border-radius: 7px;
     background: var(--sp-card);
     color: var(--sp-text);
     font-size: 11px;
-    font-weight: 750;
-    transition: .18s;
+    font-weight: 700;
+    transition: background-color .15s ease, border-color .15s ease, color .15s ease;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -527,20 +761,28 @@ body.dark .settings-page,
 }
 
 .settings-page .sp-btn.primary {
-    background: var(--sp-primary);
+    background: #15803d;
     color: #fff;
-    border-color: var(--sp-primary);
+    border-color: #15803d;
 }
 
 .settings-page .sp-btn.primary:hover {
-    background: var(--sp-primary-hover);
-    border-color: var(--sp-primary-hover);
+    background: #166534;
+    border-color: #166534;
 }
 
 .settings-page .sp-btn.danger {
     color: var(--sp-danger);
     border-color: color-mix(in srgb, var(--sp-danger) 35%, var(--sp-border));
 }
+
+.settings-page .sp-btn.danger:hover {
+    background: var(--sp-soft);
+}
+
+/* =========================================================
+   TABLES
+========================================================= */
 
 .settings-page .sp-table-wrap {
     max-width: 100%;
@@ -559,7 +801,7 @@ body.dark .settings-page,
 }
 
 .settings-page .sp-table th {
-    padding: 12px 13px;
+    padding: 11px 12px;
     background: var(--sp-soft);
     color: var(--sp-muted);
     border-bottom: 1px solid var(--sp-border);
@@ -568,11 +810,11 @@ body.dark .settings-page,
     font-size: 9px;
     font-weight: 800;
     text-transform: uppercase;
-    letter-spacing: .7px;
+    letter-spacing: .6px;
 }
 
 .settings-page .sp-table td {
-    padding: 13px;
+    padding: 12px;
     border-bottom: 1px solid var(--sp-border);
     font-size: 11px;
     vertical-align: middle;
@@ -587,16 +829,24 @@ body.dark .settings-page,
     background: var(--sp-soft);
 }
 
-.settings-page .sp-table input,
-.settings-page .sp-table select {
+.settings-page .sp-table input {
     min-height: 34px;
     max-width: 100%;
-    padding: 7px;
+    padding: 7px 8px;
     background: var(--sp-input);
-    border: 1px solid var(--sp-border);
+    border: 1px solid var(--sp-strong-border);
     border-radius: 6px;
     color: var(--sp-text);
     font-size: 11px;
+    outline: none;
+    box-shadow: none;
+    transition: border-color .15s ease;
+}
+
+.settings-page .sp-table input:focus {
+    border: 1px solid var(--sp-primary);
+    outline: none;
+    box-shadow: none;
 }
 
 .settings-page .sp-badge {
@@ -610,16 +860,20 @@ body.dark .settings-page,
     font-weight: 800;
 }
 
+/* =========================================================
+   NOTES AND EMPTY STATES
+========================================================= */
+
 .settings-page .sp-note {
     background: var(--sp-soft);
     border: 1px solid var(--sp-border);
     border-left: 3px solid var(--sp-primary);
-    padding: 13px 15px;
+    padding: 12px 14px;
     border-radius: 6px;
     color: var(--sp-muted);
     font-size: 11px;
     line-height: 1.7;
-    margin-bottom: 18px;
+    margin-bottom: 16px;
 }
 
 .settings-page .sp-note strong {
@@ -628,27 +882,31 @@ body.dark .settings-page,
 
 .settings-page .sp-empty {
     text-align: center;
-    padding: 30px 15px;
+    padding: 28px 15px;
     color: var(--sp-muted);
     font-size: 11px;
 }
 
+/* =========================================================
+   ROLE PERMISSIONS
+========================================================= */
+
 .settings-page .sp-role-permissions {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 11px;
+    gap: 10px;
 }
 
 .settings-page .sp-permission-group {
     min-width: 0;
-    padding: 13px;
+    padding: 12px;
     border: 1px solid var(--sp-border);
     border-radius: 8px;
     background: var(--sp-soft);
 }
 
 .settings-page .sp-permission-group h4 {
-    margin: 0 0 11px;
+    margin: 0 0 10px;
     font-size: 11px;
     font-weight: 800;
     color: var(--sp-text);
@@ -662,6 +920,7 @@ body.dark .settings-page,
     font-size: 10px;
     color: var(--sp-muted);
     line-height: 1.5;
+    cursor: pointer;
 }
 
 .settings-page .sp-check input {
@@ -670,11 +929,15 @@ body.dark .settings-page,
     flex-shrink: 0;
 }
 
+/* =========================================================
+   FEEDBACK MESSAGES
+========================================================= */
+
 .settings-page .sp-flash,
 .settings-page .sp-error {
     border-radius: 7px;
-    padding: 12px 14px;
-    margin-bottom: 16px;
+    padding: 11px 13px;
+    margin-bottom: 14px;
     font-size: 11px;
     line-height: 1.6;
 }
@@ -691,16 +954,55 @@ body.dark .settings-page,
     border: 1px solid #f0caca;
 }
 
+/* =========================================================
+   DARK MODE
+========================================================= */
+
+html[data-theme="dark"] .settings-page .sp-flash,
+html.dark .settings-page .sp-flash,
+body.dark .settings-page .sp-flash,
+.dark .settings-page .sp-flash,
+[data-theme="dark"] .settings-page .sp-flash,
+[data-bs-theme="dark"] .settings-page .sp-flash {
+    color: #86efac;
+    background: #142d1d;
+    border-color: #285b39;
+}
+
+html[data-theme="dark"] .settings-page .sp-error,
+html.dark .settings-page .sp-error,
+body.dark .settings-page .sp-error,
+.dark .settings-page .sp-error,
+[data-theme="dark"] .settings-page .sp-error,
+[data-bs-theme="dark"] .settings-page .sp-error {
+    color: #fda4af;
+    background: #351b22;
+    border-color: #65313c;
+}
+
+/* =========================================================
+   ACCESSIBILITY
+========================================================= */
+
 .settings-page button:focus-visible,
 .settings-page a:focus-visible {
     outline: 2px solid var(--sp-primary);
-    outline-offset: 3px;
+    outline-offset: 2px;
 }
+
+.settings-page .sp-custom-select-trigger:focus-visible {
+    outline: none;
+    border: 1px solid var(--sp-primary);
+}
+
+/* =========================================================
+   RESPONSIVE
+========================================================= */
 
 @media (max-width: 950px) {
     .settings-page .sp-layout {
         grid-template-columns: minmax(0, 1fr);
-        gap: 14px;
+        gap: 12px;
     }
 
     .settings-page .sp-sidebar {
@@ -724,13 +1026,19 @@ body.dark .settings-page,
         width: auto;
         flex: 0 0 auto;
         white-space: nowrap;
-        min-height: 37px;
+        min-height: 36px;
     }
 }
 
 @media (max-width: 600px) {
+    .settings-page {
+        width: 100%;
+        margin: 0 !important;
+        padding: 0 !important;
+    }
+
     .settings-page .sp-header {
-        margin-bottom: 17px;
+        margin-bottom: 15px;
     }
 
     .settings-page .sp-header-meta {
@@ -747,8 +1055,12 @@ body.dark .settings-page,
     }
 
     .settings-page .sp-card {
-        padding: 15px;
+        padding: 14px;
         margin-bottom: 12px;
+    }
+
+    .settings-page .sp-card-top {
+        gap: 8px;
     }
 
     .settings-page .sp-actions {
@@ -766,7 +1078,11 @@ body.dark .settings-page,
 
     .settings-page .sp-nav button {
         font-size: 10px;
-        padding: 9px 10px;
+        padding: 8px 10px;
+    }
+
+    .settings-page .sp-option {
+        gap: 10px;
     }
 }
 
@@ -779,17 +1095,9 @@ body.dark .settings-page,
         font-size: 22px;
     }
 
-    .settings-page .sp-option {
-        gap: 8px;
-    }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .settings-page *,
-    .settings-page *::before,
-    .settings-page *::after {
-        animation-duration: .01ms !important;
-        transition-duration: .01ms !important;
+    .settings-page .sp-card-label {
+        font-size: 8px;
+        padding: 5px 6px;
     }
 }
 </style>
@@ -802,7 +1110,6 @@ body.dark .settings-page,
         <div class="sp-heading">
             <div class="sp-eyebrow">Company administration</div>
             <h1>Settings</h1>
-            
         </div>
 
         <div class="sp-header-meta">
@@ -812,11 +1119,15 @@ body.dark .settings-page,
     </header>
 
     @if(session('success'))
-        <div class="sp-flash" role="status">{{ session('success') }}</div>
+        <div class="sp-flash" role="status">
+            {{ session('success') }}
+        </div>
     @endif
 
     @if(session('error'))
-        <div class="sp-error" role="alert">{{ session('error') }}</div>
+        <div class="sp-error" role="alert">
+            {{ session('error') }}
+        </div>
     @endif
 
     @if($errors->any())
@@ -1018,7 +1329,7 @@ body.dark .settings-page,
                             </div>
                         </div>
 
-                        <div class="sp-options" style="margin-top:20px;">
+                        <div class="sp-options" style="margin-top:18px;">
                             <div class="sp-option">
                                 <div class="sp-option-copy">
                                     <strong>Automatic receipt printing</strong>
@@ -1055,35 +1366,44 @@ body.dark .settings-page,
                         <span class="sp-card-label">Payments</span>
                     </div>
 
-                    <form method="POST" action="{{ route('settings.update') }}">
-                        @csrf
-                        @method('PUT')
-                        @php $hiddenSettings(['allow_cash','allow_mpesa','allow_card']); @endphp
+                   
+<form method="POST" action="{{ route('settings.update') }}">
+    @csrf
+    @method('PUT')
+    @php $hiddenSettings(['allow_cash','allow_mpesa','allow_card','allow_credit']); @endphp
 
-                        <div class="sp-options">
-                            @foreach([
-                                'allow_cash' => ['Cash payments','Allow cash transactions during checkout.'],
-                                'allow_mpesa' => ['M-Pesa payments','Allow M-Pesa payments to be recorded.'],
-                                'allow_card' => ['Card payments','Allow card transactions to be recorded.']
-                            ] as $key => $details)
-                                <div class="sp-option">
-                                    <div class="sp-option-copy">
-                                        <strong>{{ $details[0] }}</strong>
-                                        <span>{{ $details[1] }}</span>
-                                    </div>
-                                    <label class="sp-switch" aria-label="{{ $details[0] }}">
-                                        <input type="hidden" name="{{ $key }}" value="0">
-                                        <input type="checkbox" name="{{ $key }}" value="1" @checked($isChecked($key, $key === 'allow_cash'))>
-                                        <span class="sp-switch-track"></span>
-                                    </label>
-                                </div>
-                            @endforeach
-                        </div>
+    <div class="sp-options">
+        @foreach([
+            'allow_cash' => ['Cash payments','Allow cash transactions during checkout.'],
+            'allow_mpesa' => ['M-Pesa payments','Allow M-Pesa payments to be recorded.'],
+            'allow_card' => ['Card payments','Allow card transactions to be recorded.'],
+            'allow_credit' => ['Credit payments','Allow eligible customers to purchase goods on credit.']
+        ] as $key => $details)
+            <div class="sp-option">
+                <div class="sp-option-copy">
+                    <strong>{{ $details[0] }}</strong>
+                    <span>{{ $details[1] }}</span>
+                </div>
 
-                        <div class="sp-actions">
-                            <button class="sp-btn primary" type="submit">Save payment settings</button>
-                        </div>
-                    </form>
+                <label class="sp-switch" aria-label="{{ $details[0] }}">
+                    <input type="hidden" name="{{ $key }}" value="0">
+                    <input
+                        type="checkbox"
+                        name="{{ $key }}"
+                        value="1"
+                        @checked($isChecked($key, $key === 'allow_cash'))
+                    >
+                    <span class="sp-switch-track"></span>
+                </label>
+            </div>
+        @endforeach
+    </div>
+
+    <div class="sp-actions">
+        <button class="sp-btn primary" type="submit">Save payment settings</button>
+    </div>
+</form>
+
                 </div>
             </section>
 
@@ -1108,7 +1428,7 @@ body.dark .settings-page,
                         @method('PUT')
                         @php $hiddenSettings(['tax_enabled','tax_name','tax_rate']); @endphp
 
-                        <div class="sp-options" style="margin-bottom:20px;">
+                        <div class="sp-options" style="margin-bottom:18px;">
                             <div class="sp-option">
                                 <div class="sp-option-copy">
                                     <strong>Enable tax calculations</strong>
@@ -1162,7 +1482,7 @@ body.dark .settings-page,
                         @method('PUT')
                         @php $hiddenSettings(['allow_negative_stock','low_stock_threshold']); @endphp
 
-                        <div class="sp-options" style="margin-bottom:20px;">
+                        <div class="sp-options" style="margin-bottom:18px;">
                             <div class="sp-option">
                                 <div class="sp-option-copy">
                                     <strong>Allow negative stock</strong>
@@ -1193,6 +1513,7 @@ body.dark .settings-page,
             <section class="sp-panel" id="panel-roles">
                 <div class="sp-section-heading">
                     <h2>Roles & permissions</h2>
+                    <p>Manage role definitions and the permissions assigned to each role.</p>
                 </div>
 
                 @if($isOwner)
@@ -1200,6 +1521,7 @@ body.dark .settings-page,
                         <div class="sp-card-top">
                             <div>
                                 <h3>Create a role</h3>
+                                <p>Define a staff role and select the permissions it should receive.</p>
                             </div>
                             <span class="sp-card-label">Access control</span>
                         </div>
@@ -1213,8 +1535,8 @@ body.dark .settings-page,
                             </div>
 
                             @if(!empty($permissionGroups))
-                                <div style="margin-top:22px;">
-                                    <h3 style="font-size:12px;font-weight:800;margin:0 0 13px;">Permission assignments</h3>
+                                <div style="margin-top:20px;">
+                                    <h3 style="font-size:12px;font-weight:800;margin:0 0 12px;color:var(--sp-text);">Permission assignments</h3>
 
                                     <div class="sp-role-permissions">
                                         @foreach($permissionGroups as $group => $permissions)
@@ -1263,6 +1585,7 @@ body.dark .settings-page,
                     <div class="sp-card-top">
                         <div>
                             <h3>Existing roles</h3>
+                            <p>Review the roles currently configured for your company.</p>
                         </div>
                         <span class="sp-card-label">{{ $roles->count() }} roles</span>
                     </div>
@@ -1443,59 +1766,408 @@ body.dark .settings-page,
 @push('scripts')
 <script>
 document.addEventListener('DOMContentLoaded', function () {
+    const settingsPage = document.querySelector('.settings-page');
+
+    if (!settingsPage) return;
+
+    /* =====================================================
+       SETTINGS PANEL NAVIGATION
+    ===================================================== */
+
     const navigation = document.getElementById('settingsNav');
 
-    if (!navigation) return;
+    if (navigation) {
+        const buttons = navigation.querySelectorAll('[data-panel]');
+        const panels = settingsPage.querySelectorAll('.sp-panel');
 
-    const buttons = navigation.querySelectorAll('[data-panel]');
-    const panels = document.querySelectorAll('.settings-page .sp-panel');
+        function activatePanel(name) {
+            const target = document.getElementById('panel-' + name);
 
-    function activatePanel(name) {
-        const target = document.getElementById('panel-' + name);
+            if (!target) return;
 
-        if (!target) return;
+            buttons.forEach(function (button) {
+                const active = button.dataset.panel === name;
+
+                button.classList.toggle('active', active);
+                button.setAttribute('aria-current', active ? 'page' : 'false');
+            });
+
+            panels.forEach(function (panel) {
+                panel.classList.toggle('active', panel.id === 'panel-' + name);
+            });
+
+            try {
+                sessionStorage.setItem('company-settings-active-panel', name);
+            } catch (error) {
+                // Navigation remains functional without session storage.
+            }
+        }
 
         buttons.forEach(function (button) {
-            const active = button.dataset.panel === name;
-
-            button.classList.toggle('active', active);
-            button.setAttribute('aria-current', active ? 'page' : 'false');
+            button.addEventListener('click', function () {
+                activatePanel(button.dataset.panel);
+            });
         });
 
-        panels.forEach(function (panel) {
-            panel.classList.toggle('active', panel.id === 'panel-' + name);
+        let initialPanel = 'company';
+
+        @if($errors->any())
+            initialPanel = @json($errorPanel);
+        @else
+            try {
+                const savedPanel = sessionStorage.getItem('company-settings-active-panel');
+
+                if (savedPanel && document.getElementById('panel-' + savedPanel)) {
+                    initialPanel = savedPanel;
+                }
+            } catch (error) {
+                // Fall back to the company profile.
+            }
+        @endif
+
+        activatePanel(initialPanel);
+    }
+
+    /* =====================================================
+       CUSTOM DROPDOWNS
+    ===================================================== */
+
+    const dropdowns = [];
+
+    function closeDropdown(dropdown, returnFocus = false) {
+        dropdown.wrapper.classList.remove('open');
+        dropdown.trigger.setAttribute('aria-expanded', 'false');
+        dropdown.menu.hidden = true;
+
+        dropdown.options.forEach(function (option) {
+            option.classList.remove('highlighted');
         });
 
-        try {
-            sessionStorage.setItem('company-settings-active-panel', name);
-        } catch (error) {
-            // Navigation remains functional without session storage.
+        if (returnFocus) {
+            dropdown.trigger.focus();
         }
     }
 
-    buttons.forEach(function (button) {
-        button.addEventListener('click', function () {
-            activatePanel(button.dataset.panel);
+    function closeAllDropdowns(except = null) {
+        dropdowns.forEach(function (dropdown) {
+            if (dropdown !== except) {
+                closeDropdown(dropdown);
+            }
         });
+    }
+
+    function getEnabledOptions(dropdown) {
+        return dropdown.options.filter(function (button) {
+            return !button.disabled;
+        });
+    }
+
+    function highlightOption(dropdown, index) {
+        const enabled = getEnabledOptions(dropdown);
+
+        if (!enabled.length) return;
+
+        const safeIndex = Math.max(0, Math.min(index, enabled.length - 1));
+
+        enabled.forEach(function (option, optionIndex) {
+            const active = optionIndex === safeIndex;
+
+            option.classList.toggle('highlighted', active);
+
+            if (active) {
+                option.scrollIntoView({ block: 'nearest' });
+            }
+        });
+    }
+
+    function syncDropdown(dropdown) {
+        const selectedOption = dropdown.select.options[dropdown.select.selectedIndex];
+
+        dropdown.value.textContent = selectedOption
+            ? selectedOption.textContent.trim()
+            : 'Select an option';
+
+        dropdown.options.forEach(function (button) {
+            const selected = button.dataset.value === dropdown.select.value;
+
+            button.classList.toggle('selected', selected);
+            button.setAttribute('aria-selected', selected ? 'true' : 'false');
+        });
+
+        dropdown.trigger.setAttribute(
+            'aria-label',
+            dropdown.select.getAttribute('aria-label') ||
+            dropdown.select.labels?.[0]?.textContent?.trim() ||
+            'Select an option'
+        );
+
+        dropdown.trigger.setAttribute(
+            'aria-required',
+            dropdown.select.required ? 'true' : 'false'
+        );
+    }
+
+    function selectDropdownOption(dropdown, value) {
+        const matchingOption = Array.from(dropdown.select.options).find(function (option) {
+            return option.value === value && !option.disabled;
+        });
+
+        if (!matchingOption) return;
+
+        dropdown.select.value = value;
+
+        dropdown.select.dispatchEvent(new Event('change', {
+            bubbles: true
+        }));
+
+        dropdown.trigger.removeAttribute('aria-invalid');
+
+        syncDropdown(dropdown);
+        closeDropdown(dropdown);
+        dropdown.trigger.focus();
+    }
+
+    function enhanceSelect(select) {
+        if (select.dataset.customDropdownReady === 'true') return;
+
+        const wrapper = document.createElement('div');
+        wrapper.className = 'sp-select-wrap';
+
+        select.parentNode.insertBefore(wrapper, select);
+        wrapper.appendChild(select);
+
+        select.classList.add('sp-native-select-hidden');
+        select.dataset.customDropdownReady = 'true';
+
+        const trigger = document.createElement('button');
+        trigger.type = 'button';
+        trigger.className = 'sp-custom-select-trigger';
+        trigger.setAttribute('aria-haspopup', 'listbox');
+        trigger.setAttribute('aria-expanded', 'false');
+
+        const value = document.createElement('span');
+        value.className = 'sp-custom-select-value';
+
+        const arrow = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        arrow.setAttribute('viewBox', '0 0 24 24');
+        arrow.setAttribute('fill', 'none');
+        arrow.setAttribute('stroke', 'currentColor');
+        arrow.setAttribute('stroke-width', '2');
+        arrow.setAttribute('stroke-linecap', 'round');
+        arrow.setAttribute('stroke-linejoin', 'round');
+        arrow.classList.add('sp-custom-select-arrow');
+
+        const arrowPath = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        arrowPath.setAttribute('d', 'm6 9 6 6 6-6');
+        arrow.appendChild(arrowPath);
+
+        trigger.appendChild(value);
+        trigger.appendChild(arrow);
+
+        const menu = document.createElement('div');
+        menu.className = 'sp-custom-select-menu';
+        menu.setAttribute('role', 'listbox');
+        menu.hidden = true;
+
+        if (select.multiple) {
+            // Keep native multiple selects unchanged.
+            wrapper.removeChild(select);
+            wrapper.parentNode.insertBefore(select, wrapper);
+            wrapper.remove();
+            select.classList.remove('sp-native-select-hidden');
+            select.dataset.customDropdownReady = 'false';
+            return;
+        }
+
+        const optionButtons = [];
+
+        Array.from(select.options).forEach(function (nativeOption, index) {
+            const optionButton = document.createElement('button');
+            optionButton.type = 'button';
+            optionButton.className = 'sp-custom-select-option';
+            optionButton.setAttribute('role', 'option');
+            optionButton.dataset.value = nativeOption.value;
+            optionButton.textContent = nativeOption.textContent.trim();
+            optionButton.disabled = nativeOption.disabled;
+
+            if (nativeOption.disabled) {
+                optionButton.setAttribute('aria-disabled', 'true');
+            }
+
+            const check = document.createElement('span');
+            check.className = 'sp-custom-select-check';
+            check.setAttribute('aria-hidden', 'true');
+            check.textContent = '✓';
+
+            optionButton.appendChild(check);
+
+            optionButton.addEventListener('click', function () {
+                selectDropdownOption(dropdown, nativeOption.value);
+            });
+
+            menu.appendChild(optionButton);
+            optionButtons.push(optionButton);
+        });
+
+        wrapper.appendChild(trigger);
+        wrapper.appendChild(menu);
+
+        const dropdown = {
+            select: select,
+            wrapper: wrapper,
+            trigger: trigger,
+            value: value,
+            menu: menu,
+            options: optionButtons
+        };
+
+        dropdowns.push(dropdown);
+
+        syncDropdown(dropdown);
+
+        trigger.addEventListener('click', function () {
+            const isOpen = wrapper.classList.contains('open');
+
+            closeAllDropdowns(dropdown);
+
+            if (isOpen) {
+                closeDropdown(dropdown);
+                return;
+            }
+
+            wrapper.classList.add('open');
+            menu.hidden = false;
+            trigger.setAttribute('aria-expanded', 'true');
+
+            const enabled = getEnabledOptions(dropdown);
+            const selectedIndex = enabled.findIndex(function (option) {
+                return option.dataset.value === select.value;
+            });
+
+            highlightOption(dropdown, selectedIndex >= 0 ? selectedIndex : 0);
+        });
+
+        trigger.addEventListener('keydown', function (event) {
+            const enabled = getEnabledOptions(dropdown);
+
+            if (!enabled.length) return;
+
+            const currentIndex = enabled.findIndex(function (option) {
+                return option.classList.contains('highlighted');
+            });
+
+            if (event.key === 'ArrowDown') {
+                event.preventDefault();
+
+                if (!wrapper.classList.contains('open')) {
+                    closeAllDropdowns(dropdown);
+                    wrapper.classList.add('open');
+                    menu.hidden = false;
+                    trigger.setAttribute('aria-expanded', 'true');
+                    highlightOption(dropdown, 0);
+                } else {
+                    highlightOption(dropdown, currentIndex < 0 ? 0 : currentIndex + 1);
+                }
+            }
+
+            if (event.key === 'ArrowUp') {
+                event.preventDefault();
+
+                if (!wrapper.classList.contains('open')) {
+                    closeAllDropdowns(dropdown);
+                    wrapper.classList.add('open');
+                    menu.hidden = false;
+                    trigger.setAttribute('aria-expanded', 'true');
+                    highlightOption(dropdown, enabled.length - 1);
+                } else {
+                    highlightOption(
+                        dropdown,
+                        currentIndex < 0 ? enabled.length - 1 : currentIndex - 1
+                    );
+                }
+            }
+
+            if (event.key === 'Enter' || event.key === ' ') {
+                if (wrapper.classList.contains('open')) {
+                    event.preventDefault();
+
+                    const highlighted = enabled.find(function (option) {
+                        return option.classList.contains('highlighted');
+                    });
+
+                    if (highlighted) {
+                        selectDropdownOption(dropdown, highlighted.dataset.value);
+                    }
+                } else if (event.key === 'Enter') {
+                    event.preventDefault();
+                    trigger.click();
+                }
+            }
+
+            if (event.key === 'Escape') {
+                closeDropdown(dropdown);
+            }
+
+            if (event.key === 'Tab') {
+                closeDropdown(dropdown);
+            }
+
+            if (event.key === 'Home' && wrapper.classList.contains('open')) {
+                event.preventDefault();
+                highlightOption(dropdown, 0);
+            }
+
+            if (event.key === 'End' && wrapper.classList.contains('open')) {
+                event.preventDefault();
+                highlightOption(dropdown, enabled.length - 1);
+            }
+        });
+
+        select.addEventListener('change', function () {
+            syncDropdown(dropdown);
+        });
+
+        select.addEventListener('invalid', function () {
+            trigger.setAttribute('aria-invalid', 'true');
+
+            const panel = select.closest('.sp-panel');
+
+            if (panel && !panel.classList.contains('active')) {
+                const panelName = panel.id.replace('panel-', '');
+                const navButton = navigation?.querySelector('[data-panel="' + panelName + '"]');
+
+                if (navButton) {
+                    navButton.click();
+                }
+            }
+
+            setTimeout(function () {
+                trigger.focus();
+            }, 0);
+        });
+
+        select.form?.addEventListener('reset', function () {
+            setTimeout(function () {
+                syncDropdown(dropdown);
+                trigger.removeAttribute('aria-invalid');
+            }, 0);
+        });
+    }
+
+    settingsPage.querySelectorAll('select').forEach(enhanceSelect);
+
+    document.addEventListener('click', function (event) {
+        if (!event.target.closest('.sp-select-wrap')) {
+            closeAllDropdowns();
+        }
     });
 
-    let initialPanel = 'company';
-
-    @if($errors->any())
-        initialPanel = @json($errorPanel);
-    @else
-        try {
-            const savedPanel = sessionStorage.getItem('company-settings-active-panel');
-
-            if (savedPanel && document.getElementById('panel-' + savedPanel)) {
-                initialPanel = savedPanel;
-            }
-        } catch (error) {
-            // Fall back to the company profile.
+    document.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape') {
+            closeAllDropdowns();
         }
-    @endif
+    });
 
-    activatePanel(initialPanel);
 });
 </script>
 @endpush

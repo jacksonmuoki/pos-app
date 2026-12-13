@@ -7,6 +7,20 @@
 @push('styles')
 <style>
     .customer-create {
+        width: calc(100% + 16px);
+        margin: 0 0 0 -8px !important;
+        padding: 0 !important;
+        max-width: none;
+        min-width: 0;
+        color: var(--text);
+    }
+
+    .customer-create,
+    .customer-create * {
+        box-sizing: border-box;
+    }
+
+    .customer-create .form-wrapper {
         max-width: 850px;
         margin: 0 auto;
     }
@@ -19,7 +33,8 @@
         font-size: 12px;
         font-weight: 700;
         margin-bottom: 22px;
-        transition: .2s;
+        text-decoration: none;
+        transition: color .18s ease;
     }
 
     .customer-create .back-link:hover {
@@ -29,6 +44,10 @@
     .customer-create .form-card {
         padding: 0;
         overflow: hidden;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        box-shadow: none;
     }
 
     .customer-create .form-header {
@@ -108,6 +127,7 @@
     }
 
     .customer-create .form-control {
+        display: block;
         width: 100%;
         min-height: 46px;
         padding: 11px 14px 11px 42px;
@@ -117,12 +137,15 @@
         color: var(--text);
         font-size: 13px;
         outline: none;
-        transition: .2s;
+        box-shadow: none;
+        transition: border-color .18s ease, background-color .18s ease;
     }
 
-    .customer-create .form-control:focus {
-        border-color: var(--primary);
-        box-shadow: 0 0 0 3px rgba(21, 128, 61, .09);
+    .customer-create .form-control:focus,
+    .customer-create .form-control:focus-visible {
+        border: 1px solid var(--primary);
+        outline: none;
+        box-shadow: none;
         background: var(--surface);
     }
 
@@ -172,7 +195,7 @@
         font-size: 12px;
         font-weight: 700;
         text-decoration: none;
-        transition: .2s;
+        transition: background-color .18s ease, border-color .18s ease, color .18s ease;
     }
 
     .customer-create .save-btn {
@@ -195,6 +218,15 @@
 
     .customer-create .cancel-btn:hover {
         background: var(--surface-soft);
+        border-color: var(--primary);
+        color: var(--text);
+    }
+
+    .customer-create .back-link:focus-visible,
+    .customer-create .save-btn:focus-visible,
+    .customer-create .cancel-btn:focus-visible {
+        outline: 2px solid var(--primary);
+        outline-offset: 2px;
     }
 
     .customer-create .error-message {
@@ -203,11 +235,88 @@
         margin-top: 6px;
     }
 
-    [data-theme="dark"] .customer-create .error-message {
+    /* Dark mode */
+    .dark .customer-create .form-card,
+    [data-theme="dark"] .customer-create .form-card,
+    html.dark .customer-create .form-card,
+    body.dark .customer-create .form-card,
+    [data-bs-theme="dark"] .customer-create .form-card {
+        background: #17231b;
+        border-color: #2b3b30;
+        box-shadow: none;
+    }
+
+    .dark .customer-create .form-control,
+    [data-theme="dark"] .customer-create .form-control,
+    html.dark .customer-create .form-control,
+    body.dark .customer-create .form-control,
+    [data-bs-theme="dark"] .customer-create .form-control {
+        background: #111a14;
+        border-color: #405346;
+        color: #e5eee8;
+    }
+
+    .dark .customer-create .form-control:focus,
+    [data-theme="dark"] .customer-create .form-control:focus,
+    html.dark .customer-create .form-control:focus,
+    body.dark .customer-create .form-control:focus,
+    [data-bs-theme="dark"] .customer-create .form-control:focus {
+        border-color: #4ade80;
+        background: #17231b;
+        box-shadow: none;
+    }
+
+    .dark .customer-create .form-footer,
+    [data-theme="dark"] .customer-create .form-footer,
+    html.dark .customer-create .form-footer,
+    body.dark .customer-create .form-footer,
+    [data-bs-theme="dark"] .customer-create .form-footer {
+        background: #1c3023;
+        border-color: #2b3b30;
+    }
+
+    .dark .customer-create .form-header,
+    [data-theme="dark"] .customer-create .form-header,
+    html.dark .customer-create .form-header,
+    body.dark .customer-create .form-header,
+    [data-bs-theme="dark"] .customer-create .form-header {
+        border-color: #2b3b30;
+    }
+
+    .dark .customer-create .cancel-btn,
+    [data-theme="dark"] .customer-create .cancel-btn,
+    html.dark .customer-create .cancel-btn,
+    body.dark .customer-create .cancel-btn,
+    [data-bs-theme="dark"] .customer-create .cancel-btn {
+        background: #17231b;
+        border-color: #405346;
+        color: #e5eee8;
+    }
+
+    .dark .customer-create .cancel-btn:hover,
+    [data-theme="dark"] .customer-create .cancel-btn:hover,
+    html.dark .customer-create .cancel-btn:hover,
+    body.dark .customer-create .cancel-btn:hover,
+    [data-bs-theme="dark"] .customer-create .cancel-btn:hover {
+        background: #1c3023;
+        border-color: #4ade80;
+    }
+
+    .dark .customer-create .error-message,
+    [data-theme="dark"] .customer-create .error-message,
+    html.dark .customer-create .error-message,
+    body.dark .customer-create .error-message,
+    [data-bs-theme="dark"] .customer-create .error-message {
         color: #fca5a5;
     }
 
     @media(max-width: 600px) {
+        .customer-create {
+            width: 100%;
+            margin: 0 !important;
+            padding: 0 !important;
+        }
+
         .customer-create .form-header,
         .customer-create .form-body {
             padding: 19px;
@@ -238,161 +347,159 @@
 
 <div class="customer-create">
 
-    {{-- BACK NAVIGATION --}}
-    <a href="{{ route('customers.index') }}" class="back-link">
-        <i class="fa-solid fa-arrow-left"></i>
-        Back to Customers
-    </a>
+    <div class="form-wrapper">
 
-    {{-- FORM CARD --}}
-    <div class="card form-card">
+        {{-- FORM CARD --}}
+        <div class="card form-card">
 
-        <div class="form-header">
-            <div class="header-icon">
-                <i class="fa-solid fa-user-plus"></i>
+            <div class="form-header">
+                <div class="header-icon">
+                    <i class="fa-solid fa-user-plus"></i>
+                </div>
+
+                <div>
+                    <h4 class="form-title">Register New Customer</h4>
+                    <p class="form-subtitle">
+                        Add a customer to your business directory.
+                    </p>
+                </div>
             </div>
 
-            <div>
-                <h4 class="form-title">Register New Customer</h4>
-                <p class="form-subtitle">
-                    Add a customer to your business directory.
-                </p>
-            </div>
+            <form method="POST" action="{{ route('customers.store') }}">
+                @csrf
+
+                <div class="form-body">
+
+                    @if($errors->any())
+                        <div class="alert alert-danger mb-4">
+                            <i class="fa-solid fa-circle-exclamation me-2"></i>
+                            Please correct the errors below before saving.
+                        </div>
+                    @endif
+
+                    <div class="section-heading">
+                        <i class="fa-solid fa-address-card me-2"></i>
+                        Customer Information
+                    </div>
+
+                    {{-- CUSTOMER NAME --}}
+                    <div class="form-group">
+                        <label for="customer-name" class="form-label">
+                            Customer Full Name
+                            <span class="required">*</span>
+                        </label>
+
+                        <div class="input-wrapper">
+                            <i class="fa-solid fa-user"></i>
+
+                            <input
+                                type="text"
+                                id="customer-name"
+                                name="name"
+                                class="form-control"
+                                value="{{ old('name') }}"
+                                placeholder="Enter customer's full name"
+                                maxlength="255"
+                                autocomplete="name"
+                                required
+                            >
+                        </div>
+
+                        @error('name')
+                            <div class="error-message">{{ $message }}</div>
+                        @enderror
+
+                        <small class="field-hint">
+                            Enter the customer's registered or preferred name.
+                        </small>
+                    </div>
+
+                    {{-- PHONE NUMBER --}}
+                    <div class="form-group">
+                        <label for="customer-phone" class="form-label">
+                            Phone Number
+                        </label>
+
+                        <div class="input-wrapper">
+                            <i class="fa-solid fa-phone"></i>
+
+                            <input
+                                type="tel"
+                                id="customer-phone"
+                                name="phone"
+                                class="form-control"
+                                value="{{ old('phone') }}"
+                                placeholder="e.g. 07XXXXXXXX"
+                                maxlength="255"
+                                autocomplete="tel"
+                            >
+                        </div>
+
+                        @error('phone')
+                            <div class="error-message">{{ $message }}</div>
+                        @enderror
+
+                        <small class="field-hint">
+                            Used for customer communication and account follow-ups.
+                        </small>
+                    </div>
+
+                    {{-- EMAIL ADDRESS --}}
+                    <div class="form-group mb-0">
+                        <label for="customer-email" class="form-label">
+                            Email Address
+                        </label>
+
+                        <div class="input-wrapper">
+                            <i class="fa-solid fa-envelope"></i>
+
+                            <input
+                                type="email"
+                                id="customer-email"
+                                name="email"
+                                class="form-control"
+                                value="{{ old('email') }}"
+                                placeholder="customer@example.com"
+                                maxlength="255"
+                                autocomplete="email"
+                            >
+                        </div>
+
+                        @error('email')
+                            <div class="error-message">{{ $message }}</div>
+                        @enderror
+
+                        <small class="field-hint">
+                            Optional. Enter a valid email address.
+                        </small>
+                    </div>
+
+                </div>
+
+                {{-- FORM ACTIONS --}}
+                <div class="form-footer">
+
+                    <div class="footer-note">
+                        <i class="fa-solid fa-circle-info me-1"></i>
+                        Fields marked with * are required.
+                    </div>
+
+                    <div class="form-actions">
+                        <a href="{{ route('customers.index') }}" class="cancel-btn">
+                            Cancel
+                        </a>
+
+                        <button type="submit" class="save-btn">
+                            <i class="fa-solid fa-user-plus"></i>
+                            Save Customer
+                        </button>
+                    </div>
+
+                </div>
+
+            </form>
+
         </div>
-
-        <form method="POST" action="{{ route('customers.store') }}">
-            @csrf
-
-            <div class="form-body">
-
-                @if($errors->any())
-                    <div class="alert alert-danger mb-4">
-                        <i class="fa-solid fa-circle-exclamation me-2"></i>
-                        Please correct the errors below before saving.
-                    </div>
-                @endif
-
-                <div class="section-heading">
-                    <i class="fa-solid fa-address-card me-2"></i>
-                    Customer Information
-                </div>
-
-                {{-- CUSTOMER NAME --}}
-                <div class="form-group">
-                    <label for="customer-name" class="form-label">
-                        Customer Full Name
-                        <span class="required">*</span>
-                    </label>
-
-                    <div class="input-wrapper">
-                        <i class="fa-solid fa-user"></i>
-
-                        <input
-                            type="text"
-                            id="customer-name"
-                            name="name"
-                            class="form-control"
-                            value="{{ old('name') }}"
-                            placeholder="Enter customer's full name"
-                            maxlength="255"
-                            autocomplete="name"
-                            required
-                        >
-                    </div>
-
-                    @error('name')
-                        <div class="error-message">{{ $message }}</div>
-                    @enderror
-
-                    <small class="field-hint">
-                        Enter the customer's registered or preferred name.
-                    </small>
-                </div>
-
-                {{-- PHONE NUMBER --}}
-                <div class="form-group">
-                    <label for="customer-phone" class="form-label">
-                        Phone Number
-                    </label>
-
-                    <div class="input-wrapper">
-                        <i class="fa-solid fa-phone"></i>
-
-                        <input
-                            type="tel"
-                            id="customer-phone"
-                            name="phone"
-                            class="form-control"
-                            value="{{ old('phone') }}"
-                            placeholder="e.g. 07XXXXXXXX"
-                            maxlength="255"
-                            autocomplete="tel"
-                        >
-                    </div>
-
-                    @error('phone')
-                        <div class="error-message">{{ $message }}</div>
-                    @enderror
-
-                    <small class="field-hint">
-                        Used for customer communication and account follow-ups.
-                    </small>
-                </div>
-
-                {{-- EMAIL ADDRESS --}}
-                <div class="form-group mb-0">
-                    <label for="customer-email" class="form-label">
-                        Email Address
-                    </label>
-
-                    <div class="input-wrapper">
-                        <i class="fa-solid fa-envelope"></i>
-
-                        <input
-                            type="email"
-                            id="customer-email"
-                            name="email"
-                            class="form-control"
-                            value="{{ old('email') }}"
-                            placeholder="customer@example.com"
-                            maxlength="255"
-                            autocomplete="email"
-                        >
-                    </div>
-
-                    @error('email')
-                        <div class="error-message">{{ $message }}</div>
-                    @enderror
-
-                    <small class="field-hint">
-                        Optional. Enter a valid email address.
-                    </small>
-                </div>
-
-            </div>
-
-            {{-- FORM ACTIONS --}}
-            <div class="form-footer">
-
-                <div class="footer-note">
-                    <i class="fa-solid fa-circle-info me-1"></i>
-                    Fields marked with * are required.
-                </div>
-
-                <div class="form-actions">
-                    <a href="{{ route('customers.index') }}" class="cancel-btn">
-                        Cancel
-                    </a>
-
-                    <button type="submit" class="save-btn">
-                        <i class="fa-solid fa-user-plus"></i>
-                        Save Customer
-                    </button>
-                </div>
-
-            </div>
-
-        </form>
 
     </div>
 

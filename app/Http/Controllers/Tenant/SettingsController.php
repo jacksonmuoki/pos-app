@@ -197,9 +197,11 @@ class SettingsController extends Controller
             'receipt_footer' => 'Thank you for shopping with us.',
             'receipt_auto_print' => true,
 
+            // Payment methods
             'allow_cash' => true,
             'allow_mpesa' => true,
             'allow_card' => false,
+            'allow_credit' => false,
 
             'tax_enabled' => false,
             'tax_name' => 'VAT',
@@ -278,9 +280,12 @@ class SettingsController extends Controller
 
             'receipt_footer' => ['nullable', 'string', 'max:500'],
 
+            // Payment method settings
             'allow_cash' => ['required', 'boolean'],
             'allow_mpesa' => ['required', 'boolean'],
             'allow_card' => ['required', 'boolean'],
+            'allow_credit' => ['required', 'boolean'],
+
             'receipt_auto_print' => ['required', 'boolean'],
 
             'tax_enabled' => ['required', 'boolean'],
@@ -332,9 +337,11 @@ class SettingsController extends Controller
             'require_customer' => 'pos',
             'require_manager_void' => 'pos',
 
+            // All four payment methods are saved in the payments section.
             'allow_cash' => 'payments',
             'allow_mpesa' => 'payments',
             'allow_card' => 'payments',
+            'allow_credit' => 'payments',
 
             'tax_enabled' => 'tax',
             'tax_name' => 'tax',

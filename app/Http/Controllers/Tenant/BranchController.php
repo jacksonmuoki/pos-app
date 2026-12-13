@@ -69,6 +69,22 @@ class BranchController extends Controller
         ));
     }
 
+    /**
+     * Return active branches for assignment dropdowns.
+     *
+     * This method can also be reused by other controllers
+     * where active branch selection is required.
+     */
+    private function activeBranches()
+    {
+        return DB::table('branches')
+            ->whereNull('deleted_at')
+            ->where('is_active', true)
+            ->orderByDesc('is_main')
+            ->orderBy('name')
+            ->get();
+    }
+
     public function create()
     {
         return view('tenant.branches.create');
@@ -78,7 +94,15 @@ class BranchController extends Controller
     {
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
-            'code' => ['required', 'string', 'max:255', Rule::unique('branches', 'code')],
+
+            'code' => [
+                'required',
+                'string',
+                'max:255',
+                Rule::unique('branches', 'code')
+                    ->where(fn ($query) => $query->whereNull('deleted_at')),
+            ],
+
             'phone' => ['nullable', 'string', 'max:30'],
             'email' => ['nullable', 'email', 'max:255'],
             'country' => ['required', 'string', 'max:255'],
@@ -92,6 +116,7 @@ class BranchController extends Controller
         ]);
 
         DB::transaction(function () use ($validated) {
+
             $makeMain = (bool) ($validated['is_main'] ?? false);
 
             $hasMain = DB::table('branches')
@@ -99,6 +124,7 @@ class BranchController extends Controller
                 ->where('is_main', true)
                 ->exists();
 
+            // The first branch must be the main branch.
             if (!$hasMain) {
                 $makeMain = true;
             }
@@ -113,17 +139,22 @@ class BranchController extends Controller
                 'name' => $validated['name'],
                 'code' => $validated['code'],
                 'is_main' => $makeMain,
+
                 'phone' => $validated['phone'] ?? null,
                 'email' => $validated['email'] ?? null,
+
                 'country' => $validated['country'],
                 'county' => $validated['county'] ?? null,
                 'city' => $validated['city'] ?? null,
                 'address' => $validated['address'] ?? null,
                 'postal_code' => $validated['postal_code'] ?? null,
+
                 'description' => $validated['description'] ?? null,
+
                 'is_active' => $makeMain
                     ? true
                     : (bool) ($validated['is_active'] ?? true),
+
                 'created_at' => now(),
                 'updated_at' => now(),
             ]);
@@ -141,7 +172,10 @@ class BranchController extends Controller
             ->where('branch_id', $branch->id)
             ->count();
 
-        return view('tenant.branches.show', compact('branch', 'staffCount'));
+        return view('tenant.branches.show', compact(
+            'branch',
+            'staffCount'
+        ));
     }
 
     public function edit(int $branch)
@@ -157,12 +191,16 @@ class BranchController extends Controller
 
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
+
             'code' => [
                 'required',
                 'string',
                 'max:255',
-                Rule::unique('branches', 'code')->ignore($branch),
+                Rule::unique('branches', 'code')
+                    ->where(fn ($query) => $query->whereNull('deleted_at'))
+                    ->ignore($branch),
             ],
+
             'phone' => ['nullable', 'string', 'max:30'],
             'email' => ['nullable', 'email', 'max:255'],
             'country' => ['required', 'string', 'max:255'],
@@ -180,7 +218,19 @@ class BranchController extends Controller
 
         if ($makeMain && !$isActive) {
             return back()->withInput()
-                ->withErrors(['is_active' => 'The main branch must remain active.']);
+                ->withErrors([
+                    'is_active' => 'The main branch must remain active.',
+                ]);
+        }
+
+        // Do not deactivate a branch while employees are assigned.
+        if ($existing->is_active && !$isActive) {
+            if ($this->hasAssignedStaff($branch)) {
+                return back()->withInput()
+                    ->withErrors([
+                        'is_active' => 'This branch has assigned staff. Reassign the staff before deactivating it.',
+                    ]);
+            }
         }
 
         DB::transaction(function () use (
@@ -189,6 +239,7 @@ class BranchController extends Controller
             $makeMain,
             $isActive
         ) {
+
             if ($makeMain) {
                 DB::table('branches')
                     ->whereNull('deleted_at')
@@ -203,14 +254,18 @@ class BranchController extends Controller
                     'name' => $validated['name'],
                     'code' => $validated['code'],
                     'is_main' => $makeMain,
+
                     'phone' => $validated['phone'] ?? null,
                     'email' => $validated['email'] ?? null,
+
                     'country' => $validated['country'],
                     'county' => $validated['county'] ?? null,
                     'city' => $validated['city'] ?? null,
                     'address' => $validated['address'] ?? null,
                     'postal_code' => $validated['postal_code'] ?? null,
+
                     'description' => $validated['description'] ?? null,
+
                     'is_active' => $isActive,
                     'updated_at' => now(),
                 ]);
@@ -231,6 +286,13 @@ class BranchController extends Controller
             );
         }
 
+        if ($record->is_active && $this->hasAssignedStaff($branch)) {
+            return back()->with(
+                'error',
+                'This branch has assigned staff. Reassign them before deactivating the branch.'
+            );
+        }
+
         DB::table('branches')
             ->where('id', $branch)
             ->whereNull('deleted_at')
@@ -239,7 +301,10 @@ class BranchController extends Controller
                 'updated_at' => now(),
             ]);
 
-        return back()->with('success', 'Branch status updated successfully.');
+        return back()->with(
+            'success',
+            'Branch status updated successfully.'
+        );
     }
 
     public function makeMain(int $branch)
@@ -247,10 +312,14 @@ class BranchController extends Controller
         $record = $this->findBranch($branch);
 
         if (!$record->is_active) {
-            return back()->with('error', 'An inactive branch cannot be the main branch.');
+            return back()->with(
+                'error',
+                'An inactive branch cannot be the main branch.'
+            );
         }
 
         DB::transaction(function () use ($branch) {
+
             DB::table('branches')
                 ->whereNull('deleted_at')
                 ->update(['is_main' => false]);
@@ -264,7 +333,10 @@ class BranchController extends Controller
                 ]);
         });
 
-        return back()->with('success', 'Main branch updated successfully.');
+        return back()->with(
+            'success',
+            'Main branch updated successfully.'
+        );
     }
 
     public function destroy(int $branch)
@@ -272,15 +344,17 @@ class BranchController extends Controller
         $record = $this->findBranch($branch);
 
         if ($record->is_main) {
-            return back()->with('error', 'You cannot delete the main branch. Assign another main branch first.');
+            return back()->with(
+                'error',
+                'You cannot delete the main branch. Assign another main branch first.'
+            );
         }
 
-        $hasStaff = DB::table('branch_user')
-            ->where('branch_id', $branch)
-            ->exists();
-
-        if ($hasStaff) {
-            return back()->with('error', 'This branch has assigned staff. Reassign them before deleting the branch.');
+        if ($this->hasAssignedStaff($branch)) {
+            return back()->with(
+                'error',
+                'This branch has assigned staff. Reassign them before deleting the branch.'
+            );
         }
 
         DB::table('branches')
@@ -295,6 +369,19 @@ class BranchController extends Controller
             ->with('success', 'Branch deleted successfully.');
     }
 
+    /**
+     * Check whether a branch has assigned staff.
+     */
+    private function hasAssignedStaff(int $branchId): bool
+    {
+        return DB::table('branch_user')
+            ->where('branch_id', $branchId)
+            ->exists();
+    }
+
+    /**
+     * Find a branch belonging to the current tenant.
+     */
     private function findBranch(int $id): object
     {
         $branch = DB::table('branches')

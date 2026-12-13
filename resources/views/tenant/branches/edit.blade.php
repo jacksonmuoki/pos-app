@@ -1,51 +1,306 @@
-
 @extends('layouts.app')
 
 @section('title', 'Edit Branch')
 @section('page-heading', 'Edit Branch')
 
 @section('content')
+
 <style>
-.branch-page{--b-primary:#15803d;--b-dark:#14532d;--b-border:#e2e8f0;--b-muted:#64748b;color:var(--text-color,#1e293b)}
-.branch-card{background:var(--card-bg,#fff);border:1px solid var(--b-border);border-radius:14px;padding:22px;margin-bottom:18px}
-.branch-card h3{font-size:15px;font-weight:750;margin:0 0 18px}
-.branch-subtitle{font-size:13px;color:var(--b-muted);margin:-10px 0 18px}
-.branch-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:17px}
-.branch-field{display:flex;flex-direction:column;gap:7px}
-.branch-field.full{grid-column:1/-1}
-.branch-field label{font-size:12px;font-weight:700}
-.branch-field input,.branch-field select,.branch-field textarea{width:100%;border:1px solid var(--b-border);border-radius:9px;padding:11px 12px;background:var(--input-bg,var(--card-bg,#fff));color:var(--text-color,#1e293b);font-size:13px;outline:none}
-.branch-field input:focus,.branch-field select:focus,.branch-field textarea:focus{border-color:var(--b-primary);box-shadow:0 0 0 3px rgba(21,128,61,.10)}
-.branch-field textarea{min-height:95px;resize:vertical}
-.branch-help{font-size:11px;color:var(--b-muted)}
-.branch-checks{display:flex;flex-wrap:wrap;gap:12px;margin-top:5px}
-.branch-check{display:flex;align-items:center;gap:9px;padding:12px 14px;border:1px solid var(--b-border);border-radius:10px;font-size:12px;font-weight:650;flex:1;min-width:190px}
-.branch-check input{accent-color:var(--b-primary);width:16px;height:16px}
-.branch-actions{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;margin-top:20px}
-.branch-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:9px;padding:11px 17px;font-size:12px;font-weight:750;text-decoration:none;cursor:pointer}
-.branch-btn-primary{background:var(--b-primary);color:#fff}
-.branch-btn-primary:hover{background:var(--b-dark);color:#fff}
-.branch-btn-light{background:var(--hover-bg,#f1f5f9);color:var(--text-color,#334155);border:1px solid var(--b-border)}
-.branch-error{font-size:11px;color:#dc2626}
-@media(max-width:700px){.branch-grid{grid-template-columns:1fr}.branch-field.full{grid-column:auto}.branch-card{padding:16px}}
+.branch-page {
+    --b-primary: #15803d;
+    --b-dark: #14532d;
+    --b-border: #e2e8f0;
+    --b-muted: #64748b;
+
+    width: calc(100% + 16px);
+    margin: 0 0 0 -8px !important;
+    padding: 0 !important;
+    max-width: none;
+    min-width: 0;
+
+    color: var(--text-color, #1e293b);
+    font-family: Inter, system-ui, sans-serif;
+}
+
+.branch-page *,
+.branch-page *::before,
+.branch-page *::after {
+    box-sizing: border-box;
+}
+
+.branch-card {
+    background: var(--card-bg, #fff);
+    border: 1px solid var(--b-border);
+    border-radius: 12px;
+    padding: 20px;
+    margin-bottom: 16px;
+}
+
+.branch-card h3 {
+    font-size: 14px;
+    font-weight: 750;
+    margin: 0 0 16px;
+    color: var(--text-color, #1e293b);
+}
+
+.branch-subtitle {
+    font-size: 12px;
+    color: var(--b-muted);
+    margin: -9px 0 17px;
+}
+
+.branch-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.branch-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+}
+
+.branch-field.full {
+    grid-column: 1 / -1;
+}
+
+.branch-field label {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text-color, #334155);
+}
+
+.branch-field input,
+.branch-field select,
+.branch-field textarea {
+    width: 100%;
+    min-width: 0;
+    border: 1px solid var(--b-border);
+    border-radius: 8px;
+    padding: 10px 12px;
+    background: var(--input-bg, var(--card-bg, #fff));
+    color: var(--text-color, #1e293b);
+    font-family: inherit;
+    font-size: 12px;
+    outline: none;
+    box-shadow: none;
+    transition: border-color .15s ease, background .15s ease;
+}
+
+.branch-field input,
+.branch-field select {
+    min-height: 40px;
+}
+
+.branch-field textarea {
+    min-height: 92px;
+    resize: vertical;
+}
+
+.branch-field input:focus,
+.branch-field select:focus,
+.branch-field textarea:focus {
+    border: 1px solid var(--b-primary);
+    outline: none;
+    box-shadow: none;
+}
+
+.branch-field input::placeholder,
+.branch-field textarea::placeholder {
+    color: var(--b-muted);
+    opacity: .8;
+}
+
+.branch-help {
+    font-size: 11px;
+    color: var(--b-muted);
+}
+
+.branch-error {
+    font-size: 11px;
+    color: #dc2626;
+}
+
+.branch-checks {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 5px;
+}
+
+.branch-check {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 14px;
+    border: 1px solid var(--b-border);
+    border-radius: 9px;
+    font-size: 12px;
+    font-weight: 650;
+    flex: 1;
+    min-width: 190px;
+    cursor: pointer;
+    transition: border-color .15s ease, background .15s ease;
+}
+
+.branch-check:hover {
+    border-color: #86b99a;
+    background: rgba(21, 128, 61, .035);
+}
+
+.branch-check input {
+    accent-color: var(--b-primary);
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+    cursor: pointer;
+}
+
+.branch-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 9px;
+    flex-wrap: wrap;
+    margin-top: 18px;
+}
+
+.branch-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    padding: 10px 15px;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background .15s ease, border-color .15s ease, color .15s ease;
+}
+
+.branch-btn-primary {
+    background: var(--b-primary);
+    color: #fff;
+}
+
+.branch-btn-primary:hover {
+    background: var(--b-dark);
+    color: #fff;
+}
+
+.branch-btn-light {
+    background: var(--hover-bg, #f1f5f9);
+    color: var(--text-color, #334155);
+    border-color: var(--b-border);
+}
+
+.branch-btn-light:hover {
+    background: rgba(21, 128, 61, .08);
+    border-color: var(--b-primary);
+    color: var(--b-primary);
+}
+
+.branch-validation {
+    border-color: #fecaca;
+    background: rgba(220, 38, 38, .05);
+    color: #b91c1c;
+}
+
+.branch-validation strong {
+    font-size: 12px;
+}
+
+.branch-validation ul {
+    margin: 8px 0 0 18px;
+    padding: 0;
+    font-size: 12px;
+}
+
+.dark .branch-page,
+[data-theme="dark"] .branch-page {
+    --b-border: #2b3b30;
+    --b-muted: #9aaba0;
+}
+
+.dark .branch-check:hover,
+[data-theme="dark"] .branch-check:hover {
+    background: rgba(74, 222, 128, .06);
+    border-color: #4ade80;
+}
+
+.dark .branch-btn-light:hover,
+[data-theme="dark"] .branch-btn-light:hover {
+    color: #4ade80;
+    border-color: #4ade80;
+}
+
+@media (max-width: 700px) {
+    .branch-page {
+        width: 100%;
+        margin: 0 !important;
+        padding: 0 !important;
+    }
+
+    .branch-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .branch-field.full {
+        grid-column: auto;
+    }
+
+    .branch-card {
+        padding: 15px;
+    }
+
+    .branch-check {
+        min-width: 100%;
+    }
+
+    .branch-actions {
+        justify-content: stretch;
+    }
+
+    .branch-actions .branch-btn {
+        flex: 1;
+    }
+}
 </style>
 
 <div class="branch-page">
-    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px">
+
+    {{-- Page heading --}}
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px">
         <div>
-            <div style="font-size:13px;color:var(--b-muted)">Branch Management / Edit Branch</div>
-            <h2 style="font-size:21px;font-weight:800;margin:5px 0 0">{{ $branch->name }}</h2>
-            <p style="font-size:12px;color:var(--b-muted);margin:5px 0 0">Update this branch's details and operating settings.</p>
+            <div style="font-size:12px;color:var(--b-muted)">
+                Branch Management / Edit Branch
+            </div>
+
+            <h2 style="font-size:20px;font-weight:800;margin:5px 0 0">
+                {{ $branch->name }}
+            </h2>
+
+            <p style="font-size:12px;color:var(--b-muted);margin:5px 0 0">
+                Update this branch's details and operating settings.
+            </p>
         </div>
+
         <a href="{{ route('branches.index') }}" class="branch-btn branch-btn-light">
-            <i class="fa-solid fa-arrow-left"></i> Back to branches
+            <i class="fa-solid fa-arrow-left"></i>
+            Back to branches
         </a>
     </div>
 
+    {{-- Validation errors --}}
     @if($errors->any())
-        <div class="branch-card" style="border-color:#fecaca;background:rgba(220,38,38,.05);color:#b91c1c">
-            <strong style="font-size:13px">Please correct the following:</strong>
-            <ul style="margin:8px 0 0 18px;font-size:12px">
+        <div class="branch-card branch-validation">
+            <strong>Please correct the following:</strong>
+
+            <ul>
                 @foreach($errors->all() as $error)
                     <li>{{ $error }}</li>
                 @endforeach
@@ -57,107 +312,246 @@
         @csrf
         @method('PUT')
 
+        {{-- Branch information --}}
         <div class="branch-card">
-            <h3><i class="fa-solid fa-building" style="color:var(--b-primary);margin-right:8px"></i>Branch information</h3>
-            <p class="branch-subtitle">Update the branch name and identification code.</p>
+            <h3>
+                <i class="fa-solid fa-building" style="color:var(--b-primary);margin-right:8px"></i>
+                Branch information
+            </h3>
+
+            <p class="branch-subtitle">
+                Update the branch name and identification code.
+            </p>
 
             <div class="branch-grid">
+
                 <div class="branch-field">
-                    <label for="name">Branch name <span style="color:#dc2626">*</span></label>
-                    <input id="name" name="name" value="{{ old('name', $branch->name) }}" required maxlength="255">
-                    @error('name')<span class="branch-error">{{ $message }}</span>@enderror
+                    <label for="name">
+                        Branch name <span style="color:#dc2626">*</span>
+                    </label>
+
+                    <input
+                        id="name"
+                        name="name"
+                        value="{{ old('name', $branch->name) }}"
+                        required
+                        maxlength="255"
+                    >
+
+                    @error('name')
+                        <span class="branch-error">{{ $message }}</span>
+                    @enderror
                 </div>
 
                 <div class="branch-field">
-                    <label for="code">Branch code <span style="color:#dc2626">*</span></label>
-                    <input id="code" name="code" value="{{ old('code', $branch->code) }}" required maxlength="50">
-                    @error('code')<span class="branch-error">{{ $message }}</span>@enderror
+                    <label for="code">
+                        Branch code <span style="color:#dc2626">*</span>
+                    </label>
+
+                    <input
+                        id="code"
+                        name="code"
+                        value="{{ old('code', $branch->code) }}"
+                        required
+                        maxlength="50"
+                    >
+
+                    @error('code')
+                        <span class="branch-error">{{ $message }}</span>
+                    @enderror
                 </div>
 
                 <div class="branch-field">
                     <label for="phone">Phone number</label>
-                    <input id="phone" name="phone" value="{{ old('phone', $branch->phone) }}" maxlength="30">
-                    @error('phone')<span class="branch-error">{{ $message }}</span>@enderror
+
+                    <input
+                        id="phone"
+                        name="phone"
+                        value="{{ old('phone', $branch->phone) }}"
+                        maxlength="30"
+                    >
+
+                    @error('phone')
+                        <span class="branch-error">{{ $message }}</span>
+                    @enderror
                 </div>
 
                 <div class="branch-field">
                     <label for="email">Email address</label>
-                    <input id="email" type="email" name="email" value="{{ old('email', $branch->email) }}" maxlength="255">
-                    @error('email')<span class="branch-error">{{ $message }}</span>@enderror
+
+                    <input
+                        id="email"
+                        type="email"
+                        name="email"
+                        value="{{ old('email', $branch->email) }}"
+                        maxlength="255"
+                    >
+
+                    @error('email')
+                        <span class="branch-error">{{ $message }}</span>
+                    @enderror
                 </div>
+
             </div>
         </div>
 
+        {{-- Branch location --}}
         <div class="branch-card">
-            <h3><i class="fa-solid fa-location-dot" style="color:var(--b-primary);margin-right:8px"></i>Branch location</h3>
+            <h3>
+                <i class="fa-solid fa-location-dot" style="color:var(--b-primary);margin-right:8px"></i>
+                Branch location
+            </h3>
+
+            <p class="branch-subtitle">
+                Update the physical location details for this branch.
+            </p>
 
             <div class="branch-grid">
+
                 <div class="branch-field">
                     <label for="country">Country</label>
-                    <input id="country" name="country" value="{{ old('country', $branch->country ?? 'Kenya') }}" maxlength="255">
-                    @error('country')<span class="branch-error">{{ $message }}</span>@enderror
+
+                    <input
+                        id="country"
+                        name="country"
+                        value="{{ old('country', $branch->country ?? 'Kenya') }}"
+                        maxlength="255"
+                    >
+
+                    @error('country')
+                        <span class="branch-error">{{ $message }}</span>
+                    @enderror
                 </div>
 
                 <div class="branch-field">
                     <label for="county">County / State</label>
-                    <input id="county" name="county" value="{{ old('county', $branch->county) }}" maxlength="255">
-                    @error('county')<span class="branch-error">{{ $message }}</span>@enderror
+
+                    <input
+                        id="county"
+                        name="county"
+                        value="{{ old('county', $branch->county) }}"
+                        maxlength="255"
+                    >
+
+                    @error('county')
+                        <span class="branch-error">{{ $message }}</span>
+                    @enderror
                 </div>
 
                 <div class="branch-field">
                     <label for="city">Town / City</label>
-                    <input id="city" name="city" value="{{ old('city', $branch->city) }}" maxlength="255">
-                    @error('city')<span class="branch-error">{{ $message }}</span>@enderror
+
+                    <input
+                        id="city"
+                        name="city"
+                        value="{{ old('city', $branch->city) }}"
+                        maxlength="255"
+                    >
+
+                    @error('city')
+                        <span class="branch-error">{{ $message }}</span>
+                    @enderror
                 </div>
 
                 <div class="branch-field">
                     <label for="postal_code">Postal code</label>
-                    <input id="postal_code" name="postal_code" value="{{ old('postal_code', $branch->postal_code) }}" maxlength="20">
-                    @error('postal_code')<span class="branch-error">{{ $message }}</span>@enderror
+
+                    <input
+                        id="postal_code"
+                        name="postal_code"
+                        value="{{ old('postal_code', $branch->postal_code) }}"
+                        maxlength="20"
+                    >
+
+                    @error('postal_code')
+                        <span class="branch-error">{{ $message }}</span>
+                    @enderror
                 </div>
 
                 <div class="branch-field full">
                     <label for="address">Physical address</label>
+
                     <textarea id="address" name="address">{{ old('address', $branch->address) }}</textarea>
-                    @error('address')<span class="branch-error">{{ $message }}</span>@enderror
+
+                    @error('address')
+                        <span class="branch-error">{{ $message }}</span>
+                    @enderror
                 </div>
 
                 <div class="branch-field full">
                     <label for="description">Description / Notes</label>
+
                     <textarea id="description" name="description">{{ old('description', $branch->description) }}</textarea>
-                    @error('description')<span class="branch-error">{{ $message }}</span>@enderror
+
+                    @error('description')
+                        <span class="branch-error">{{ $message }}</span>
+                    @enderror
                 </div>
+
             </div>
         </div>
 
+        {{-- Branch settings --}}
         <div class="branch-card">
-            <h3><i class="fa-solid fa-sliders" style="color:var(--b-primary);margin-right:8px"></i>Branch settings</h3>
+            <h3>
+                <i class="fa-solid fa-sliders" style="color:var(--b-primary);margin-right:8px"></i>
+                Branch settings
+            </h3>
 
             <div class="branch-checks">
+
                 <label class="branch-check">
-                    <input type="checkbox" name="is_main" value="1" {{ old('is_main', $branch->is_main) ? 'checked' : '' }}>
+                    <input
+                        type="checkbox"
+                        name="is_main"
+                        value="1"
+                        {{ old('is_main', $branch->is_main) ? 'checked' : '' }}
+                    >
+
                     <span>
                         Main branch
-                        <span style="display:block;font-size:10px;font-weight:400;color:var(--b-muted);margin-top:3px">Set this as the company's primary location.</span>
+
+                        <span style="display:block;font-size:10px;font-weight:400;color:var(--b-muted);margin-top:3px">
+                            Set this as the company's primary location.
+                        </span>
                     </span>
                 </label>
 
                 <label class="branch-check">
-                    <input type="checkbox" name="is_active" value="1" {{ old('is_active', $branch->is_active) ? 'checked' : '' }}>
+                    <input
+                        type="checkbox"
+                        name="is_active"
+                        value="1"
+                        {{ old('is_active', $branch->is_active) ? 'checked' : '' }}
+                    >
+
                     <span>
                         Active branch
-                        <span style="display:block;font-size:10px;font-weight:400;color:var(--b-muted);margin-top:3px">Allow this branch to operate.</span>
+
+                        <span style="display:block;font-size:10px;font-weight:400;color:var(--b-muted);margin-top:3px">
+                            Allow this branch to operate.
+                        </span>
                     </span>
                 </label>
+
             </div>
         </div>
 
+        {{-- Form actions --}}
         <div class="branch-actions">
-            <a href="{{ route('branches.index') }}" class="branch-btn branch-btn-light">Cancel</a>
+
+            <a href="{{ route('branches.index') }}" class="branch-btn branch-btn-light">
+                Cancel
+            </a>
+
             <button type="submit" class="branch-btn branch-btn-primary">
-                <i class="fa-solid fa-floppy-disk"></i> Save changes
+                <i class="fa-solid fa-floppy-disk"></i>
+                Save changes
             </button>
+
         </div>
+
     </form>
 </div>
+
 @endsection

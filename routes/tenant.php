@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\Tenant\BranchController;
+use App\Http\Controllers\Tenant\BranchContextController;
+use App\Http\Middleware\EnsureBranchContext;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\CashierController;
@@ -26,9 +28,9 @@ use App\Http\Controllers\ReceiptController;
 use App\Http\Controllers\PayHeroCallbackController;
 use App\Http\Middleware\EnsureCompanyPermission;
 use App\Http\Middleware\BlockSuspendedCompany;
-use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Route;
 use Stancl\Tenancy\Middleware\InitializeTenancyByDomain;
 use Stancl\Tenancy\Middleware\PreventAccessFromCentralDomains;
 
@@ -61,15 +63,12 @@ Route::middleware([
         );
 
         $path = 'products/' . $filename;
-
         $disk = Storage::disk('public');
 
         abort_unless($disk->exists($path), 404);
 
-        // Read the image from the current tenant's storage.
         $contents = $disk->get($path);
 
-        // Correct an accidental prefix before a JPEG signature.
         $jpegPosition = strpos($contents, "\xFF\xD8\xFF");
 
         if ($jpegPosition !== false && $jpegPosition <= 4) {
@@ -78,13 +77,7 @@ Route::middleware([
 
         $mimeType = $disk->mimeType($path) ?: 'application/octet-stream';
 
-        /*
-         * Remove unwanted whitespace already waiting in the active
-         * PHP output buffer. This prevents it from corrupting binary
-         * image responses.
-         */
         if (ob_get_level() > 0) {
-
             $bufferedOutput = ob_get_contents();
 
             if (
@@ -179,7 +172,28 @@ Route::middleware([
     |--------------------------------------------------------------------------
     */
 
-    Route::middleware('auth')->group(function () {
+    Route::middleware([
+    'auth',
+    EnsureBranchContext::class,
+])->group(function () {
+
+        /*
+        |--------------------------------------------------------------------------
+        | Global Branch Context Switcher
+        |--------------------------------------------------------------------------
+        |
+        | Company Owner and Admin can select All Branches or any active branch.
+        | Other employees can select only branches assigned to them.
+        | The selected branch affects operational views and new operations.
+        | Historical transactions remain attached to their original branch.
+        |
+        */
+
+        Route::post('/branch/switch', [
+            BranchContextController::class,
+            'switch',
+        ])->name('branch.switch');
+
 
         /*
         |--------------------------------------------------------------------------

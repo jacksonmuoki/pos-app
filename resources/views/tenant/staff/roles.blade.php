@@ -1,4 +1,4 @@
-
+```blade
 @extends('layouts.app')
 
 @section('title', 'Roles & Permissions')
@@ -13,36 +13,49 @@
             <h2>Roles & Permissions</h2>
             <p>Control what each staff role can access and manage.</p>
         </div>
+
         <a href="{{ route('staff.index') }}" class="back-btn">
-            <i class="fa-solid fa-arrow-left"></i> Back to Staff
+            <i class="fa-solid fa-arrow-left"></i>
+            Back to Staff
         </a>
     </div>
 
     @if(session('success'))
-        <div class="alert success">{{ session('success') }}</div>
+        <div class="alert success">
+            <i class="fa-solid fa-circle-check"></i>
+            <span>{{ session('success') }}</span>
+        </div>
     @endif
 
     @if(session('error'))
-        <div class="alert error">{{ session('error') }}</div>
+        <div class="alert error">
+            <i class="fa-solid fa-circle-exclamation"></i>
+            <span>{{ session('error') }}</span>
+        </div>
     @endif
 
     @if($errors->any())
         <div class="alert error">
-            <strong>Please correct the following:</strong>
-            <ul>
-                @foreach($errors->all() as $error)
-                    <li>{{ $error }}</li>
-                @endforeach
-            </ul>
+            <div>
+                <strong>Please correct the following:</strong>
+                <ul>
+                    @foreach($errors->all() as $error)
+                        <li>{{ $error }}</li>
+                    @endforeach
+                </ul>
+            </div>
         </div>
     @endif
 
+    {{-- CREATE ROLE --}}
     <section class="create-panel">
+
         <div class="section-heading">
             <div>
                 <h3>Create Staff Role</h3>
                 <p>Create a role and select the permissions it should receive.</p>
             </div>
+
             <span class="section-icon">
                 <i class="fa-solid fa-user-plus"></i>
             </span>
@@ -53,6 +66,7 @@
 
             <div class="form-group">
                 <label for="role-name">Role Name</label>
+
                 <input
                     id="role-name"
                     type="text"
@@ -78,44 +92,62 @@
                             value="{{ $permission->id }}"
                             {{ in_array($permission->id, old('permissions', [])) ? 'checked' : '' }}
                         >
+
                         <span>
-                            <strong>{{ ucwords(str_replace(['.', '_', '-'], ' ', $permission->name)) }}</strong>
+                            <strong>
+                                {{ ucwords(str_replace(['.', '_', '-'], ' ', $permission->name)) }}
+                            </strong>
                             <small>{{ $permission->name }}</small>
                         </span>
                     </label>
                 @empty
-                    <p>No permissions have been created yet.</p>
+                    <p class="no-permissions">
+                        No permissions have been created yet.
+                    </p>
                 @endforelse
             </div>
 
             <button type="submit" class="primary-btn">
-                <i class="fa-solid fa-plus"></i> Create Role
+                <i class="fa-solid fa-plus"></i>
+                Create Role
             </button>
         </form>
+
     </section>
 
+    {{-- EXISTING ROLES --}}
     <div class="roles-heading">
         <div>
             <h3>Existing Roles</h3>
             <p>Manage the permissions assigned to each role.</p>
         </div>
-        <span class="role-count">{{ $roles->count() }} roles</span>
+
+        <span class="role-count">
+            {{ $roles->count() }} roles
+        </span>
     </div>
 
     @forelse($roles as $role)
+
         <section class="role-card">
 
             <div class="role-card-heading">
+
                 <div class="role-avatar">
                     <i class="fa-solid fa-user-shield"></i>
                 </div>
 
                 <div class="role-info">
                     <h3>{{ $role->name }}</h3>
-                    <p>{{ $role->permissions->count() }} assigned permissions</p>
+                    <p>
+                        {{ $role->permissions->count() }} assigned permissions
+                    </p>
                 </div>
 
-                <span class="role-guard">{{ $role->guard_name }}</span>
+                <span class="role-guard">
+                    {{ $role->guard_name }}
+                </span>
+
             </div>
 
             <form
@@ -127,6 +159,7 @@
 
                 <div class="form-group">
                     <label>Role Name</label>
+
                     <input
                         type="text"
                         name="name"
@@ -142,8 +175,11 @@
                 </div>
 
                 <div class="permission-grid">
+
                     @foreach($permissions as $permission)
+
                         <label class="permission-item">
+
                             <input
                                 type="checkbox"
                                 name="permissions[]"
@@ -152,21 +188,30 @@
                             >
 
                             <span>
-                                <strong>{{ ucwords(str_replace(['.', '_', '-'], ' ', $permission->name)) }}</strong>
+                                <strong>
+                                    {{ ucwords(str_replace(['.', '_', '-'], ' ', $permission->name)) }}
+                                </strong>
+
                                 <small>{{ $permission->name }}</small>
                             </span>
+
                         </label>
+
                     @endforeach
+
                 </div>
 
                 <div class="role-actions">
                     <button type="submit" class="primary-btn">
-                        <i class="fa-solid fa-save"></i> Save Changes
+                        <i class="fa-solid fa-save"></i>
+                        Save Changes
                     </button>
                 </div>
+
             </form>
 
             <div class="delete-role">
+
                 <form
                     method="POST"
                     action="{{ route('staff.roles.destroy', $role) }}"
@@ -176,275 +221,695 @@
                     @method('DELETE')
 
                     <button type="submit" class="delete-btn">
-                        <i class="fa-solid fa-trash"></i> Delete Role
+                        <i class="fa-solid fa-trash"></i>
+                        Delete Role
                     </button>
                 </form>
+
             </div>
 
         </section>
+
     @empty
+
         <div class="empty-state">
-            <i class="fa-solid fa-user-shield"></i>
+            <div class="empty-icon">
+                <i class="fa-solid fa-user-shield"></i>
+            </div>
+
             <h3>No staff roles found</h3>
             <p>Create your first staff role above.</p>
         </div>
+
     @endforelse
 
 </div>
 
 <style>
+/* =========================================================
+   STAFF ROLES — PAGE FOUNDATION
+========================================================= */
+
 .staff-roles {
-    color: #1f2937;
+    width: calc(100% + 16px);
+    margin: 0 0 0 -8px !important;
+    padding: 0 !important;
+    max-width: none;
+    min-width: 0;
+
+    color: var(--text, #172b24);
+    font-family: Inter, "Segoe UI", Arial, sans-serif;
+    font-size: 13px;
 }
 
-.page-intro,
-.roles-heading,
-.section-heading,
-.role-card-heading,
-.role-actions,
-.permission-heading {
+.staff-roles *,
+.staff-roles *::before,
+.staff-roles *::after {
+    box-sizing: border-box;
+}
+
+/* =========================================================
+   PAGE HEADINGS
+========================================================= */
+
+.staff-roles .page-intro,
+.staff-roles .roles-heading,
+.staff-roles .section-heading,
+.staff-roles .role-card-heading,
+.staff-roles .role-actions,
+.staff-roles .permission-heading {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 15px;
 }
 
-.page-intro {
-    margin-bottom: 24px;
+.staff-roles .page-intro {
+    margin-bottom: 20px;
 }
 
-.page-intro h2,
-.roles-heading h3,
-.section-heading h3 {
+.staff-roles .page-intro h2 {
     margin: 0 0 5px;
+    font-size: 20px;
     font-weight: 750;
+    letter-spacing: -0.4px;
+    color: var(--text, #172b24);
 }
 
-.page-intro p,
-.roles-heading p,
-.section-heading p {
+.staff-roles .roles-heading h3,
+.staff-roles .section-heading h3 {
+    margin: 0 0 5px;
+    font-size: 16px;
+    font-weight: 750;
+    color: var(--text, #172b24);
+}
+
+.staff-roles .page-intro p,
+.staff-roles .roles-heading p,
+.staff-roles .section-heading p {
     margin: 0;
-    color: #64748b;
-    font-size: 13px;
+    color: var(--muted, #64748b);
+    font-size: 12px;
+    line-height: 1.5;
 }
 
-.back-btn,
-.primary-btn,
-.delete-btn {
+/* =========================================================
+   BUTTONS
+========================================================= */
+
+.staff-roles .back-btn,
+.staff-roles .primary-btn,
+.staff-roles .delete-btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 8px;
-    padding: 11px 16px;
-    border-radius: 8px;
+
+    min-height: 38px;
+    padding: 9px 14px;
+
+    border-radius: 7px;
     text-decoration: none;
+    font-family: inherit;
+    font-size: 12px;
     font-weight: 650;
+
     cursor: pointer;
-    border: 0;
+    border: 1px solid transparent;
+
+    transition:
+        background-color 0.18s ease,
+        border-color 0.18s ease,
+        color 0.18s ease;
 }
 
-.back-btn {
-    background: #f1f5f9;
-    color: #334155;
+.staff-roles .back-btn {
+    background: var(--soft, #f1f5f9);
+    border-color: var(--border, #e2e8f0);
+    color: var(--text, #334155);
+    white-space: nowrap;
 }
 
-.primary-btn {
-    background: #16803c;
+.staff-roles .back-btn:hover {
+    background: var(--hover-bg, #e8f3eb);
+    border-color: var(--green, #15803d);
+    color: var(--green, #15803d);
+}
+
+.staff-roles .primary-btn {
+    background: #15803d;
     color: #fff;
+    border-color: #15803d;
 }
 
-.primary-btn:hover {
-    background: #126b32;
+.staff-roles .primary-btn:hover {
+    background: #166534;
+    border-color: #166534;
 }
 
-.delete-btn {
+.staff-roles .delete-btn {
     background: #fff1f2;
     color: #be123c;
+    border-color: #ffe4e6;
 }
 
-.create-panel,
-.role-card {
-    background: #fff;
-    border: 1px solid #e5e7eb;
-    border-radius: 13px;
-    padding: 22px;
-    margin-bottom: 22px;
+.staff-roles .delete-btn:hover {
+    background: #ffe4e6;
+    border-color: #fecdd3;
+    color: #9f1239;
 }
 
-.section-heading {
-    margin-bottom: 22px;
+.staff-roles button:focus-visible,
+.staff-roles a:focus-visible {
+    outline: 2px solid #15803d;
+    outline-offset: 2px;
 }
 
-.section-icon,
-.role-avatar {
-    width: 43px;
-    height: 43px;
-    display: grid;
-    place-items: center;
-    background: #e9f8ee;
-    color: #16803c;
-    border-radius: 11px;
-}
+/* =========================================================
+   PANELS AND CARDS
+========================================================= */
 
-.form-group {
+.staff-roles .create-panel,
+.staff-roles .role-card,
+.staff-roles .empty-state {
+    background: var(--card, #fff);
+    border: 1px solid var(--border, #e5e7eb);
+    border-radius: 10px;
+    padding: 20px;
     margin-bottom: 18px;
 }
 
-.form-group label {
-    display: block;
-    font-weight: 650;
-    font-size: 13px;
-    margin-bottom: 8px;
-}
-
-.form-group input {
-    width: 100%;
-    padding: 12px;
-    border: 1px solid #dbe1e8;
-    border-radius: 8px;
-    outline: none;
-}
-
-.form-group input:focus {
-    border-color: #16803c;
-    box-shadow: 0 0 0 3px #16803c18;
-}
-
-.permission-heading {
-    margin: 20px 0 12px;
-    font-size: 13px;
-}
-
-.permission-heading span {
-    color: #64748b;
-    font-weight: 400;
-}
-
-.permission-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-    gap: 10px;
+.staff-roles .section-heading {
     margin-bottom: 20px;
 }
 
-.permission-item {
-    display: flex;
-    gap: 10px;
-    align-items: flex-start;
-    padding: 12px;
-    background: #f8fafc;
-    border: 1px solid #e2e8f0;
+.staff-roles .section-icon,
+.staff-roles .role-avatar,
+.staff-roles .empty-icon {
+    width: 42px;
+    height: 42px;
+    flex-shrink: 0;
+
+    display: grid;
+    place-items: center;
+
+    background: #e9f8ee;
+    color: #15803d;
     border-radius: 9px;
-    cursor: pointer;
+    font-size: 16px;
 }
 
-.permission-item:has(input:checked) {
+/* =========================================================
+   FORM FIELDS
+========================================================= */
+
+.staff-roles .form-group {
+    margin-bottom: 17px;
+}
+
+.staff-roles .form-group label {
+    display: block;
+    margin-bottom: 7px;
+
+    color: var(--text, #263b30);
+    font-size: 12px;
+    font-weight: 650;
+}
+
+.staff-roles .form-group input {
+    display: block;
+    width: 100%;
+    min-height: 40px;
+    padding: 9px 11px;
+
+    background: var(--input-bg, var(--card, #fff));
+    color: var(--text, #172b24);
+
+    border: 1px solid var(--strong-border, #d1d9d3);
+    border-radius: 7px;
+
+    outline: none;
+    box-shadow: none;
+
+    font-family: inherit;
+    font-size: 13px;
+
+    transition: border-color 0.15s ease;
+}
+
+.staff-roles .form-group input::placeholder {
+    color: var(--muted, #94a3a8);
+}
+
+.staff-roles .form-group input:hover {
+    border-color: var(--strong-border, #aab8ae);
+}
+
+.staff-roles .form-group input:focus {
+    border: 1px solid #15803d;
+    outline: none;
+    box-shadow: none;
+}
+
+/* =========================================================
+   PERMISSIONS
+========================================================= */
+
+.staff-roles .permission-heading {
+    margin: 19px 0 11px;
+    font-size: 12px;
+}
+
+.staff-roles .permission-heading strong {
+    color: var(--text, #263b30);
+    font-weight: 700;
+}
+
+.staff-roles .permission-heading span {
+    color: var(--muted, #64748b);
+    font-size: 11px;
+    font-weight: 400;
+}
+
+.staff-roles .permission-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 9px;
+    margin-bottom: 18px;
+}
+
+.staff-roles .permission-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+
+    min-width: 0;
+    padding: 11px;
+
+    background: var(--soft-card, #f8fafc);
+    border: 1px solid var(--border, #e2e8f0);
+    border-radius: 8px;
+
+    cursor: pointer;
+
+    transition:
+        background-color 0.15s ease,
+        border-color 0.15s ease;
+}
+
+.staff-roles .permission-item:hover {
+    background: var(--hover-bg, #f0fdf4);
+    border-color: #a7d8b5;
+}
+
+.staff-roles .permission-item:has(input:checked) {
     background: #f0fdf4;
     border-color: #86c99d;
 }
 
-.permission-item input {
-    margin-top: 4px;
-    accent-color: #16803c;
+.staff-roles .permission-item input {
+    width: 15px;
+    height: 15px;
+    flex-shrink: 0;
+    margin: 2px 0 0;
+
+    accent-color: #15803d;
+    cursor: pointer;
 }
 
-.permission-item span {
+.staff-roles .permission-item span {
     display: flex;
     flex-direction: column;
     gap: 3px;
+    min-width: 0;
 }
 
-.permission-item strong {
+.staff-roles .permission-item strong {
+    color: var(--text, #263b30);
+    font-size: 12px;
+    font-weight: 650;
+    line-height: 1.4;
+}
+
+.staff-roles .permission-item small {
+    color: var(--muted, #64748b);
+    font-size: 10px;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+}
+
+.staff-roles .no-permissions {
+    color: var(--muted, #64748b);
     font-size: 12px;
 }
 
-.permission-item small {
-    font-size: 11px;
-    color: #64748b;
+/* =========================================================
+   EXISTING ROLES
+========================================================= */
+
+.staff-roles .roles-heading {
+    margin: 26px 0 14px;
 }
 
-.roles-heading {
-    margin: 28px 0 16px;
-}
+.staff-roles .role-count,
+.staff-roles .role-guard {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
 
-.role-count,
-.role-guard {
     padding: 6px 10px;
     border-radius: 20px;
-    background: #f1f5f9;
-    font-size: 12px;
-    color: #475569;
+
+    background: var(--soft, #f1f5f9);
+    border: 1px solid var(--border, #e2e8f0);
+
+    color: var(--muted, #475569);
+    font-size: 11px;
+    font-weight: 600;
+    white-space: nowrap;
 }
 
-.role-card-heading {
+.staff-roles .role-card {
+    margin-bottom: 14px;
+}
+
+.staff-roles .role-card-heading {
     justify-content: flex-start;
-    margin-bottom: 20px;
+    margin-bottom: 18px;
 }
 
-.role-info {
+.staff-roles .role-avatar {
+    width: 42px;
+    height: 42px;
+}
+
+.staff-roles .role-info {
     flex: 1;
+    min-width: 0;
 }
 
-.role-info h3 {
+.staff-roles .role-info h3 {
     margin: 0 0 4px;
+    color: var(--text, #172b24);
+    font-size: 14px;
+    font-weight: 750;
 }
 
-.role-info p {
+.staff-roles .role-info p {
     margin: 0;
-    color: #64748b;
-    font-size: 12px;
+    color: var(--muted, #64748b);
+    font-size: 11px;
 }
 
-.delete-role {
+.staff-roles .role-actions {
+    justify-content: flex-end;
+    margin-top: 5px;
+}
+
+/* =========================================================
+   DELETE ROLE
+========================================================= */
+
+.staff-roles .delete-role {
     display: flex;
     justify-content: flex-end;
-    border-top: 1px solid #f1f5f9;
-    padding-top: 14px;
-    margin-top: 18px;
+
+    border-top: 1px solid var(--border, #f1f5f9);
+    padding-top: 13px;
+    margin-top: 17px;
 }
 
-.alert {
-    padding: 13px 16px;
-    border-radius: 9px;
-    margin-bottom: 18px;
-    font-size: 13px;
+/* =========================================================
+   ALERTS
+========================================================= */
+
+.staff-roles .alert {
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+
+    padding: 12px 14px;
+    border-radius: 8px;
+    margin-bottom: 15px;
+
+    font-size: 12px;
+    line-height: 1.5;
 }
 
-.alert.success {
+.staff-roles .alert.success {
     background: #ecfdf3;
+    border: 1px solid #bbf7d0;
     color: #166534;
 }
 
-.alert.error {
+.staff-roles .alert.error {
     background: #fff1f2;
+    border: 1px solid #fecdd3;
     color: #be123c;
 }
 
-.empty-state {
-    padding: 45px 20px;
+.staff-roles .alert ul {
+    margin: 6px 0 0;
+    padding-left: 18px;
+}
+
+/* =========================================================
+   EMPTY STATE
+========================================================= */
+
+.staff-roles .empty-state {
+    padding: 35px 20px;
     text-align: center;
-    background: #fff;
-    border: 1px solid #e5e7eb;
-    border-radius: 12px;
 }
 
-.empty-state i {
-    font-size: 30px;
-    color: #16803c;
+.staff-roles .empty-icon {
+    margin: 0 auto 12px;
+    width: 48px;
+    height: 48px;
+    font-size: 20px;
 }
 
-@media(max-width: 600px) {
-    .page-intro,
-    .roles-heading {
-        align-items: flex-start;
-        flex-direction: column;
+.staff-roles .empty-state h3 {
+    margin: 0 0 6px;
+    color: var(--text, #172b24);
+    font-size: 15px;
+    font-weight: 750;
+}
+
+.staff-roles .empty-state p {
+    margin: 0;
+    color: var(--muted, #64748b);
+    font-size: 12px;
+}
+
+/* =========================================================
+   DARK MODE
+========================================================= */
+
+.dark .staff-roles,
+[data-theme="dark"] .staff-roles {
+    color: #e5eee8;
+}
+
+.dark .staff-roles .page-intro h2,
+.dark .staff-roles .roles-heading h3,
+.dark .staff-roles .section-heading h3,
+.dark .staff-roles .role-info h3,
+.dark .staff-roles .empty-state h3,
+.dark .staff-roles .form-group label,
+.dark .staff-roles .permission-heading strong,
+.dark .staff-roles .permission-item strong,
+[data-theme="dark"] .staff-roles .page-intro h2,
+[data-theme="dark"] .staff-roles .roles-heading h3,
+[data-theme="dark"] .staff-roles .section-heading h3,
+[data-theme="dark"] .staff-roles .role-info h3,
+[data-theme="dark"] .staff-roles .empty-state h3,
+[data-theme="dark"] .staff-roles .form-group label,
+[data-theme="dark"] .staff-roles .permission-heading strong,
+[data-theme="dark"] .staff-roles .permission-item strong {
+    color: #e5eee8;
+}
+
+.dark .staff-roles .create-panel,
+.dark .staff-roles .role-card,
+.dark .staff-roles .empty-state,
+[data-theme="dark"] .staff-roles .create-panel,
+[data-theme="dark"] .staff-roles .role-card,
+[data-theme="dark"] .staff-roles .empty-state {
+    background: #17231b;
+    border-color: #2b3b30;
+}
+
+.dark .staff-roles .form-group input,
+[data-theme="dark"] .staff-roles .form-group input {
+    background: #111a14;
+    color: #e5eee8;
+    border-color: #405346;
+}
+
+.dark .staff-roles .form-group input:focus,
+[data-theme="dark"] .staff-roles .form-group input:focus {
+    border-color: #4ade80;
+    box-shadow: none;
+}
+
+.dark .staff-roles .permission-item,
+[data-theme="dark"] .staff-roles .permission-item {
+    background: #111a14;
+    border-color: #2b3b30;
+}
+
+.dark .staff-roles .permission-item:hover,
+[data-theme="dark"] .staff-roles .permission-item:hover {
+    background: #1c3023;
+    border-color: #4ade80;
+}
+
+.dark .staff-roles .permission-item:has(input:checked),
+[data-theme="dark"] .staff-roles .permission-item:has(input:checked) {
+    background: #1c3023;
+    border-color: #4ade80;
+}
+
+.dark .staff-roles .section-icon,
+.dark .staff-roles .role-avatar,
+.dark .staff-roles .empty-icon,
+[data-theme="dark"] .staff-roles .section-icon,
+[data-theme="dark"] .staff-roles .role-avatar,
+[data-theme="dark"] .staff-roles .empty-icon {
+    background: #1c3023;
+    color: #4ade80;
+}
+
+.dark .staff-roles .back-btn,
+.dark .staff-roles .role-count,
+.dark .staff-roles .role-guard,
+[data-theme="dark"] .staff-roles .back-btn,
+[data-theme="dark"] .staff-roles .role-count,
+[data-theme="dark"] .staff-roles .role-guard {
+    background: #1c3023;
+    border-color: #2b3b30;
+    color: #c5d5ca;
+}
+
+.dark .staff-roles .back-btn:hover,
+[data-theme="dark"] .staff-roles .back-btn:hover {
+    border-color: #4ade80;
+    color: #4ade80;
+}
+
+.dark .staff-roles .delete-role,
+[data-theme="dark"] .staff-roles .delete-role {
+    border-top-color: #2b3b30;
+}
+
+.dark .staff-roles .delete-btn,
+[data-theme="dark"] .staff-roles .delete-btn {
+    background: #351b22;
+    border-color: #59303a;
+    color: #fda4af;
+}
+
+.dark .staff-roles .delete-btn:hover,
+[data-theme="dark"] .staff-roles .delete-btn:hover {
+    background: #48212a;
+    border-color: #a34b5c;
+}
+
+.dark .staff-roles .alert.success,
+[data-theme="dark"] .staff-roles .alert.success {
+    background: #142d1d;
+    border-color: #285b39;
+    color: #86efac;
+}
+
+.dark .staff-roles .alert.error,
+[data-theme="dark"] .staff-roles .alert.error {
+    background: #351b22;
+    border-color: #65313c;
+    color: #fda4af;
+}
+
+/* =========================================================
+   RESPONSIVE
+========================================================= */
+
+@media (max-width: 700px) {
+    .staff-roles .permission-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 600px) {
+    .staff-roles {
+        width: 100%;
+        margin: 0 !important;
+        padding: 0 !important;
     }
 
-    .create-panel,
-    .role-card {
-        padding: 15px;
+    .staff-roles .page-intro,
+    .staff-roles .roles-heading {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 12px;
+    }
+
+    .staff-roles .page-intro {
+        margin-bottom: 16px;
+    }
+
+    .staff-roles .create-panel,
+    .staff-roles .role-card {
+        padding: 14px;
+        margin-bottom: 14px;
+    }
+
+    .staff-roles .permission-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .staff-roles .permission-heading {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 4px;
+    }
+
+    .staff-roles .role-card-heading {
+        flex-wrap: wrap;
+    }
+
+    .staff-roles .role-guard {
+        margin-left: auto;
+    }
+
+    .staff-roles .role-actions {
+        justify-content: stretch;
+    }
+
+    .staff-roles .role-actions .primary-btn {
+        width: 100%;
+    }
+
+    .staff-roles .delete-role form,
+    .staff-roles .delete-btn {
+        width: 100%;
+    }
+}
+
+@media (max-width: 380px) {
+    .staff-roles .page-intro h2 {
+        font-size: 18px;
+    }
+
+    .staff-roles .back-btn {
+        width: 100%;
+    }
+
+    .staff-roles .role-guard {
+        margin-left: 0;
     }
 }
 </style>
 
 @endsection
+```
